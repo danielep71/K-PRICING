@@ -1,13 +1,13 @@
 # 📘 K-PRICING user manual, version 0.2.0
 
-This manual is for you if you received the K-PRICING workbook and want to use
-its 22 date functions in your own worksheets. It describes the workbook of
-this version and nothing else. It needs no knowledge of VBA or of the
-repository. The links to `docs/` files lead to the repository's methodology,
-which holds the exact rules; nothing here depends on them.
+This manual is for you if you received K-PRICING and want to use its 22 date
+functions in your own worksheets. It describes version 0.2.0 and nothing else.
+It needs no knowledge of VBA or of the repository. The links to `docs/` files
+lead to the repository's methodology, which holds the exact rules; nothing
+here depends on them.
 
-- [What the workbook is](#what-the-workbook-is)
-- [Open it and enable macros](#open-it-and-enable-macros)
+- [What K-PRICING is](#what-k-pricing-is)
+- [Install it](#install-it)
 - [Check that it works](#check-that-it-works)
 - [Use a function](#use-a-function)
 - [The 22 functions](#the-22-functions)
@@ -18,92 +18,108 @@ which holds the exact rules; nothing here depends on them.
 - [Troubleshooting](#troubleshooting)
 - [Report a problem](#report-a-problem)
 
-## What the workbook is
+## What K-PRICING is
 
-An Excel workbook with macros (`.xlsm`) that holds 22 worksheet functions
-named `KPR_Dates_*`. They work on calendar dates of the Gregorian calendar:
-the weekday of a date, the first and last day of its month, quarter or year,
-the date a number of days, weeks, months or years later, the nth weekday of a
-month, and curve pillars such as `3M`. Every function returns a value or an
-Excel error value. None of them changes a sheet: they read their arguments and
-the date system of the workbook that calls them.
+22 worksheet functions named `KPR_Dates_*`. They work on calendar dates of
+the Gregorian calendar:
+- the weekday of a date;
+- the first and last day of its month, quarter or year;
+- the date a number of days, weeks, months or years later;
+- the nth weekday of a month;
+- curve pillars such as `3M`.
 
-The workbook has two sheets:
+Every function returns a value or an Excel error value. None of them changes
+a sheet: they read their arguments and the date system of the workbook that
+calls them.
 
-| Sheet | What it holds |
+It comes in two forms, built from the same source:
+
+| Form | Use it when |
 | --- | --- |
-| `Home` | The build stamp, what the workbook provides and does not cover, how to use it, and a link to each sheet |
-| `Dates Demo` | A worked example of each function on inputs you can edit, beside Excel's own formulas, with a status per row |
+| **Add-in** (`.xlam`) | You want the functions in every workbook you open. Once installed, Excel loads it whenever it starts; a formula calls a function by its name, such as `=KPR_Dates_EndOfMonth(A1)`. Its sheets stay hidden |
+| **Workbook** (`.xlsm`) | You want to see its two sheets: `Home`, with the build stamp and how to use it, and [`Dates Demo`](#the-dates-demo-sheet), a worked example of each function. Its functions work while it is open; another open workbook calls them with the file name in front, such as `='K-PRICING.xlsm'!KPR_Dates_EndOfMonth(A1)` |
 
-It also adds a **K-PRICING** tab to the Ribbon, described
-[below](#the-ribbon-tab-and-the-toolbar).
-
-The functions live in this workbook and work only while it is open with macros
-enabled. In a worksheet of this workbook, write the name as it is, such as
-`=KPR_Dates_EndOfMonth(A1)`. In a worksheet of another open workbook, put this
-workbook's name in front, such as
-`='K-PRICING.xlsm'!KPR_Dates_EndOfMonth(A1)`, with the file name in quotes; the
-**Functions** menu of the Ribbon writes that prefix for you. Without it, the
-other workbook shows `#NAME?`. The date system that counts is the one of the
-workbook that holds the formula.
+Both add a **K-PRICING** tab to the Ribbon, described
+[below](#the-ribbon-tab-and-the-toolbar). Its **Functions** menu writes each
+formula the right way for the form you use. The date system that counts is the
+one of the workbook that holds the formula.
 
 **Supported host.** Microsoft 365 Excel on Windows, desktop version, 64-bit.
 Mac, Excel for the web and older perpetual versions are not supported. The
 [installation guide](../../../INSTALLATION.md#%EF%B8%8F-host-policy) records
 the environments on which this code was run.
 
-## Open it and enable macros
+## Install it
 
 Nothing here needs administrator rights, a lower macro security level, or a
 change to Excel's *Trust Center*. If your organization's policy prevents a
-step, the workbook does not run on your machine: ask your administrator
-rather than work around the policy.
+step, K-PRICING does not run on your machine: ask your administrator rather
+than work around the policy.
 
-1. **Save the file** to a folder you can write to, such as *Documents*.
-   Download or copy the file once; do not run it from an e-mail or a browser
-   preview.
+1. **Save the file** to a folder you can write to. For the add-in, the folder
+   that Excel's **Browse** button opens in step 4 is a good place. Download
+   or copy the file once; do not run it from an e-mail or a browser preview.
 2. **Check it** if you received a checksum with it. In Windows PowerShell:
 
    ```powershell
-   Get-FileHash .\FILE.xlsm -Algorithm SHA256
+   Get-FileHash .\FILE.xlam -Algorithm SHA256
    ```
 
-   Write your file's name in place of `FILE.xlsm`. The hash must equal the
-   one you were given. If it differs, do not open
-   the file.
+   Write your file's name in place of `FILE.xlam`. The hash must equal the one
+   you were given. If it differs, do not use the file.
 3. **Unblock it only if your policy allows.** A file that came from the
    internet or another computer can carry a mark that makes Excel block its
-   macros. If Excel says so, open the file's **Properties** in Explorer and
-   tick **Unblock** where your organization permits it; otherwise ask your
-   administrator.
-4. **Open it** in Excel and choose **Enable Content** in the yellow bar. The
-   macro setting can stay at *Disable all macros with notification*: you
-   enable this one workbook, not every macro.
-5. The **K-PRICING** tab appears in the Ribbon. If it does not, close the
-   file and open it again with macros enabled.
+   macros. Open the file's **Properties** in Explorer and tick **Unblock**
+   where your organization permits it; otherwise ask your administrator.
+4. **Install the add-in.**
+   - In Excel, choose **File → Options → Add-ins**, select *Excel Add-ins*
+     under **Manage**, and choose **Go**.
+   - Choose **Browse**, select the file, and choose **OK**.
+   - Make sure **K-PRICING** is ticked, then choose **OK**.
+   - If Excel shows a security notice, choose **Enable Macros**.
 
-The workbook contains no tests and no examples of its own code; a build for
-developers does, and also shows a *Development* group in the tab.
+   The macro setting can stay at *Disable all macros with notification*: you
+   enable this one add-in, not every macro.
+5. The **K-PRICING** tab appears in the Ribbon. If it does not, see
+   [Troubleshooting](#troubleshooting).
+
+To remove the add-in, untick **K-PRICING** in the same dialog, then delete the
+file.
+
+**The workbook instead.** Save, check and unblock it as above, open it, and
+choose **Enable Content** in the yellow bar.
+
+Neither form contains tests or examples of its own code. A build for
+developers does, and its Ribbon tab also has a *Development* group.
 
 ## Check that it works
 
-1. Open `Home`. The **Commit**, **Commit time** and **Configuration** cells
-   are the build stamp: the revision of the source this workbook was built
-   from. Note them when you report a problem. A configuration of
-   `production` is the one to use; a stamp that says *NOT evidence-grade*
-   marks a workbook built with local changes.
-2. In any cell of the workbook, type `=KPR_Dates_HostDateSystem()`. The
-   result is `1900`. A result of `1904` means that the workbook uses the 1904
-   date system, which the date functions refuse; see
+1. **Read the build stamp.** It is the revision of the source that your file
+   was built from; note it when you report a problem.
+   - For the add-in, select **K-PRICING** in the **Add-ins** dialog of step 4:
+     the stamp shows below the list. The file's **Properties → Details**
+     show it as its comments.
+   - For the workbook, the **Commit**, **Commit time** and **Configuration**
+     cells of `Home` hold it.
+
+   A configuration of `production` is the one to use. A stamp that says
+   *NOT evidence-grade* marks a file built with local changes.
+2. **Call a function.** In a cell of a new workbook (with the add-in), or of
+   the workbook itself, type `=KPR_Dates_HostDateSystem()`. The result is
+   `1900`. A result of `1904` means that the workbook holding the formula uses
+   the 1904 date system, which the date functions refuse; see
    [Troubleshooting](#troubleshooting).
-3. Open `Dates Demo`. In the checks panel, the count of `FAIL` statuses is
-   `0`. A `NO VBA` status means that macros are not enabled.
+3. **Check the demo (workbook only).** Open `Dates Demo`. In its checks panel,
+   the count of `FAIL` statuses is `0`. A `NO VBA` status means that macros
+   are not enabled.
 
 ## Use a function
 
-Type `=KPR_Dates_` in a cell of this workbook and pick a function, or use the
-[Ribbon](#the-ribbon-tab-and-the-toolbar), which also works in another open
-workbook. Examples, with fixed dates:
+Type `=KPR_Dates_` in a cell and pick a function, or use the
+[Ribbon](#the-ribbon-tab-and-the-toolbar). With the add-in, this works in any
+workbook. With the workbook, it works in the workbook itself; in another
+workbook, use the Ribbon, which adds the file name in front. Examples, with
+fixed dates:
 
 | Formula | Result |
 | --- | --- |
@@ -286,11 +302,11 @@ evidence quotes.
 
 ## The Ribbon tab and the toolbar
 
-The **K-PRICING** tab appears when the workbook is open with macros enabled.
+The **K-PRICING** tab appears while the add-in is loaded, or the workbook is open, with macros enabled.
 
 | Control | What it does |
 | --- | --- |
-| **Functions** (*Date functions* group) | A menu of the 22 functions. Choosing one puts `=<function>()` in the active cell, with this workbook's name in front when the cell belongs to another workbook, and opens Excel's **Function Arguments** dialog for it. Cancelling the dialog gives the cell back its content. It refuses a cell inside an Excel table, where Excel would copy the formula to the whole column, and a locked cell on a protected sheet |
+| **Functions** (*Date functions* group) | A menu of the 22 functions. Choosing one puts `=<function>()` in the active cell, in any open workbook, and opens Excel's **Function Arguments** dialog for it. Cancelling the dialog gives the cell back its content. It refuses a cell inside an Excel table, where Excel would copy the formula to the whole column, and a locked cell on a protected sheet |
 | **Register function help** (*Setup* group) | Shows the 22 functions in the **Insert Function** dialog under the *KPR Dates* category, with a description of each argument. Excel keeps this until it closes |
 | **Clear function help** (*Setup* group) | Returns the 22 functions to the *User Defined* category with no description. They stay callable |
 | **Run tests** (*Development* group) | Only in a development build: runs the project's test suites. It is not an evidence run |
@@ -299,12 +315,18 @@ A temporary **KPR Dates** toolbar offers the same actions. Press **Alt+F8**,
 select `InstallToolbar` and choose **Run** to show it, and `RemoveToolbar` to
 hide it. Excel discards the toolbar when it closes.
 
+With the add-in, a formula calls a function by its name. With the workbook,
+a cell of another workbook gets the workbook's file name in front of the
+function, as [What K-PRICING is](#what-k-pricing-is) shows.
+
 Each action reports a failure in a message and leaves Excel's own settings, such
 as screen updating and calculation, as it found them.
 
 ## The Dates Demo sheet
 
-`Dates Demo` shows each function at work on inputs you can change:
+`Dates Demo` is a sheet of the workbook form; the add-in keeps its sheets
+hidden, so open the workbook to see it. It shows each function at work on
+inputs you can change:
 
 - **Inputs.** The orange cells at the top of the main column, one for each
   argument name, are the only cells you can edit. Change `DateIn`, `nDays` and
@@ -329,7 +351,7 @@ their statuses are `FAIL`. The sheet calculates when the workbook opens.
   which Excel's 1900 system agrees with the real calendar, to 31 December 9999.
 - A workbook on the 1904 date system is refused, never read with its serials
   shifted by 1,462 days.
-- The workbook does not cover business calendars and holidays, business-day
+- K-PRICING does not cover business calendars and holidays, business-day
   arithmetic, day-count conventions, schedules, valuation or pricing. Later
   versions are planned for some of them; none is provided here.
 - It performs no calculation on your data apart from the functions above, and
@@ -341,21 +363,22 @@ their statuses are `FAIL`. The sheet calculates when the workbook opens.
 
 | You see | Check |
 | --- | --- |
-| `#NAME?` for a `KPR_Dates_` function | Macros are disabled, this workbook is closed, or the formula sits in another workbook without this workbook's name in front. Enable content, keep this workbook open, and insert the function with the **Functions** menu |
+| `#NAME?` for a `KPR_Dates_` function | The add-in is not loaded, or its macros are disabled: tick **K-PRICING** in the **Add-ins** dialog and enable its macros. With the workbook: it is closed, its macros are disabled, or the formula sits in another workbook without the workbook's name in front; insert the function with the **Functions** menu |
 | `#N/A` from every function that has a value argument | The workbook is on the 1904 date system: **File → Options → Advanced**, under *When calculating this workbook*, shows *Use 1904 date system* ticked. Excel does not convert the dates already in a workbook when you change it, so do not untick it to make the error go away; use the functions in a workbook on the 1900 date system |
 | `#VALUE!` on a date you typed | Excel may have stored it as text in another form. Write it as `YYYY-MM-DD` text, or enter a real date |
 | `#VALUE!` on `Opt_KeepEOM` or another option | It must be `TRUE` or `FALSE`, not `1` or text |
 | A number instead of a date | Format the cell as a date |
-| The K-PRICING tab is missing | The workbook was opened without macros. Close and reopen it with macros enabled |
+| The K-PRICING tab is missing | The add-in is not ticked in the **Add-ins** dialog, or Excel opened it, or the workbook, without macros. Tick it, or close and reopen the workbook with macros enabled. If Excel listed it under **Disabled Items** in **File → Options → Add-ins**, enable it there |
 | `Dates Demo` shows `NO VBA` | Macros are not enabled |
-| Excel blocks the macros of a downloaded file | See [Open it](#open-it-and-enable-macros), step 3 |
+| Excel blocks the macros of a downloaded file | See [Install it](#install-it), step 3 |
 
 ## Report a problem
 
 Open an issue on the
 [K-PRICING repository](https://github.com/danielep71/K-PRICING/issues). Give:
 
-- the build stamp from `Home`: the commit and the configuration;
+- the build stamp, from the **Add-ins** dialog or from `Home`: the commit and
+  the configuration;
 - your Excel build, from **File → Account → About Excel**, and whether it is
   64-bit;
 - the formula, with synthetic inputs, the result you got and the result you

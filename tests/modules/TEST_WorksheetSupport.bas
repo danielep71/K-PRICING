@@ -314,7 +314,8 @@ Public Function Qualified( _
 '   Returns the function's name as a formula in another workbook calls it.
 '
 ' WHY THIS EXISTS
-'   The scratch workbook holds no code: its formulas call the functions of this workbook.
+'   The scratch workbook holds no code: its formulas call the functions of this workbook. An
+'   add-in's functions are called without a prefix, as its users write them.
 '
 ' INPUTS
 '   FunctionName
@@ -322,10 +323,11 @@ Public Function Qualified( _
 '
 ' RETURNS
 '   String
-'     'Workbook name'!FunctionName, with an apostrophe in the name doubled.
+'     'Workbook name'!FunctionName, with an apostrophe in the name doubled; FunctionName alone
+'     when this workbook is an add-in.
 '
 ' BEHAVIOR
-'   Quotes the name of the workbook that holds this module.
+'   Quotes the name of the workbook that holds this module, unless it is an add-in.
 '
 ' ERROR POLICY
 '   Does not raise.
@@ -337,14 +339,18 @@ Public Function Qualified( _
 '   None
 '
 ' UPDATED
-'   2026-11-26
+'   2026-11-28
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' QUALIFY
 '------------------------------------------------------------------------------
-    'Quote the workbook name and append the function
-        Qualified = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & FunctionName
+    'Call an add-in's function by its name, a workbook's through the workbook
+        If ThisWorkbook.IsAddin Then
+            Qualified = FunctionName
+        Else
+            Qualified = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & FunctionName
+        End If
 
 End Function
 

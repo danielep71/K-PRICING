@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
-  "description": "What tools/devbuild/build_workbook.py builds: the sheets and defined names of docs/methodology/WORKBOOK_CONTRACT.md, the names that carry the build stamp, and the source directories of each configuration. Each sheet's role is the contract's; sheets with the Test role are built only in the development configuration. tests/test_devbuild.py keeps the sheets and names equal to the contract's tables.",
+  "description": "What tools/devbuild/build_workbook.py builds: the title an add-in build gives itself, the sheets and defined names of docs/methodology/WORKBOOK_CONTRACT.md, the names that carry the build stamp, and the source directories of each configuration. Each sheet's role is the contract's; sheets with the Test role are built only in the development configuration. tests/test_devbuild.py keeps the sheets and names equal to the contract's tables.",
+  "title": "K-PRICING",
   "workbook_code_name": "ThisWorkbook",
   "sheets": [
     {"tab": "Home", "code_name": "shHome", "role": "Reference"},

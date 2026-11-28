@@ -1054,16 +1054,18 @@ def check_rebuild(root: Path, commit: str, workbook: Path, evidence: Evidence) -
     if override:
         evidence.findings.append(override)
         return
+    add_in = workbook.suffix.lower() == build_workbook.ADD_IN_SUFFIX
+    kind = f"{REBUILT_CONFIGURATION} add-in" if add_in else REBUILT_CONFIGURATION
     with tempfile.TemporaryDirectory(prefix="excel-run-rebuild-") as temporary:
         tree = Path(temporary) / "tree"
-        target = Path(temporary) / "rebuilt.xlsm"
+        target = Path(temporary) / ("rebuilt" + workbook.suffix.lower())
         try:
             git(root, "worktree", "add", "--detach", "--quiet", str(tree), commit)
         except RuntimeError as error:
             evidence.findings.append(f"cannot check out {commit[:12]} to rebuild it: {error}")
             return
         try:
-            build_workbook.build(tree, REBUILT_CONFIGURATION, target)
+            build_workbook.build(tree, REBUILT_CONFIGURATION, target, add_in=add_in)
             rebuilt = target.read_bytes()
         except (build_workbook.BuildError, ValueError, OSError, RuntimeError) as error:
             evidence.findings.append(f"cannot rebuild {commit[:12]}: {error}")
@@ -1081,13 +1083,12 @@ def check_rebuild(root: Path, commit: str, workbook: Path, evidence: Evidence) -
     difference = parts_difference(actual, package_parts(rebuilt))
     if difference:
         evidence.findings.append(
-            f"workbook {workbook.name}: {difference} the {REBUILT_CONFIGURATION} build of "
+            f"workbook {workbook.name}: {difference} the {kind} build of "
             f"{commit[:12]}: it was saved after the build, or not built from that commit")
         return
     evidence.binding = "VERIFIED"
     evidence.binding_notes.append(f"workbook parts byte-identical to the "
-                                  f"{REBUILT_CONFIGURATION} build of {commit[:12]}; no export "
-                                  "needed")
+                                  f"{kind} build of {commit[:12]}; no export needed")
 
 
 def stamp_name(root: Path, commit: str) -> str | None:

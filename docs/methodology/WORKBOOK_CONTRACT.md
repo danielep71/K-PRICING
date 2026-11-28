@@ -295,6 +295,22 @@ The build writes, from one commit:
 It writes no data and no results. A production build has no `Test` sheet, test
 module or example; a development build adds them.
 
+**Add-in.** K-PRICING is distributed mainly as an Excel add-in (`.xlam`),
+built from the same configuration with `--add-in`. It holds the same sheets,
+names, stamp, VBA project and Ribbon; only its main part's content type and
+its core properties differ:
+
+- Excel opens it with its sheets hidden, so **Home** and **Dates Demo** are not
+  shown, and `ThisWorkbook.IsAddin` is `True`;
+- its functions are called from any open workbook without a prefix, and the
+  host rule reads the calling workbook's date system;
+- its title, `K-PRICING`, names it in Excel's **Add-ins** dialog;
+- its description holds the build stamp, which the dialog shows for the
+  selected add-in.
+
+The [user manual](../user-manual/0.2.0/MANUAL.md) installs it, and
+**Insert function** writes formulas without a prefix in an add-in.
+
 `tools/devbuild/build_workbook.py` builds the sheets, code names, defined
 names, stamp and VBA project. It reads them from
 `tools/devbuild/workbook.json`, whose sheets, roles and names must match the

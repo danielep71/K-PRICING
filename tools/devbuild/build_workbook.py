@@ -1,10 +1,20 @@
 #!/usr/bin/env python3
-"""Build a macro-enabled workbook from the source of one commit.
+"""Build a macro-enabled workbook, or an Excel add-in, from the source of one commit.
 
 Usage: python tools/devbuild/build_workbook.py [--configuration NAME] [--override DIR]
-       [OUTPUT]
+       [--add-in] [OUTPUT]
 Default: the development configuration, written to
-test-results/build/Workbook-development.xlsm, which Git ignores.
+test-results/build/Workbook-development.xlsm, which Git ignores; with
+--add-in, to test-results/build/Workbook-<configuration>.xlam.
+
+With --add-in the package is an add-in (.xlam), which Excel opens with its
+sheets hidden and ThisWorkbook.IsAddin True. It differs from the workbook of
+the same commit only in its main part's content type and in its core
+properties, docProps/core.xml, which an add-in build writes, replacing any
+the template has: the title of tools/devbuild/workbook.json, which Excel's
+Add-ins dialog lists, and the build stamp as the description, which the
+dialog shows for the selected add-in and the file's properties show as its
+comments. A workbook build keeps the template's core properties unchanged.
 
 The workbook has the sheets, code names and defined names of
 tools/devbuild/workbook.json, which tests/test_devbuild.py keeps equal to
@@ -125,6 +135,18 @@ WORKBOOK_RELS = "xl/_rels/workbook.xml.rels"
 VBA_PART = "xl/vbaProject.bin"
 SHEET_MAIN = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"
 MACRO_MAIN = "application/vnd.ms-excel.sheet.macroEnabled.main+xml"
+# An add-in (.xlam) differs from a macro-enabled workbook only in its main part's
+# content type; Excel opens it as an add-in, with ThisWorkbook.IsAddin True.
+ADDIN_MAIN = "application/vnd.ms-excel.addin.macroEnabled.main+xml"
+ADD_IN_SUFFIX = ".xlam"
+WORKBOOK_SUFFIX = ".xlsm"
+# The core properties of an add-in carry the build stamp, so that it can be read in
+# the file's properties: an add-in shows none of its sheets.
+CORE_PART = "docProps/core.xml"
+CORE_CONTENT = "application/vnd.openxmlformats-package.core-properties+xml"
+CORE_TYPE = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties"
+# The add-in's title when the build configuration names none.
+DEFAULT_TITLE = "Add-in built from source"
 VBA_CONTENT = "application/vnd.ms-office.vbaProject"
 WORKSHEET_CONTENT = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"
 MACRO_PART = re.compile(r"vbaProject|macroEnabled", re.I)
@@ -160,6 +182,7 @@ class Layout:
     names: tuple[DefinedName, ...]
     stamp: dict[str, str]
     configurations: dict[str, tuple[str, ...]]
+    title: str = ""
 
     def sheet(self, code_name: str) -> Sheet:
         return next(sheet for sheet in self.sheets if sheet.code_name == code_name)
@@ -185,6 +208,7 @@ class Build:
     template: bool = False
     overrides: tuple[Override, ...] = ()
     override_folder: str = ""
+    add_in: bool = False
 
 
 def load_layout(root: Path) -> Layout:
@@ -198,7 +222,8 @@ def load_layout(root: Path) -> Layout:
             tuple(DefinedName(item["name"], item["sheet"], item["cell"], item.get("label", ""))
                   for item in data["names"]),
             dict(data["stamp"]),
-            {key: tuple(value) for key, value in data["configurations"].items()})
+            {key: tuple(value) for key, value in data["configurations"].items()},
+            str(data.get("title", "")))
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise BuildError(f"{CONFIG}: {error!r}") from error
     problems = layout_problems(layout)
@@ -546,8 +571,8 @@ def package(layout: Layout, build: Build, vba_bin: bytes, ribbon: bytes | None =
             'vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" '
             'ContentType="application/xml"/><Default Extension="bin" '
             'ContentType="application/vnd.ms-office.vbaProject"/><Override '
-            'PartName="/xl/workbook.xml" ContentType="application/'
-            'vnd.ms-excel.sheet.macroEnabled.main+xml"/><Override PartName="/xl/styles.xml" '
+            f'PartName="/xl/workbook.xml" ContentType="{main_type(build)}"/>'
+            '<Override PartName="/xl/styles.xml" '
             'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.'
             f'styles+xml"/>{overrides}</Types>'),
         "_rels/.rels": (
@@ -569,11 +594,57 @@ def package(layout: Layout, build: Build, vba_bin: bytes, ribbon: bytes | None =
             sheet.code_name, sheet_cells(layout, build, sheet.code_name))
     if ribbon is not None:
         parts["_rels/.rels"] = with_ribbon(parts["_rels/.rels"])
+    if build.add_in:
+        with_core(parts, build, layout.title)
     blobs: dict[str, bytes] = {name: text.encode("utf-8") for name, text in parts.items()}
     blobs[VBA_PART] = vba_bin
     if ribbon is not None:
         blobs[CUSTOM_UI_PART] = ribbon
     return zip_package(blobs)
+
+
+def main_type(build: Build) -> str:
+    """The content type of the main part: an add-in's, or a macro-enabled workbook's."""
+    return ADDIN_MAIN if build.add_in else MACRO_MAIN
+
+
+def stamp_text(build: Build) -> str:
+    """The build stamp as one line, as an add-in's core properties carry it."""
+    return (f"Commit {commit_stamp(build)}; commit time {build.time}; configuration "
+            f"{build.configuration}.")
+
+
+def core_properties(build: Build, title: str = "") -> str:
+    """The core properties of an add-in: its title, which Excel's Add-ins dialog lists, and
+    the stamp as its description, which the dialog shows for the selected add-in."""
+    return (f'{XML_HEADER}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/'
+            'package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">'
+            f"<dc:title>{escape(title or DEFAULT_TITLE)}</dc:title>"
+            f"<dc:description>{escape(stamp_text(build))}</dc:description>"
+            "</cp:coreProperties>")
+
+
+def with_core(edited: dict[str, str], build: Build, title: str = "") -> None:
+    """Write the add-in's core properties into the edited parts: the part, which replaces
+    any the template has, its content type and the package relationship to it, each added
+    only when missing."""
+    relationships = ElementTree.fromstring(edited["_rels/.rels"]).iter(
+        f"{{{PACKAGE_RELATIONSHIPS}}}Relationship")
+    found = [(item.get("Id", ""), item.get("Type", ""), item.get("Target", "").lstrip("/"))
+             for item in relationships]
+    if not any(kind == CORE_TYPE and target == CORE_PART for _, kind, target in found):
+        if any(kind == CORE_TYPE for _, kind, _ in found):
+            raise BuildError(f"{TEMPLATE}: its core properties are not {CORE_PART}")
+        edited["_rels/.rels"] = insert_before(
+            edited["_rels/.rels"], "</Relationships>",
+            f'<Relationship Id="{unused_id("rIdCore", {item for item, _, _ in found})}" '
+            f'Type="{CORE_TYPE}" Target="{CORE_PART}"/>')
+    if not re.search(rf'<Override\b[^>]*\bPartName="/{re.escape(CORE_PART)}"',
+                     edited[CONTENT_TYPES], re.I):
+        edited[CONTENT_TYPES] = insert_before(
+            edited[CONTENT_TYPES], "</Types>",
+            f'<Override PartName="/{CORE_PART}" ContentType="{CORE_CONTENT}"/>')
+    edited[CORE_PART] = core_properties(build, title)
 
 
 def with_ribbon(relationships: str) -> str:
@@ -871,12 +942,13 @@ def append_test_sheets(edited: dict[str, str], parts: dict[str, bytes], layout: 
     return added
 
 
-def macro_enabled(types: str) -> str:
-    """The content types with the workbook part declared macro-enabled and the VBA part."""
+def macro_enabled(types: str, main: str = MACRO_MAIN) -> str:
+    """The content types with the workbook part declared ``main`` (a macro-enabled
+    workbook's or an add-in's) and the VBA part."""
     override = re.search(r'<Override\b[^>]*\bPartName="/xl/workbook\.xml"[^>]*/>', types, re.I)
     if override is None or SHEET_MAIN not in override.group(0):
         raise BuildError(f"{TEMPLATE}: /{WORKBOOK_PART} is not declared as {SHEET_MAIN}")
-    types = types[:override.start()] + override.group(0).replace(SHEET_MAIN, MACRO_MAIN) + \
+    types = types[:override.start()] + override.group(0).replace(SHEET_MAIN, main) + \
         types[override.end():]
     return insert_before(types, "</Types>",
                          f'<Override PartName="/{VBA_PART}" ContentType="{VBA_CONTENT}"/>')
@@ -909,16 +981,21 @@ def template_package(parts: dict[str, bytes], layout: Layout, build: Build,
         edited[WORKBOOK_RELS], "</Relationships>",
         f'<Relationship Id="{unused_id("rIdVBA", ids)}" Type="{VBA_TYPE}" '
         'Target="vbaProject.bin"/>')
-    edited[CONTENT_TYPES] = macro_enabled(edited[CONTENT_TYPES])
+    edited[CONTENT_TYPES] = macro_enabled(edited[CONTENT_TYPES], main_type(build))
+    edited["_rels/.rels"] = part_text(parts, "_rels/.rels")
     if ribbon is not None:
         if CUSTOM_UI_PART in parts:
             raise BuildError(f"{TEMPLATE}: already has {CUSTOM_UI_PART}; the Ribbon comes from "
                              f"{CUSTOM_UI}")
-        edited["_rels/.rels"] = with_ribbon(part_text(parts, "_rels/.rels"))
+        edited["_rels/.rels"] = with_ribbon(edited["_rels/.rels"])
         edited[CONTENT_TYPES] = xml_default(edited[CONTENT_TYPES])
+    if build.add_in:
+        with_core(edited, build, layout.title)
     blobs = {name: edited[name].encode("utf-8") if name in edited else data
              for name, data in parts.items()}
     blobs.update((name, text.encode("utf-8")) for name, text in added.items())
+    if CORE_PART in edited and CORE_PART not in blobs:
+        blobs[CORE_PART] = edited[CORE_PART].encode("utf-8")
     blobs[VBA_PART] = vba_bin
     if ribbon is not None:
         blobs[CUSTOM_UI_PART] = ribbon
@@ -934,13 +1011,14 @@ def for_configuration(layout: Layout, configuration: str) -> Layout:
     kept = {sheet.code_name for sheet in sheets}
     return Layout(layout.workbook_code_name, sheets,
                   tuple(item for item in layout.names if item.sheet in kept),
-                  layout.stamp, layout.configurations)
+                  layout.stamp, layout.configurations, layout.title)
 
 
 def build(root: Path, configuration: str, target: Path, *,
-          override: Path | None = None) -> Build:
+          override: Path | None = None, add_in: bool = False) -> Build:
     """Write the workbook to ``target`` and describe what it holds. With
-    ``override``, the folder's modules replace those of the same name."""
+    ``override``, the folder's modules replace those of the same name; with ``add_in``,
+    it is an add-in."""
     # Document modules are checked against every sheet, Test sheets included,
     # before the configuration drops what it does not build.
     complete = load_layout(root)
@@ -955,7 +1033,7 @@ def build(root: Path, configuration: str, target: Path, *,
     result = Build(commit, git(root, "show", "-s", "--format=%cI", "HEAD"),
                    is_clean(root, layout, configuration), configuration, tuple(paths),
                    (root / TEMPLATE).is_file(), overrides,
-                   folder_label(root, override) if override is not None else "")
+                   folder_label(root, override) if override is not None else "", add_in)
     project_id = "{" + str(uuid.uuid5(uuid.NAMESPACE_URL,
                                       f"workbook-build:{commit}:{configuration}")).upper() + "}"
     vba_bin = build_vba_project(modules, project_id)
@@ -970,8 +1048,10 @@ def build(root: Path, configuration: str, target: Path, *,
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("output", nargs="?", type=Path,
-                        help="the .xlsm to write (default: test-results/build/"
-                             "Workbook-<configuration>.xlsm)")
+                        help="the .xlsm, or with --add-in the .xlam, to write (default: "
+                             "test-results/build/Workbook-<configuration>.xlsm or .xlam)")
+    parser.add_argument("--add-in", action="store_true",
+                        help="build an Excel add-in (.xlam) instead of a macro-enabled workbook")
     parser.add_argument("--configuration", default="development",
                         help=f"a configuration of {CONFIG} (default: development)")
     parser.add_argument("--override", type=Path, metavar="DIR",
@@ -980,17 +1060,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=ROOT)
     args = parser.parse_args(argv)
     root = args.root.resolve()
+    suffix = ADD_IN_SUFFIX if args.add_in else WORKBOOK_SUFFIX
     target = args.output or root / "test-results" / "build" / \
-        f"Workbook-{args.configuration}.xlsm"
+        f"Workbook-{args.configuration}{suffix}"
+    if target.suffix.lower() != suffix:
+        print(f"FAIL: {target}: a{'n add-in' if args.add_in else ' workbook'} build is written "
+              f"to a {suffix} file")
+        return 1
     try:
-        result = build(root, args.configuration, target, override=args.override)
+        result = build(root, args.configuration, target, override=args.override,
+                       add_in=args.add_in)
     except (BuildError, ValueError) as error:
         print(f"FAIL: {error}")
         return 1
     names = ", ".join(path.stem for path in result.components) or \
         "no VBA component: the workbook holds only its document modules"
     grade = "" if result.clean else NOT_EVIDENCE
-    print(f"built {target}: {result.configuration}, commit {result.commit}{grade}")
+    kind = "add-in, " if result.add_in else ""
+    print(f"built {target}: {kind}{result.configuration}, commit {result.commit}{grade}")
     print(f"layout: {TEMPLATE if result.template else 'blank sheets of ' + CONFIG}")
     print(f"components: {names}")
     if result.overrides:
