@@ -1,6 +1,6 @@
 # 📥 Installation: VBA import and export
 
-This guide opens and enables a built workbook, and moves VBA source between
+This guide installs the add-in, opens a built workbook, and moves VBA source between
 the repository and Excel, in both directions, without losing line endings,
 metadata or form resources. It also covers building a workbook from source, running the VBA test harness,
 recording an Excel run with one command, upgrading to a new revision,
@@ -8,10 +8,10 @@ troubleshooting and removal. The
 [repository structure](docs/REPOSITORY_STRUCTURE.md) says where each component
 lives, and the [house style](docs/VBA_HOUSE_STYLE.md) says how it is written.
 The repository's own checks are in the
-[contributing guide](CONTRIBUTING.md#-local-checks). To use the functions of a
-workbook you already have, read the
-[user manual](docs/user-manual/0.2.0/MANUAL.md); it covers the same opening
-steps for readers who do not use Git.
+[contributing guide](CONTRIBUTING.md#-local-checks). To use the functions of an
+add-in or a workbook you already have, read the
+[user manual](docs/user-manual/0.2.0/MANUAL.md); it covers the same steps for
+readers who do not use Git.
 
 ## 🖥️ Host policy
 
@@ -40,34 +40,60 @@ Record each host on which a commit has been compiled and run:
 
 <a id="opening-the-workbook"></a>
 
-## 🔓 Opening and enabling the workbook
+## 🔓 Installing the add-in, or opening the workbook
 
-These steps open a built `.xlsm` for use. They need no administrator rights,
-no lower macro security level and no *Trust access to the VBA project object
-model*, and they bypass no policy: where your organization's policy blocks a
-step, ask its administrator.
+K-PRICING is distributed mainly as an Excel add-in (`.xlam`): its functions then
+work in every workbook you open. The same build is also available as a
+macro-enabled workbook (`.xlsm`), which shows its `Home` and `Dates Demo`
+sheets.
 
-1. **Get the workbook.** No version has been released yet, so build it from a
+These steps need no administrator rights, no lower macro security level and
+no *Trust access to the VBA project object model*, and they bypass no policy.
+Where your organization's policy blocks a step, ask its administrator.
+
+1. **Get the file.** No version has been released yet, so build it from a
    checkout of an exact revision, as
    [building a workbook from source](#%EF%B8%8F-building-a-workbook-from-source)
-   describes; use `--configuration production` for a workbook without tests.
-   A released version attaches its workbook to the release.
+   describes:
+
+   ```sh
+   python tools/devbuild/build_workbook.py --configuration production --add-in
+   ```
+
+   A released version attaches its add-in to the release.
 2. **Verify it.** Compare its SHA-256 with the one the release records. In
    Windows PowerShell:
 
    ```powershell
-   Get-FileHash .\FILE.xlsm -Algorithm SHA256
+   Get-FileHash .\FILE.xlam -Algorithm SHA256
    ```
 
-3. **Save it** to a folder you can write to, outside the checkout.
-4. **Unblock it, where policy allows.** A file copied from another machine or
-   downloaded can carry a mark that blocks its macros. If Excel says so, open
-   the file's **Properties** and tick **Unblock**, or ask your administrator.
-5. **Open it and enable content.** Excel needs no change to the macro
-   setting *Disable all macros with notification*: enable this workbook only.
-6. **Check it.** `Home` shows the build stamp, `=KPR_Dates_HostDateSystem()`
-   returns `1900`, and the `FAIL` count under `DatesDemo_Checks` on
-   `Dates Demo` is `0`.
+3. **Save it** to a folder you can write to, outside the checkout, such as the
+   one that Excel's **Browse** button opens in step 5.
+4. **Unblock it, where policy allows.** A file that was copied from another
+   machine or downloaded can carry a mark that blocks its macros. Open the
+   file's **Properties** and tick **Unblock**, or ask your administrator.
+5. **Install the add-in.**
+   - Choose **File → Options → Add-ins**, select *Excel Add-ins* under
+     **Manage** and choose **Go**.
+   - Choose **Browse**, select the file and choose **OK**.
+   - Make sure **K-PRICING** is ticked in the list and choose **OK**.
+   - If Excel shows a security notice, choose **Enable Macros**.
+
+   The macro setting can stay at *Disable all macros with notification*.
+6. **Check it.**
+   - The **Add-ins** dialog shows the build stamp under the selected
+     **K-PRICING**.
+   - The **K-PRICING** tab appears in the Ribbon.
+   - In a new workbook, `=KPR_Dates_HostDateSystem()` returns `1900`.
+
+To remove the add-in, untick **K-PRICING** in the same dialog, then delete the
+file.
+
+**The workbook instead.** Build it without `--add-in`, save, verify and
+unblock it as above, open it and choose **Enable Content**. `Home` shows the
+build stamp, and the `FAIL` count under `DatesDemo_Checks` on `Dates Demo` is
+`0`.
 
 The [user manual](docs/user-manual/0.2.0/MANUAL.md) describes the functions,
 the Ribbon tab and the demo sheet.
@@ -155,10 +181,14 @@ apart from forms (step 4), in one command, from the checkout:
 ```sh
 python tools/devbuild/build_workbook.py                            # development
 python tools/devbuild/build_workbook.py --configuration production
+python tools/devbuild/build_workbook.py --configuration production --add-in
 ```
 
 It writes `test-results/build/Workbook-<configuration>.xlsm`, which Git
-ignores, with:
+ignores, or with `--add-in` the add-in `Workbook-<configuration>.xlam`. An
+add-in differs from the workbook of the same commit only in its main part's
+content type and in its core properties: the title `K-PRICING`, and the build
+stamp as its description, which Excel's **Add-ins** dialog shows. Both hold:
 
 - the sheets, code names and defined names of the
   [workbook contract](docs/methodology/WORKBOOK_CONTRACT.md), read from
@@ -313,10 +343,16 @@ changes (`git status --short` prints nothing), at the candidate commit:
 
 ```sh
 python tools/devbuild/excel_run.py
+python tools/devbuild/excel_run.py --add-in
 ```
 
-It builds the development workbook, and stops if the build is not
-evidence-grade. Then it:
+It builds the development workbook, or with `--add-in` the development
+add-in, and stops if the build is not evidence-grade. With the add-in, Excel
+opens it as an add-in, with its sheets hidden, beside a blank workbook that is
+closed without saving. The worksheet suites then call the functions from their
+scratch workbooks without a prefix, as the add-in's users write them, and where
+Excel shows a security notice instead of the yellow bar you choose **Enable
+Macros**. Then it:
 
 1. empties `test-results\excel-run\`;
 2. opens the workbook read-only in Excel. If Excel shows the yellow bar

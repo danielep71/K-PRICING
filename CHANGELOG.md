@@ -306,6 +306,24 @@ Use only the categories an entry needs.
   Excel in this change; the certification run does that
   ([#19](https://github.com/danielep71/K-PRICING/issues/19)).
 
+- K-PRICING can be built as an Excel add-in (`.xlam`), the form in which it is
+  mainly distributed: `python tools/devbuild/build_workbook.py --add-in`.
+  - The add-in holds the same sheets, names, stamp, VBA project and Ribbon as
+    the workbook of the same commit. Its title, `K-PRICING`, and its build
+    stamp, as its description, show in Excel's **Add-ins** dialog.
+  - `tools/devbuild/excel_run.py --add-in` records the Excel run with the
+    development add-in. Its worksheet suites then call the functions from
+    another workbook without a prefix, and `tools/check_excel_run.py` binds
+    the add-in to its commit by rebuilding it as an add-in.
+  - The [user manual](docs/user-manual/0.2.0/MANUAL.md), the
+    [installation guide](INSTALLATION.md#opening-the-workbook), the
+    [workbook contract](docs/methodology/WORKBOOK_CONTRACT.md#build) and
+    [RELEASING.md](RELEASING.md) install, describe and publish the add-in
+    first.
+
+  Nothing was run in Excel in this change: no add-in has been installed or
+  run yet ([#60](https://github.com/danielep71/K-PRICING/issues/60)).
+
 ### Changed
 
 - The facade module of the 22 date functions is `KPR_DATES_DAYS`, no longer

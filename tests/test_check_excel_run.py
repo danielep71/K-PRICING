@@ -442,6 +442,21 @@ class RebuildTest(unittest.TestCase):
                             "differs from the development build of" in item
                             for item in result.findings), result.findings)
 
+    def test_an_add_in_is_rebuilt_as_an_add_in(self) -> None:
+        add_in = Path(self.temporary.name) / "Workbook-development.xlam"
+        build_workbook.build(self.root, "development", add_in, add_in=True)
+        result = self.checked(add_in)
+        self.assertEqual((result.findings, result.binding), ([], "VERIFIED"))
+        self.assertIn("development add-in build", " ".join(result.binding_notes))
+        # A workbook build under an add-in's name differs from the add-in rebuild.
+        renamed = Path(self.temporary.name) / "renamed.xlam"
+        shutil.copyfile(self.workbook, renamed)
+        result = self.checked(renamed)
+        self.assertEqual(result.binding, "FAIL")
+        self.assertTrue(any("differs from the development add-in build of" in item
+                            or "the development add-in build of" in item
+                            for item in result.findings), result.findings)
+
     def test_a_package_that_is_not_a_zip_fails(self) -> None:
         broken = Path(self.temporary.name) / "broken.xlsm"
         broken.write_bytes(b"not a workbook")

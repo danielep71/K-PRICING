@@ -237,6 +237,13 @@ class PowerShellTest(unittest.TestCase):
         # Nothing reaches the VBA project, so no Trust access is needed.
         self.assertNotIn("VBProject", self.script)
 
+    def test_an_add_in_gets_a_blank_session_workbook_closed_without_saving(self) -> None:
+        self.assertIn("if ($book.IsAddin) {", self.script)
+        self.assertIn("$session = $excel.Workbooks.Add()", self.script)
+        self.assertIn("$session.Close($false)", self.script)
+        # The add-in's own window is never activated: it has none.
+        self.assertIn("} else {\n        [void]$book.Activate()", self.script)
+
     def test_no_macro_setting_changes_and_a_person_enables_the_macros(self) -> None:
         # A policy may open the workbook with macros disabled (HB-02); the script never
         # overrides it, and waits for Enable Content instead. It only reads the setting.

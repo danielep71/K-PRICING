@@ -97,8 +97,8 @@ K-PRICING keeps five kinds of evidence apart:
 
 | I want to… | Read |
 | --- | --- |
-| Use the 22 date functions in a workbook I received | [User manual](docs/user-manual/0.2.0/MANUAL.md) |
-| Open and enable the workbook, build it from source, move VBA source between the repository and Excel, or record an Excel run | [Installation](INSTALLATION.md) |
+| Install the add-in, or use the workbook, and call the 22 date functions | [User manual](docs/user-manual/0.2.0/MANUAL.md) |
+| Install the add-in or open the workbook, build either from source, move VBA source between the repository and Excel, or record an Excel run | [Installation](INSTALLATION.md) |
 | Write VBA that passes the static checks | [VBA house style](docs/VBA_HOUSE_STYLE.md) |
 | Know where a component belongs and what it may call | [Repository structure](docs/REPOSITORY_STRUCTURE.md) |
 | Record the sources, the data and the calculation, and how they are tested | [Methodology](docs/methodology/README.md) |

@@ -219,6 +219,11 @@ line the tag message must carry:
 python tools/release.py evidence CANDIDATE_SHA --excel-evidence test-results/excel-run --workbook test-results/build/Workbook-development.xlsm
 ```
 
+When the release ships an add-in, record the Excel run with the development
+add-in, `python tools/devbuild/excel_run.py --add-in`, so that the worksheet
+suites call the functions from another workbook as its users do, and give the
+gate `--workbook test-results/build/Workbook-development.xlam`.
+
 For a run of an earlier commit, add `--run-commit RUN_SHA`: the gate then
 checks the evidence against `RUN_SHA` with `--equivalent-to CANDIDATE_SHA`.
 It never asks for carried evidence, and refuses it. It must end with
@@ -346,7 +351,7 @@ requires, every other row links its evidence or records a deviation, and the
 the draft release that the **Release** workflow created. Title it
 `vX.Y.Z - <milestone title>`, and add the evidence summary to its notes.
 Attach any other artifact the certification record lists, such as the
-production workbook built from the candidate or the
+production add-in or workbook built from the candidate or the
 [user manual](#user-manual) PDF, with its SHA-256. Before you attach a
 workbook or another Office file, check it for private data:
 
@@ -392,7 +397,7 @@ of the tag passes the commands of step 3.
 
 ### 8. Verify the published workbook
 
-When the release attaches a workbook, check it as a user gets it, and record
+When the release attaches a workbook or an add-in, check it as a user gets it, and record
 the results in the *Published workbook* section of the
 [release certification](docs/release/RELEASE_CERTIFICATION.md). Give the
 workbook and the manual to `verify-published` in step 7 as `--asset`, so that
@@ -404,14 +409,17 @@ checks stay manual:
 - **Binding.** The attached workbook is the production build of the
   candidate, as the development workbook is bound in step 4. Its build stamp
   names the candidate's full SHA and `production`, without
-  *NOT evidence-grade*. From a clean checkout of the tag, rebuild it:
+  *NOT evidence-grade*; an add-in carries it as its description, which its
+  file properties show. From a clean checkout of the tag, rebuild it, with
+  `--add-in` for an add-in:
 
   ```sh
   python tools/devbuild/build_workbook.py --configuration production
+  python tools/devbuild/build_workbook.py --configuration production --add-in
   ```
 
-  The SHA-256 of `test-results/build/Workbook-production.xlsm` must equal the
-  attached workbook's. If they differ, unzip both packages and compare their
+  The SHA-256 of `test-results/build/Workbook-production.xlsm`, or of
+  `Workbook-production.xlam` for an add-in, must equal the attached file's. If they differ, unzip both packages and compare their
   parts: another platform's zlib can compress the same parts into other
   bytes, but any difference in a part fails the check.
   `tools/check_excel_run.py --require-binding` proves this binding only for
@@ -428,6 +436,12 @@ checks stay manual:
   - on a copy, each operation the workbook contract lists runs on synthetic
     data; the copy is saved, closed and reopened, and opens with no error,
     still without broken links or `#REF!` names.
+
+  An add-in is checked as the [user manual](docs/user-manual/0.2.0/MANUAL.md)
+  installs it instead: Excel's **Add-ins** dialog lists it under its title
+  and shows its build stamp; the **K-PRICING** tab appears; in a new
+  workbook, a formula calls a function without a prefix; and Excel closes
+  and reopens with the add-in loaded and no error.
 - **Manual.** If a [user manual](#user-manual) PDF is attached, download it
   too: its SHA-256 matches the record, and it opens and names version
   `X.Y.Z`.
