@@ -9,10 +9,10 @@ Option Private Module
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The Excel adapter behind every menu of the workbook: insert one of the 22 KPR_Dates_*
-'   functions, register or clear their help in the Insert Function dialog, and, in a
-'   development build, run the project's test suites. The Ribbon (M_Ribbon) and the toolbar
-'   (M_CommandBars) both call these procedures, so the two surfaces offer the same actions
-'   with the same behavior.
+'   functions, build the date demo in a new workbook, register or clear their help in the
+'   Insert Function dialog, and, in a development build, run the project's test suites. The
+'   Ribbon (M_Ribbon) and the toolbar (M_CommandBars) both call these procedures, so the two
+'   surfaces offer the same actions with the same behavior.
 '
 ' WHY THIS EXISTS
 '   A menu callback stays thin: it hands the action text of the clicked control to RunAction.
@@ -28,6 +28,7 @@ Option Private Module
 ' BEHAVIOR
 '   Actions, each telling the user its outcome in a message box:
 '     - InsertFunction   put one function in the active cell and open Function Arguments
+'     - BuildDemo        build the date demo in a new workbook (M_DemoDates)
 '     - RegisterHelp     register the help of the 22 functions (M_Register)
 '     - ClearHelp        clear that help; the functions stay callable
 '     - RunTests         development build: run the project suites and show their results
@@ -37,19 +38,23 @@ Option Private Module
 '     - InsertRefusal    why InsertFunction would refuse a function and a cell
 '     - ActionKnown      whether an action text names an action this build can run
 '     - TestsAvailable   whether the test modules are part of this build
+'   Building blocks, with no message:
+'     - TryBuildDemo     build the date demo in a new workbook and say whether it worked
+'     - FormulaQualifier what a formula puts before a function name of this workbook
 '
 ' ERROR POLICY
 '   No action raises to the menu that called it: a failure is reported in a message box.
 '   InsertFunction gives the cell back its content when it fails or when the dialog is
-'   cancelled, and reports both outcomes when that restoration fails too.
+'   cancelled, and reports both outcomes when that restoration fails too. BuildDemo restores
+'   the settings it changes and closes the new workbook when the build fails or is cancelled.
 '
 ' DEPENDENCIES
-'   M_Register; the Excel object model (Selection, ActiveCell, Range.FunctionWizard,
+'   M_Register, M_DemoDates; the Excel object model (Selection, ActiveCell, Range.FunctionWizard,
 '   Application.Run, MsgBox). The test modules only through Application.Run, by name
 '
 ' NOTES
-'   - An action text is ACTION_FUNCTION and a function name, or one of ACTION_REGISTER,
-'     ACTION_CLEAR and ACTION_TESTS. The Ribbon stores it in a control's tag, the toolbar in a
+'   - An action text is ACTION_FUNCTION and a function name, or one of ACTION_DEMO,
+'     ACTION_REGISTER, ACTION_CLEAR and ACTION_TESTS. The Ribbon stores it in a control's tag, the toolbar in a
 '     button's Parameter; tools/check_ribbon.py keeps the Ribbon's tags equal to these
 '     constants
 '   - The test modules are part of the development build only. This module never names their
@@ -58,7 +63,7 @@ Option Private Module
 '   - Option Private Module keeps every member out of the macro list and the function list
 '
 ' UPDATED
-'   2026-11-27
+'   2026-11-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -87,6 +92,7 @@ Option Private Module
 '------------------------------------------------------------------------------
     'The action texts the menus store on their controls
     Public Const ACTION_FUNCTION        As String = "fn:"               'Followed by a name
+    Public Const ACTION_DEMO            As String = "dates:demo"        'BuildDemo
     Public Const ACTION_REGISTER        As String = "setup:register"    'RegisterHelp
     Public Const ACTION_CLEAR           As String = "setup:clear"       'ClearHelp
     Public Const ACTION_TESTS           As String = "dev:tests"         'RunTests
@@ -227,6 +233,205 @@ ErrorHandler:
         End If
 
 End Sub
+
+Public Sub BuildDemo()
+
+'
+'------------------------------------------------------------------------------
+'                    BUILD THE DATE DEMO IN A NEW WORKBOOK
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Builds the date demo in a new workbook and tells the user where it is.
+'
+' WHY THIS EXISTS
+'   The sheets of an add-in are hidden: the demo of the template is seen only in a workbook
+'   of the user's own.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Runs TryBuildDemo with the qualifier a new workbook needs, then reports the new
+'   workbook's name or the failure.
+'
+' ERROR POLICY
+'   Does not raise: TryBuildDemo reports a failure instead of raising it.
+'
+' DEPENDENCIES
+'   TryBuildDemo, FormulaQualifier, Notify
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "M_Actions.BuildDemo"
+
+    Dim Book            As Workbook     'The new workbook
+    Dim Report          As String       'Why the build failed
+
+'------------------------------------------------------------------------------
+' BUILD
+'------------------------------------------------------------------------------
+    'A new workbook is never this workbook, so its formulas take the qualifier of another one
+        If TryBuildDemo(FormulaQualifier(Nothing), Book, Report) Then
+            Notify "The date demo is in the new workbook " & Book.Name & ". Its checks are " & _
+                "at the top right: Fail must be 0.", vbInformation
+        Else
+            Notify Report, vbExclamation
+        End If
+        Set Book = Nothing
+
+End Sub
+
+Public Function TryBuildDemo( _
+    ByVal Qualifier As String, _
+    ByRef Book As Workbook, _
+    ByRef Report As String) As Boolean
+'
+'------------------------------------------------------------------------------
+'                     TRY TO BUILD THE DATE DEMO, SILENTLY
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Builds the date demo in a new workbook and says whether it worked, with no message.
+'
+' WHY THIS EXISTS
+'   BuildDemo reports the outcome; a test builds the demo the same way without a dialog.
+'
+' INPUTS
+'   Qualifier
+'     What precedes each KPR_Dates_ name in the demo's formulas: FormulaQualifier(Nothing).
+'
+'   Book
+'     Receives the new workbook, or Nothing when the build failed.
+'
+'   Report
+'     Receives why the build failed, or an empty text.
+'
+' RETURNS
+'   Boolean
+'     True when the demo is built and calculated in Book.
+'
+' BEHAVIOR
+'   Adds a workbook of one sheet on the 1900 date system, then writes the demo with
+'   M_DemoDates.WriteDemo without redrawing the screen, running event code or recalculating,
+'   and calculates the sheet. Esc stops the build. The screen, the events, the calculation
+'   mode and the Esc key are given back on every path. A failed or cancelled build closes
+'   the new workbook without saving it. No open workbook is changed.
+'
+' ERROR POLICY
+'   Does not raise. A failure is False with Report, which says whether the new workbook
+'   could be closed.
+'
+' DEPENDENCIES
+'   M_DemoDates.WriteDemo; Application.Workbooks, Application.Calculation
+'
+' NOTES
+'   The settings are read once the new workbook exists: Excel refuses to read the calculation
+'   mode while no workbook is open
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "M_Actions.TryBuildDemo"
+    Const ERR_CANCELLED As Long = 18                    'Esc stopped the code
+
+    Dim Calculation     As XlCalculation                'Calculation mode on entry
+    Dim Updating        As Boolean                      'ScreenUpdating on entry
+    Dim Events          As Boolean                      'EnableEvents on entry
+    Dim CancelKey       As XlEnableCancelKey            'EnableCancelKey on entry
+    Dim Saved           As Boolean                      'The settings were read
+    Dim ErrNumber       As Long                         'Error that stopped the build; 0 for none
+    Dim ErrDescription  As String                       'Its description
+    Dim Closed          As Boolean                      'The new workbook was closed
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Start from no workbook and no report, and catch a failure instead of raising it
+        Set Book = Nothing
+        Report = vbNullString
+        TryBuildDemo = False
+        On Error GoTo ErrorHandler
+
+'------------------------------------------------------------------------------
+' BUILD
+'------------------------------------------------------------------------------
+    'A new workbook of one sheet, on the date system of the functions
+        Set Book = Application.Workbooks.Add(xlWBATWorksheet)
+        Book.Date1904 = False
+    'Keep the settings, then write without redrawing, events or recalculation; Esc stops
+        Calculation = Application.Calculation
+        Updating = Application.ScreenUpdating
+        Events = Application.EnableEvents
+        CancelKey = Application.EnableCancelKey
+        Saved = True
+        Application.ScreenUpdating = False
+        Application.EnableEvents = False
+        Application.Calculation = xlCalculationManual
+        Application.EnableCancelKey = xlErrorHandler
+    'Write the demo and calculate it
+        M_DemoDates.WriteDemo Book.Worksheets(1), Qualifier
+        Book.Worksheets(1).Calculate
+        TryBuildDemo = True
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+CleanUp:
+    'Give back every setting the build changed
+        On Error Resume Next
+        If Saved Then
+            Application.Calculation = Calculation
+            Application.EnableEvents = Events
+            Application.EnableCancelKey = CancelKey
+            Application.ScreenUpdating = Updating
+        End If
+        On Error GoTo 0
+    'A failed or cancelled build leaves no half-built workbook open
+        If ErrNumber <> 0 Then
+            Closed = True
+            If Not Book Is Nothing Then Closed = TryCloseBook(Book)
+            If ErrNumber = ERR_CANCELLED Then
+                Report = "The demo was not built: the build was cancelled."
+            Else
+                Report = "The demo was not built: error " & VBA.CStr(ErrNumber) & " (" & _
+                    ErrDescription & ")."
+            End If
+            If Closed Then
+                Set Book = Nothing
+                Report = Report & " No new workbook was left open."
+            Else
+                Report = Report & " The new workbook " & Book.Name & _
+                    " could not be closed: close it without saving."
+            End If
+        End If
+    'Exit before the error handler
+        Exit Function
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+ErrorHandler:
+    'Save the error before any other call, then give the settings back
+        ErrNumber = Err.Number
+        ErrDescription = Err.Description
+        TryBuildDemo = False
+        Resume CleanUp
+
+End Function
 
 Public Sub RegisterHelp()
 
@@ -419,8 +624,8 @@ Public Sub RunAction(ByVal Action As String)
 '
 ' INPUTS
 '   Action
-'     An action text: ACTION_FUNCTION and a function name, or ACTION_REGISTER, ACTION_CLEAR
-'     or ACTION_TESTS.
+'     An action text: ACTION_FUNCTION and a function name, or ACTION_DEMO, ACTION_REGISTER,
+'     ACTION_CLEAR or ACTION_TESTS.
 '
 ' RETURNS
 '   Nothing
@@ -432,13 +637,13 @@ Public Sub RunAction(ByVal Action As String)
 '   Does not raise. An unknown text is reported in a message box, and nothing runs.
 '
 ' DEPENDENCIES
-'   InsertFunction, RegisterHelp, ClearHelp, RunTests, Notify
+'   InsertFunction, BuildDemo, RegisterHelp, ClearHelp, RunTests, Notify
 '
 ' NOTES
 '   The texts are compared exactly, with their case
 '
 ' UPDATED
-'   2026-11-27
+'   2026-11-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -447,6 +652,8 @@ Public Sub RunAction(ByVal Action As String)
     'Run the action the text names
         If IsFunctionAction(Action) Then
             InsertFunction VBA.Mid$(Action, VBA.Len(ACTION_FUNCTION) + 1)
+        ElseIf VBA.StrComp(Action, ACTION_DEMO, vbBinaryCompare) = 0 Then
+            BuildDemo
         ElseIf VBA.StrComp(Action, ACTION_REGISTER, vbBinaryCompare) = 0 Then
             RegisterHelp
         ElseIf VBA.StrComp(Action, ACTION_CLEAR, vbBinaryCompare) = 0 Then
@@ -609,8 +816,9 @@ Public Function ActionKnown(ByVal Action As String) As Boolean
 '
 ' RETURNS
 '   Boolean
-'     True for ACTION_FUNCTION and one of the 22 names, ACTION_REGISTER, ACTION_CLEAR, and
-'     ACTION_TESTS when the test modules are part of this build; False otherwise.
+'     True for ACTION_FUNCTION and one of the 22 names, ACTION_DEMO, ACTION_REGISTER,
+'     ACTION_CLEAR, and ACTION_TESTS when the test modules are part of this build; False
+'     otherwise.
 '
 ' BEHAVIOR
 '   Compares the text as RunAction does.
@@ -625,7 +833,7 @@ Public Function ActionKnown(ByVal Action As String) As Boolean
 '   None
 '
 ' UPDATED
-'   2026-11-27
+'   2026-11-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -633,6 +841,8 @@ Public Function ActionKnown(ByVal Action As String) As Boolean
 '------------------------------------------------------------------------------
     'Accept only what RunAction runs
         If IsFunctionAction(Action) Then
+            ActionKnown = True
+        ElseIf VBA.StrComp(Action, ACTION_DEMO, vbBinaryCompare) = 0 Then
             ActionKnown = True
         ElseIf VBA.StrComp(Action, ACTION_REGISTER, vbBinaryCompare) = 0 Then
             ActionKnown = True
@@ -711,6 +921,57 @@ Absent:
     'The test modules are not part of this build
         Err.Clear
         TestsAvailable = False
+
+End Function
+
+Public Function FormulaQualifier(ByVal Book As Workbook) As String
+
+'
+'------------------------------------------------------------------------------
+'                         QUALIFY A NAME IN A FORMULA
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns what a formula puts before a function name of this workbook.
+'
+' WHY THIS EXISTS
+'   A formula in another workbook reaches a function of this one only through its name. The
+'   date demo, built in a new workbook, needs the same text.
+'
+' INPUTS
+'   Book
+'     The workbook of the cell that receives the formula, or Nothing for a workbook still to
+'     be created.
+'
+' RETURNS
+'   String
+'     An empty text for a cell of this workbook, or when this workbook is an add-in;
+'     otherwise this workbook's name, quoted, and an exclamation mark.
+'
+' BEHAVIOR
+'   None
+'
+' ERROR POLICY
+'   Does not raise.
+'
+' DEPENDENCIES
+'   ThisWorkbook
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' QUALIFY
+'------------------------------------------------------------------------------
+    'Qualify only a cell of another workbook
+        If ThisWorkbook.IsAddin Or Book Is ThisWorkbook Then
+            FormulaQualifier = vbNullString
+        Else
+            FormulaQualifier = "'" & VBA.Replace(ThisWorkbook.Name, "'", "''") & "'!"
+        End If
 
 End Function
 
@@ -823,55 +1084,6 @@ Private Function FunctionIndex(ByVal Chosen As String) As Long
                 Exit Function
             End If
         Next Index
-
-End Function
-
-Private Function FormulaQualifier(ByVal Book As Workbook) As String
-
-'
-'------------------------------------------------------------------------------
-'                         QUALIFY A NAME IN A FORMULA
-'------------------------------------------------------------------------------
-' PURPOSE
-'   Returns what a formula puts before a function name of this workbook.
-'
-' WHY THIS EXISTS
-'   A formula in another workbook reaches a function of this one only through its name.
-'
-' INPUTS
-'   Book
-'     The workbook of the cell that receives the formula.
-'
-' RETURNS
-'   String
-'     An empty text for a cell of this workbook, or when this workbook is an add-in;
-'     otherwise this workbook's name, quoted, and an exclamation mark.
-'
-' BEHAVIOR
-'   None
-'
-' ERROR POLICY
-'   Does not raise.
-'
-' DEPENDENCIES
-'   ThisWorkbook
-'
-' NOTES
-'   None
-'
-' UPDATED
-'   2026-11-27
-'------------------------------------------------------------------------------
-
-'------------------------------------------------------------------------------
-' QUALIFY
-'------------------------------------------------------------------------------
-    'Qualify only a cell of another workbook
-        If ThisWorkbook.IsAddin Or Book Is ThisWorkbook Then
-            FormulaQualifier = vbNullString
-        Else
-            FormulaQualifier = "'" & VBA.Replace(ThisWorkbook.Name, "'", "''") & "'!"
-        End If
 
 End Function
 
@@ -1136,6 +1348,77 @@ Refused:
         Err.Clear
         Set Probe = Nothing
         TryRestoreCell = False
+
+End Function
+
+Private Function TryCloseBook(ByVal Book As Workbook) As Boolean
+
+'
+'------------------------------------------------------------------------------
+'                      CLOSE A WORKBOOK WITHOUT SAVING IT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Closes a workbook without saving it and says whether it is closed.
+'
+' WHY THIS EXISTS
+'   A failed build must not leave a half-built demo open, nor hide its own error behind the
+'   error of the close.
+'
+' INPUTS
+'   Book
+'     The workbook.
+'
+' RETURNS
+'   Boolean
+'     True when the workbook is closed.
+'
+' BEHAVIOR
+'   Closes it with SaveChanges False, so that Excel asks nothing.
+'
+' ERROR POLICY
+'   Does not raise. A close that fails is False, and Err is cleared.
+'
+' DEPENDENCIES
+'   Workbook.Close
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "M_Actions.TryCloseBook"
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'A failed close is False
+        On Error GoTo Refused
+
+'------------------------------------------------------------------------------
+' CLOSE
+'------------------------------------------------------------------------------
+    'Close without saving
+        Book.Close SaveChanges:=False
+        TryCloseBook = True
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Exit before the error handler
+        Exit Function
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+Refused:
+    'The workbook stays open
+        Err.Clear
+        TryCloseBook = False
 
 End Function
 

@@ -556,35 +556,123 @@ def metadata() -> bytes:
                "</cellMetadata></metadata>")
 
 
-def styles() -> bytes:
-    def font(attributes: str, size: int, rgb: str) -> str:
-        return (f'<font>{attributes}<sz val="{size}"/><color rgb="FF{rgb}"/>'
-                f'<name val="{FONT}"/><family val="2"/></font>')
+@dataclass(frozen=True)
+class Font:
+    size: int
+    rgb: str
+    bold: bool = False
+    italic: bool = False
+    underline: bool = False
+    name: str = FONT
+    family: int = 2
 
+    def xml(self) -> str:
+        attributes = ("<b/>" if self.bold else "") + ("<i/>" if self.italic else "") + \
+            ("<u/>" if self.underline else "")
+        return (f'<font>{attributes}<sz val="{self.size}"/><color rgb="FF{self.rgb}"/>'
+                f'<name val="{self.name}"/><family val="{self.family}"/></font>')
+
+
+@dataclass(frozen=True)
+class Alignment:
+    horizontal: str = ""
+    vertical: str = ""
+    wrap: bool = False
+
+    def xml(self) -> str:
+        if not (self.horizontal or self.vertical or self.wrap):
+            return ""
+        return ("<alignment" + (f' horizontal="{self.horizontal}"' if self.horizontal else "")
+                + (f' vertical="{self.vertical}"' if self.vertical else "")
+                + (' wrapText="1"' if self.wrap else "") + "/>")
+
+
+@dataclass(frozen=True)
+class CellFormat:
+    """A cell format: indexes into FONTS, FILLS and the borders, its alignment, its
+    number format and whether the cell is unlocked."""
+
+    font: int
+    fill: int
+    border: int
+    alignment: Alignment
+    number: int
+    unlocked: bool
+
+
+FONTS = (Font(11, BLACK),                     # 0 body
+         Font(10, GREY, italic=True),         # 1 subtitle
+         Font(12, NAVY, bold=True),           # 2 section
+         Font(14, GOLD),                      # 3 wordmark
+         Font(18, WHITE, bold=True),          # 4 sheet title
+         Font(10, BLACK, bold=True),          # 5 label
+         Font(9, BLACK),                      # 6 text
+         Font(10, LINK_BLUE, underline=True),  # 7 link
+         Font(12, WHITE, bold=True),          # 8 demo band
+         Font(11, BLACK, bold=True),          # 9 demo header
+         Font(10, INPUT_TEXT),                # 10 demo input
+         Font(10, BLACK, italic=True),        # 11 demo italic
+         Font(10, BLACK),                     # 12 demo body
+         Font(10, BLACK, name="Consolas", family=3),  # 13 demo formula text
+         Font(10, WHITE, underline=True))     # 14 demo link on the black band
+# The fills: none, Excel's required gray125, then one solid colour each.
+FILLS: tuple[str | None, ...] = (None, None, BLUE, BLACK, NAVY, HEADER_FILL, INPUT_FILL)
+# The borders after the empty one and the table borders: a box of thin lines in
+# each colour, the demo's cells in grey and its bands in navy.
+BOX_COLORS = (RULE_GREY, NAVY)
+TABLE_BORDERS = 2 * len(POSITIONS)
+GREY_BOX, BAND_BOX = 1 + TABLE_BORDERS, 2 + TABLE_BORDERS
+# The number formats the cell formats use, by id.
+NUMBER_FORMATS = {0: "General", DATE_FORMAT_ID: "yyyy-mm-dd", TEXT_FORMAT_ID: "@"}
+
+
+def cell_formats() -> list[CellFormat]:
+    """Every cell format, in the order of the constants NORMAL to DEMO_BLACK_BAND."""
+    center = Alignment(vertical="center")
+    banded = Alignment("left", "center")
+    wrapped = Alignment(vertical="center", wrap=True)
+    middle = Alignment("center", "center")
+    across = Alignment("centerContinuous", "center")
+    plain = Alignment(vertical="center")
+    none = Alignment()
+    formats = [CellFormat(0, 0, 0, none, 0, False), CellFormat(0, 2, 0, center, 0, False),
+               CellFormat(1, 0, 0, center, 0, False), CellFormat(0, 0, 0, center, 0, False),
+               CellFormat(2, 0, 0, center, 0, False), CellFormat(3, 3, 0, banded, 0, False),
+               CellFormat(4, 2, 0, banded, 0, False)]
+    for kind in TABLE_KINDS:
+        font_id, column = {"label": (5, 0), "text": (6, 1), "link": (7, 0)}[kind]
+        formats += [CellFormat(font_id, 0, 1 + 2 * index + column, wrapped, 0, False)
+                    for index in range(len(POSITIONS))]
+    date, text, grey, band = DATE_FORMAT_ID, TEXT_FORMAT_ID, GREY_BOX, BAND_BOX
+    demo = {"band": CellFormat(8, 4, band, across, 0, False),
+            "header": CellFormat(9, 5, grey, middle, 0, False),
+            "label": CellFormat(5, 5, grey, plain, 0, False),
+            "input": CellFormat(10, 6, grey, middle, 0, True),
+            "input_date": CellFormat(10, 6, grey, middle, date, True),
+            "input_note": CellFormat(11, 0, grey, plain, 0, False),
+            "formula_text": CellFormat(13, 0, grey, wrapped, text, False),
+            "value": CellFormat(12, 0, grey, middle, 0, False),
+            "value_date": CellFormat(12, 0, grey, middle, date, False),
+            "status": CellFormat(5, 0, grey, middle, 0, False),
+            "note": CellFormat(12, 0, grey, wrapped, 0, False),
+            "italic": CellFormat(11, 0, 0, plain, 0, False),
+            "spill": CellFormat(12, 0, 0, middle, 0, False),
+            "spill_date": CellFormat(12, 0, 0, middle, date, False),
+            "case_text": CellFormat(12, 0, grey, middle, text, False),
+            "home_link": CellFormat(14, 3, 0, banded, 0, False),
+            "black_band": CellFormat(0, 3, 0, none, 0, False)}
+    return formats + [demo[name] for name in DEMO_FORMATS]
+
+
+def styles() -> bytes:
     def line(side: str, style: str) -> str:
         return f'<{side} style="{style}"><color auto="1"/></{side}>'
 
-    fonts = (font("", 11, BLACK),         # 0 body
-             font("<i/>", 10, GREY),      # 1 subtitle
-             font("<b/>", 12, NAVY),      # 2 section
-             font("", 14, GOLD),          # 3 wordmark
-             font("<b/>", 18, WHITE),     # 4 sheet title
-             font("<b/>", 10, BLACK),     # 5 label
-             font("", 9, BLACK),          # 6 text
-             font("<u/>", 10, LINK_BLUE),  # 7 link
-             font("<b/>", 12, WHITE),     # 8 demo band
-             font("<b/>", 11, BLACK),     # 9 demo header
-             font("", 10, INPUT_TEXT),    # 10 demo input
-             font("<i/>", 10, BLACK),     # 11 demo italic
-             font("", 10, BLACK),         # 12 demo body
-             f'<font><sz val="10"/><color rgb="FF{BLACK}"/><name val="Consolas"/>'
-             '<family val="3"/></font>',  # 13 demo formula text
-             font("<u/>", 10, WHITE))     # 14 demo link on the black band
     fills = ('<fill><patternFill patternType="none"/></fill>'
              '<fill><patternFill patternType="gray125"/></fill>'
              + "".join(f'<fill><patternFill patternType="solid"><fgColor rgb="FF{rgb}"/>'
                        '<bgColor indexed="64"/></patternFill></fill>'
-                       for rgb in (BLUE, BLACK, NAVY, HEADER_FILL, INPUT_FILL)))
+                       for rgb in FILLS[2:]))
     # A table is a box of thin lines, with dashed lines between its rows and
     # between its two columns.
     borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>']
@@ -595,62 +683,28 @@ def styles() -> bytes:
             borders.append(f"<border>{line('left', left)}{line('right', right)}"
                            f"{line('top', top)}{line('bottom', bottom)}<diagonal/></border>")
     # The demo boxes each cell in thin grey lines, and each band in its own colour.
-    for rgb in (RULE_GREY, NAVY):
+    for rgb in BOX_COLORS:
         side = "".join(f'<{edge} style="thin"><color rgb="FF{rgb}"/></{edge}>'
                        for edge in ("left", "right", "top", "bottom"))
         borders.append(f"<border>{side}<diagonal/></border>")
-    grey, band = len(borders) - 2, len(borders) - 1
-    center = '<alignment vertical="center"/>'
-    banded = '<alignment horizontal="left" vertical="center"/>'
-    wrapped = '<alignment vertical="center" wrapText="1"/>'
-    middle = '<alignment horizontal="center" vertical="center"/>'
-    across = '<alignment horizontal="centerContinuous" vertical="center"/>'
-    plain = '<alignment vertical="center"/>'
-    # (font, fill, border, alignment, number format, unlocked) of each cell format, in the
-    # order of the constants.
-    formats: list[tuple[int, int, int, str, int, bool]] = [
-        (0, 0, 0, "", 0, False), (0, 2, 0, center, 0, False), (1, 0, 0, center, 0, False),
-        (0, 0, 0, center, 0, False), (2, 0, 0, center, 0, False), (3, 3, 0, banded, 0, False),
-        (4, 2, 0, banded, 0, False)]
-    for kind in TABLE_KINDS:
-        font_id, column = {"label": (5, 0), "text": (6, 1), "link": (7, 0)}[kind]
-        formats += [(font_id, 0, 1 + 2 * index + column, wrapped, 0, False)
-                    for index in range(len(POSITIONS))]
-    date, text = DATE_FORMAT_ID, TEXT_FORMAT_ID
-    demo = {"band": (8, 4, band, across, 0, False),
-            "header": (9, 5, grey, middle, 0, False),
-            "label": (5, 5, grey, plain, 0, False),
-            "input": (10, 6, grey, middle, 0, True),
-            "input_date": (10, 6, grey, middle, date, True),
-            "input_note": (11, 0, grey, plain, 0, False),
-            "formula_text": (13, 0, grey, wrapped, text, False),
-            "value": (12, 0, grey, middle, 0, False),
-            "value_date": (12, 0, grey, middle, date, False),
-            "status": (5, 0, grey, middle, 0, False),
-            "note": (12, 0, grey, wrapped, 0, False),
-            "italic": (11, 0, 0, plain, 0, False),
-            "spill": (12, 0, 0, middle, 0, False),
-            "spill_date": (12, 0, 0, middle, date, False),
-            "case_text": (12, 0, grey, middle, text, False),
-            "home_link": (14, 3, 0, banded, 0, False),
-            "black_band": (0, 3, 0, "", 0, False)}
-    formats += [demo[name] for name in DEMO_FORMATS]
+    formats = cell_formats()
     cells = ""
-    for font_id, fill, border, alignment, number, unlocked in formats:
-        flags = (' applyNumberFormat="1"' if number else "") + \
-            (' applyFont="1"' if font_id else "") + (' applyFill="1"' if fill else "") + \
-            (' applyBorder="1"' if border else "") + \
+    for item in formats:
+        alignment = item.alignment.xml()
+        flags = (' applyNumberFormat="1"' if item.number else "") + \
+            (' applyFont="1"' if item.font else "") + (' applyFill="1"' if item.fill else "") + \
+            (' applyBorder="1"' if item.border else "") + \
             (' applyAlignment="1"' if alignment else "") + \
-            (' applyProtection="1"' if unlocked else "")
-        inner = alignment + ('<protection locked="0"/>' if unlocked else "")
+            (' applyProtection="1"' if item.unlocked else "")
+        inner = alignment + ('<protection locked="0"/>' if item.unlocked else "")
         tail = f">{inner}</xf>" if inner else "/>"
-        cells += (f'<xf numFmtId="{number}" fontId="{font_id}" fillId="{fill}" '
-                  f'borderId="{border}" xfId="0"{flags}{tail}')
+        cells += (f'<xf numFmtId="{item.number}" fontId="{item.font}" fillId="{item.fill}" '
+                  f'borderId="{item.border}" xfId="0"{flags}{tail}')
     return xml(f'<styleSheet xmlns="{MAIN}">'
                f'<numFmts count="1"><numFmt numFmtId="{DATE_FORMAT_ID}" '
-               'formatCode="yyyy-mm-dd"/></numFmts>'
-               f'<fonts count="{len(fonts)}">{"".join(fonts)}</fonts>'
-               f'<fills count="7">{fills}</fills>'
+               f'formatCode="{NUMBER_FORMATS[DATE_FORMAT_ID]}"/></numFmts>'
+               f'<fonts count="{len(FONTS)}">{"".join(font.xml() for font in FONTS)}</fonts>'
+               f'<fills count="{len(FILLS)}">{fills}</fills>'
                f'<borders count="{len(borders)}">{"".join(borders)}</borders>'
                '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" '
                f'borderId="0"/></cellStyleXfs><cellXfs count="{len(formats)}">{cells}</cellXfs>'

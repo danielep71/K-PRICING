@@ -53,7 +53,7 @@ class RepositoryTest(unittest.TestCase):
 
     def test_every_static_action_is_an_action_text(self) -> None:
         _, uses, tags = check_ribbon.xml_findings(check_ribbon.load_xml(ROOT)[0])  # type: ignore[arg-type]
-        self.assertEqual(sorted(tags), ["dev:tests", "setup:clear", "setup:register"])
+        self.assertEqual(sorted(tags), ["dates:demo", "dev:tests", "setup:clear", "setup:register"])
         self.assertEqual({use.name for use in uses},
                          {"RibbonGetFunctions", "RibbonOnAction", "RibbonGetDevelopmentVisible"})
 
