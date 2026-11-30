@@ -28,9 +28,10 @@ Option Explicit
 '     - ToolbarClick       the OnAction of every button: runs the button's action
 '     - TryInstallToolbar  install the toolbar and return the outcome, with no message
 '     - TryRemoveToolbar   remove it and return the outcome, with no message
-'   The toolbar has three menus: Functions, one button per function; Setup, which registers
-'   or clears the help of the functions; and Development, which runs the project suites and
-'   shows only in a development build. Each button stores its action text in its Parameter.
+'   The toolbar has three menus: Functions, one button per function and one that builds the
+'   date demo in a new workbook; Setup, which registers or clears the help of the functions;
+'   and Development, which runs the project suites and shows only in a development build.
+'   Each button stores its action text in its Parameter.
 '
 ' ERROR POLICY
 '   No member raises. A failed install removes what it built and reports why.
@@ -48,7 +49,7 @@ Option Explicit
 '     arguments, so they show in neither the macro list nor the function list
 '
 ' UPDATED
-'   2026-11-27
+'   2026-11-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -269,8 +270,9 @@ Public Sub TryInstallToolbar(ByRef Installed As Boolean, ByRef Report As String)
 '   Nothing
 '
 ' BEHAVIOR
-'   Removes every control the toolbar owns, adds the bar, its Functions and Setup menus and,
-'   when the test modules are part of this build, its Development menu, then shows it.
+'   Removes every control the toolbar owns, adds the bar, its Functions menu with the date
+'   demo's button, its Setup menu and, when the test modules are part of this build, its
+'   Development menu, then shows it.
 '
 ' ERROR POLICY
 '   Does not raise. A failure removes what was built, and Report names the step that failed
@@ -283,7 +285,7 @@ Public Sub TryInstallToolbar(ByRef Installed As Boolean, ByRef Report As String)
 '   None
 '
 ' UPDATED
-'   2026-11-27
+'   2026-11-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -326,6 +328,8 @@ Public Sub TryInstallToolbar(ByRef Installed As Boolean, ByRef Report As String)
         For Each Item In M_Actions.FunctionNames()
             AddButton Menu.Controls, VBA.CStr(Item), M_Actions.ACTION_FUNCTION & VBA.CStr(Item)
         Next Item
+    'Add the action that builds the date demo, after the functions
+        AddButton Menu.Controls, "Build the date demo", M_Actions.ACTION_DEMO
     'Add the Setup menu
         Stage = "add the Setup menu"
         Set Menu = AddPopup(Bar.Controls, "&Setup")

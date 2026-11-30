@@ -45,8 +45,9 @@ These defaults hold unless a decision below replaces one:
   `M_Register` only gives the 22 functions of its own workbook their
   Insert Function descriptions (`Application.MacroOptions`); none addresses a
   sheet. `M_Actions` writes only the cell the user made active, one formula
-  at a time ([operations](#operations)), `M_CommandBars` only its own toolbar
-  and `M_Ribbon` nothing. Core, classes and the facade never touch a
+  at a time, and, through `M_DemoDates`, the one sheet of the new workbook it
+  creates for the date demo ([operations](#operations)); `M_CommandBars` only
+  its own toolbar and `M_Ribbon` nothing. Core, classes and the facade never touch a
   workbook object: the facade passes a Range argument to `M_Ranges` unread,
   and its one call to the Excel object model is `Application.Volatile` in
   `KPR_Dates_HostDateSystem`.
@@ -146,6 +147,27 @@ appends blank to a development workbook, and **Dates Demo**, which has
   2.6, `I` to `K` 15.6, `L` 10, `M` 48, `N` 4.625; the columns after `N` are
   hidden.
 
+**The demo in a new workbook.** The sheets of an add-in are hidden, so the
+**Build demo** button of the Ribbon's *Date functions* group, and **Build the
+date demo** in the toolbar's *Functions* menu, write the same demo into a new
+workbook of one sheet, `Dates Demo`, on the 1900 date system.
+`tools/gen_demo_builder.py` generates the VBA that writes it,
+`src/workbook/M_DemoDates.bas`, from the rows that
+`tools/gen_workbook_template.py` lays out from `tools/demo_dates.py`, so the
+two cannot drift; `tests/test_gen_demo_builder.py` compares the module with
+the committed template cell by cell. The built sheet has the template's
+names, column widths, row heights, formats, frozen title band, inputs and
+formulas, with two differences:
+
+- `D1` keeps the black band without the link: the new workbook has no Home;
+- each formula calls the functions without a prefix when K-PRICING runs as an
+  add-in, and through this workbook's quoted name otherwise, as
+  `M_Actions.FormulaQualifier` gives it. A workbook built from the `.xlsm`
+  then links to it.
+
+The sheet is not protected, and its inputs are its only unlocked cells. The
+new workbook is not saved: the user saves it, or closes it.
+
 ## Navigation
 
 - **Home lists every sheet.** Its *Sheets* section has one entry per sheet of
@@ -238,6 +260,7 @@ action text that each control stores.
 | Entry point | Reads | Writes | Requires |
 | --- | --- | --- | --- |
 | `M_Actions.InsertFunction` | The active cell | One formula in the active cell, `=<function>()`, through the Function Arguments dialog; a cancelled dialog gives the cell back its content | A cell selected, outside a table, where Excel would copy the formula to the whole column, and not locked on a protected sheet |
+| `M_Actions.BuildDemo` | Nothing | A new workbook holding the [date demo](#dates-demo), calculated and not saved; no open workbook changes | An Excel with dynamic arrays, for `Formula2` and the demo's spill |
 | `M_Actions.RegisterHelp` | Nothing | The category, description and argument descriptions that Excel keeps for the 22 functions until it closes | Nothing |
 | `M_Actions.ClearHelp` | Nothing | The same options, returned to the User Defined category with no description | Nothing |
 | `M_Actions.RunTests` | The project suites | Scratch workbooks that each suite closes, and each suite's log in the Immediate window | A development build |
@@ -301,7 +324,8 @@ names, stamp, VBA project and Ribbon; only its main part's content type and
 its core properties differ:
 
 - Excel opens it with its sheets hidden, so **Home** and **Dates Demo** are not
-  shown, and `ThisWorkbook.IsAddin` is `True`;
+  shown, and `ThisWorkbook.IsAddin` is `True`; the Ribbon's **Build demo**
+  writes the demo into a new workbook instead;
 - its functions are called from any open workbook without a prefix, and the
   host rule reads the calling workbook's date system;
 - its title, `K-PRICING`, names it in Excel's **Add-ins** dialog;
@@ -416,3 +440,4 @@ compares neither the password nor protection that VBA sets at run time with
 | 2026-11-27 | The date demo is a sheet of the template, **Dates Demo**, that `tools/gen_workbook_template.py` generates from `tools/demo_dates.py`; it is not a VBA builder, and it holds live formulas | Every build carries it, users of the production workbook see it without a macro, its source is reviewed as a diff, and the certification run reads its checks in Excel. A demo shows the functions as a user calls them, so it is the one sheet with formulas | [#18](https://github.com/danielep71/K-PRICING/issues/18) |
 | 2026-11-27 | The menus are a Ribbon tab and a toolbar that run the same actions of `M_Actions`; the toolbar is installed from the macro list, never on open | The tab needs Office 2010 or later and a policy that allows custom tabs; the toolbar covers the rest, and installing it on open would show the same buttons twice where the tab works | [#17](https://github.com/danielep71/K-PRICING/issues/17) |
 | 2026-11-27 | No sheet is protected unless a decision here says so | Protection is a choice I make per sheet, with its reason; by default users may type anywhere, including the functions on Home | [#16](https://github.com/danielep71/K-PRICING/issues/16) |
+| 2026-11-30 | The Ribbon and the toolbar build the date demo in a new workbook, with VBA that `tools/gen_demo_builder.py` generates from the rows of the template's demo | An add-in's sheets are hidden, and K-PRICING is distributed mainly as an add-in; generating the writer from the template's rows keeps one source, where copying the hidden sheet would carry its Home link and leave the formulas' prefix to Excel | [#59](https://github.com/danielep71/K-PRICING/issues/59) |

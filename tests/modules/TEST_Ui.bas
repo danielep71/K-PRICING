@@ -10,7 +10,8 @@ Option Private Module
 ' PURPOSE
 '   Tests of the menus of the workbook: the list of functions both menus show, the action
 '   texts M_Actions runs, the cells InsertFunction refuses, the Functions menu of the Ribbon,
-'   the toolbar's lifecycle and the checks of the Dates Demo sheet
+'   the toolbar's lifecycle, the checks of the Dates Demo sheet and the date demo the Ribbon
+'   builds in a new workbook
 '
 ' WHY THIS EXISTS
 '   The menus run only in Excel. A menu item whose action is unknown, a Ribbon menu that does
@@ -45,7 +46,7 @@ Option Private Module
 '   item need Excel's user interface: the certification run checks them by hand (#20)
 '
 ' UPDATED
-'   2026-11-27
+'   2026-11-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -53,15 +54,15 @@ Option Private Module
 '------------------------------------------------------------------------------
     'A complete run starts every case and evaluates every assertion once
     Private Const SUITE_NAME            As String = "ui"            'Suite name in the run log
-    Private Const EXPECTED_CASES        As Long = 6                 'Cases a complete run starts
-    Private Const EXPECTED_ASSERTIONS   As Long = 36                'Assertions a complete run evaluates
+    Private Const EXPECTED_CASES        As Long = 7                 'Cases a complete run starts
+    Private Const EXPECTED_ASSERTIONS   As Long = 50                'Assertions a complete run evaluates
 
     'The Office constant of a popup, written out because the objects are late bound
     Private Const MSO_CONTROL_POPUP     As Long = 10                'msoControlPopup
 
     'The functions both menus list, and the buttons of a development toolbar
     Private Const FUNCTIONS             As Long = 22                'Functions of the menus
-    Private Const TOOLBAR_BUTTONS       As Long = 25                '22 functions, 2 setup, 1 test
+    Private Const TOOLBAR_BUTTONS       As Long = 26                '22 functions, demo, 2 setup, 1 test
 
     'The checks of the Dates Demo sheet: its statuses, and the one that differs by design with
     'the sheet's own inputs (AddMonths with Keep EOM against EDATE)
@@ -89,7 +90,7 @@ Public Sub RunUiTests()
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Run every case in a fixed order between BeginRun and EndRun. A passing run ends with
-'   RESULT=PASS; suite=ui; operation=PASS; completeness=COMPLETE; cases=6; assertions=36;
+'   RESULT=PASS; suite=ui; operation=PASS; completeness=COMPLETE; cases=7; assertions=50;
 '   failures=0; cleanup=PASS; recovery=NONE
 '
 ' WHY THIS EXISTS
@@ -116,7 +117,7 @@ Public Sub RunUiTests()
 '   None
 '
 ' UPDATED
-'   2026-11-27
+'   2026-11-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -146,6 +147,7 @@ Public Sub RunUiTests()
         CaseRibbonMenu
         CaseToolbar
         CaseDemoSheet
+        CaseDemoBuild
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -333,7 +335,7 @@ Private Sub CaseActions()
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   M_Actions knows the action of every function and of every fixed menu item, and refuses
-'   malformed texts. 5 assertions.
+'   malformed texts. 6 assertions.
 '
 ' WHY THIS EXISTS
 '   RunAction runs what ActionKnown accepts; an unknown text would show an error on a click
@@ -345,8 +347,8 @@ Private Sub CaseActions()
 '   Nothing
 '
 ' BEHAVIOR
-'   Checks every function action, the case of a name, the setup and test actions, then a list
-'   of texts RunAction must refuse
+'   Checks every function action, the case of a name, the demo, setup and test actions, then
+'   a list of texts RunAction must refuse
 '
 ' ERROR POLICY
 '   An unexpected error is recorded against the case
@@ -358,7 +360,7 @@ Private Sub CaseActions()
 '   This suite runs in a development build, where the test action is known
 '
 ' UPDATED
-'   2026-11-27
+'   2026-11-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -393,12 +395,15 @@ Private Sub CaseActions()
     'The fixed items are known; the test action needs the test modules, which are loaded
         TEST_Harness.AssertTrue "setup-actions", M_Actions.ActionKnown(M_Actions.ACTION_REGISTER) _
             And M_Actions.ActionKnown(M_Actions.ACTION_CLEAR), "a setup action was refused"
+        TEST_Harness.AssertTrue "demo-action", M_Actions.ActionKnown(M_Actions.ACTION_DEMO), _
+            "the date demo's action was refused"
         TEST_Harness.AssertTrue "test-action", M_Actions.ActionKnown(M_Actions.ACTION_TESTS), _
             "the test action was refused although the test modules are loaded"
     'Malformed and unknown texts are refused, the prefix and the fixed texts in their case
         For Each Item In VBA.Array("", "fn", "fn:", ":x", "fn:KPR_Dates_NoSuch", _
             "FN:KPR_Dates_EndOfMonth", "fn: KPR_Dates_EndOfMonth", "setup:delete", _
-            "Setup:register", "setup:register ", "dev:all", "dev:evidence", "other:x")
+            "Setup:register", "setup:register ", "dates:Demo", "dates:demo ", "dev:all", _
+            "dev:evidence", "other:x")
             If M_Actions.ActionKnown(VBA.CStr(Item)) Then
                 Accepted = Accepted & " '" & VBA.CStr(Item) & "'"
             End If
@@ -665,7 +670,7 @@ Private Sub CaseToolbar()
 '   None
 '
 ' UPDATED
-'   2026-11-27
+'   2026-11-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -883,6 +888,170 @@ Failed:
         ErrSource = Err.Source
         ErrDescription = Err.Description
         Set Anchor = Nothing
+        Resume CleanUp
+
+CaseFailed:
+    'Record the unexpected error against the case
+        TEST_Harness.RecordCaseError
+
+End Sub
+
+Private Sub CaseDemoBuild()
+
+'
+'------------------------------------------------------------------------------
+'                    BUILD THE DATE DEMO IN A NEW WORKBOOK
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The Ribbon's date demo builds in a new workbook, calls the functions as this build
+'   needs, counts every status and none fails, and gives back the Excel settings. A build that
+'   fails is reported, leaves no workbook open and gives back the settings too. 13 assertions.
+'
+' WHY THIS EXISTS
+'   The sheets of an add-in are hidden: the demo a user sees is the one this action builds,
+'   in a workbook that holds no VBA
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Builds the demo with M_Actions.TryBuildDemo and the qualifier BuildDemo uses, reads the
+'   four counts below the anchor M_DemoDates.DEMO_CHECKS of the new workbook, the lock flag
+'   of its inputs and the first formula of its column D, then closes it. Then builds with a
+'   qualifier no formula accepts. The workbook that was active is activated again
+'
+' ERROR POLICY
+'   An unexpected error is recorded against the case, once the new workbook is closed
+'
+' DEPENDENCIES
+'   M_Actions.TryBuildDemo, M_Actions.FormulaQualifier, M_DemoDates, TEST_Harness
+'
+' NOTES
+'   The spill and the array limits of the demo need an Excel with dynamic arrays
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Ui.CaseDemoBuild"
+
+    Dim Previous        As Workbook     'The workbook active on entry, if any
+    Dim Before          As Long         'Open workbooks on entry
+    Dim Calculation     As Long         'Calculation mode on entry
+    Dim Updating        As Boolean      'ScreenUpdating on entry
+    Dim Events          As Boolean      'EnableEvents on entry
+    Dim Book            As Workbook     'The new workbook
+    Dim Report          As String       'Why a build failed
+    Dim Built           As Boolean      'TryBuildDemo's answer
+    Dim Anchor          As Range        'The first header cell of the demo's checks
+    Dim Item            As Variant      'Input names cursor
+    Dim Unlocked        As Long         'Input cells that are unlocked
+    Dim FirstCall       As Range        'The first formula of column D
+    Dim ErrNumber       As Long         'Error of the case; 0 for none
+    Dim ErrSource       As String       'Its source
+    Dim ErrDescription  As String       'Its description
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an unexpected error against the case
+        On Error GoTo CaseFailed
+    'Start the case
+        TEST_Harness.BeginCase "demo-build"
+    'Close the new workbook on every path
+        On Error GoTo Failed
+
+'------------------------------------------------------------------------------
+' RUN CASE
+'------------------------------------------------------------------------------
+    'Keep what the build must not change
+        Set Previous = ActiveWorkbook
+        Before = Application.Workbooks.Count
+        Calculation = Application.Calculation
+        Updating = Application.ScreenUpdating
+        Events = Application.EnableEvents
+    'Build the demo as the Ribbon does
+        Built = M_Actions.TryBuildDemo(M_Actions.FormulaQualifier(Nothing), Book, Report)
+        TEST_Harness.AssertTrue "built", Built, Report
+        TEST_Harness.AssertTrue "new-workbook", Built And Application.Workbooks.Count = _
+            Before + 1, "the build did not add exactly one workbook"
+    'Every status is counted, none fails, and only the documented one differs
+        Set Anchor = Book.Names(M_DemoDates.DEMO_CHECKS).RefersToRange
+        TEST_Harness.AssertEqualDouble "checks", M_DemoDates.DEMO_STATUSES, _
+            Anchor.Offset(4, 1).Value2
+        TEST_Harness.AssertEqualDouble "fails", 0, Anchor.Offset(3, 1).Value2
+        TEST_Harness.AssertEqualDouble "differs", DEMO_DIFFERS, Anchor.Offset(2, 1).Value2
+        TEST_Harness.AssertEqualDouble "ok", M_DemoDates.DEMO_STATUSES - DEMO_DIFFERS, _
+            Anchor.Offset(1, 1).Value2
+    'The inputs are the only unlocked cells the checks rely on
+        For Each Item In VBA.Split(M_DemoDates.DEMO_INPUTS, ";")
+            If Not Book.Names(VBA.CStr(Item)).RefersToRange.Locked Then Unlocked = Unlocked + 1
+        Next Item
+        TEST_Harness.AssertTrue "inputs-unlocked", Unlocked = _
+            UBound(VBA.Split(M_DemoDates.DEMO_INPUTS, ";")) + 1 And Anchor.Locked, _
+            VBA.CStr(Unlocked) & " input cells are unlocked, or the checks are not locked"
+    'A formula names this workbook unless this workbook is an add-in
+        Set FirstCall = Anchor.Worksheet.Columns(4).Find(What:="KPR_Dates_", _
+            LookIn:=xlFormulas, LookAt:=xlPart)
+        TEST_Harness.AssertTrue "qualifier", (VBA.InStr(1, FirstCall.Formula, "!", _
+            vbBinaryCompare) > 0) <> ThisWorkbook.IsAddin, FirstCall.Formula
+    'The settings are given back
+        TEST_Harness.AssertTrue "settings-restored", Application.Calculation = Calculation And _
+            Application.ScreenUpdating = Updating And Application.EnableEvents = Events, _
+            "the calculation mode, ScreenUpdating or EnableEvents changed"
+    'Close the demo
+        Set FirstCall = Nothing
+        Set Anchor = Nothing
+        Book.Close SaveChanges:=False
+        Set Book = Nothing
+        TEST_Harness.AssertEqualDouble "closed", Before, Application.Workbooks.Count
+    'A formula the build cannot write fails the build, which closes its workbook
+        Built = M_Actions.TryBuildDemo("#", Book, Report)
+        TEST_Harness.AssertTrue "failure-reported", Not Built And VBA.Len(Report) > 0, _
+            "a build with an invalid qualifier was not reported"
+        TEST_Harness.AssertTrue "failure-closed", Book Is Nothing And _
+            Application.Workbooks.Count = Before, Report
+        TEST_Harness.AssertTrue "failure-settings-restored", Application.Calculation = _
+            Calculation And Application.ScreenUpdating = Updating And _
+            Application.EnableEvents = Events, "a failed build changed a setting"
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+CleanUp:
+    'Close a workbook the case left open, and activate the one that was active
+        On Error Resume Next
+        Set FirstCall = Nothing
+        Set Anchor = Nothing
+        If Not Book Is Nothing Then Book.Close SaveChanges:=False
+        Set Book = Nothing
+        If Not Previous Is Nothing Then Previous.Activate
+        Set Previous = Nothing
+        On Error GoTo 0
+    'Record the case's error, once the workbook is closed
+        If ErrNumber <> 0 Then
+            Err.Number = ErrNumber
+            Err.Source = ErrSource
+            Err.Description = ErrDescription
+            TEST_Harness.RecordCaseError
+        End If
+    'Exit before the error handlers
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+Failed:
+    'Keep the case's error and close the workbook
+        ErrNumber = Err.Number
+        ErrSource = Err.Source
+        ErrDescription = Err.Description
         Resume CleanUp
 
 CaseFailed:

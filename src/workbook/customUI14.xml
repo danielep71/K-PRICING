@@ -19,6 +19,14 @@
                        supertip="Put a KPR_Dates_ function in the active cell and open Excel's Function Arguments dialog for it."
                        invalidateContentOnDrop="true"
                        getContent="RibbonGetFunctions"/>
+          <button id="KPR_DatesDemo"
+                  label="Build demo"
+                  imageMso="FileNew"
+                  size="large"
+                  tag="dates:demo"
+                  screentip="Build the date demo"
+                  supertip="Build the date demo in a new workbook: each function on inputs you can edit, beside Excel's own formula, with a status per row and a count of the statuses. No open workbook is changed."
+                  onAction="RibbonOnAction"/>
         </group>
         <group id="KPR_GroupSetup" label="Setup">
           <button id="KPR_RegisterHelp"

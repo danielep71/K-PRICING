@@ -36,7 +36,7 @@ It comes in two forms, built from the same source:
 
 | Form | Use it when |
 | --- | --- |
-| **Add-in** (`.xlam`) | You want the functions in every workbook you open. Once installed, Excel loads it whenever it starts; a formula calls a function by its name, such as `=KPR_Dates_EndOfMonth(A1)`. Its sheets stay hidden |
+| **Add-in** (`.xlam`) | You want the functions in every workbook you open. Once installed, Excel loads it whenever it starts; a formula calls a function by its name, such as `=KPR_Dates_EndOfMonth(A1)`. Its sheets stay hidden; the Ribbon's **Build demo** writes the [date demo](#the-dates-demo-sheet) into a new workbook |
 | **Workbook** (`.xlsm`) | You want to see its two sheets: `Home`, with the build stamp and how to use it, and [`Dates Demo`](#the-dates-demo-sheet), a worked example of each function. Its functions work while it is open; another open workbook calls them with the file name in front, such as `='K-PRICING.xlsm'!KPR_Dates_EndOfMonth(A1)` |
 
 Both add a **K-PRICING** tab to the Ribbon, described
@@ -109,9 +109,10 @@ developers does, and its Ribbon tab also has a *Development* group.
    `1900`. A result of `1904` means that the workbook holding the formula uses
    the 1904 date system, which the date functions refuse; see
    [Troubleshooting](#troubleshooting).
-3. **Check the demo (workbook only).** Open `Dates Demo`. In its checks panel,
-   the count of `FAIL` statuses is `0`. A `NO VBA` status means that macros
-   are not enabled.
+3. **Check the demo.** With the add-in, choose **Build demo** on the
+   **K-PRICING** tab; with the workbook, open `Dates Demo`. In its checks
+   panel, the count of `FAIL` statuses is `0`. A `NO VBA` status means that
+   macros are not enabled.
 
 ## Use a function
 
@@ -307,11 +308,13 @@ The **K-PRICING** tab appears while the add-in is loaded, or the workbook is ope
 | Control | What it does |
 | --- | --- |
 | **Functions** (*Date functions* group) | A menu of the 22 functions. Choosing one puts `=<function>()` in the active cell, in any open workbook, and opens Excel's **Function Arguments** dialog for it. Cancelling the dialog gives the cell back its content. It refuses a cell inside an Excel table, where Excel would copy the formula to the whole column, and a locked cell on a protected sheet |
+| **Build demo** (*Date functions* group) | Writes the [date demo](#the-dates-demo-sheet) into a new workbook and tells you its name. No open workbook changes. The new workbook is not saved: save it or close it. It needs an Excel with dynamic arrays |
 | **Register function help** (*Setup* group) | Shows the 22 functions in the **Insert Function** dialog under the *KPR Dates* category, with a description of each argument. Excel keeps this until it closes |
 | **Clear function help** (*Setup* group) | Returns the 22 functions to the *User Defined* category with no description. They stay callable |
 | **Run tests** (*Development* group) | Only in a development build: runs the project's test suites. It is not an evidence run |
 
-A temporary **KPR Dates** toolbar offers the same actions. Press **Alt+F8**,
+A temporary **KPR Dates** toolbar offers the same actions; **Build the date
+demo** is at the end of its *Functions* menu. Press **Alt+F8**,
 select `InstallToolbar` and choose **Run** to show it, and `RemoveToolbar` to
 hide it. Excel discards the toolbar when it closes.
 
@@ -324,9 +327,13 @@ as screen updating and calculation, as it found them.
 
 ## The Dates Demo sheet
 
-`Dates Demo` is a sheet of the workbook form; the add-in keeps its sheets
-hidden, so open the workbook to see it. It shows each function at work on
-inputs you can change:
+`Dates Demo` is a sheet of the workbook form. The add-in keeps its sheets
+hidden, so choose **Build demo** on the **K-PRICING** tab: it writes the same
+sheet into a new workbook, with the same inputs, rows and checks, and with
+formulas that call the add-in's functions by their names. With the workbook,
+**Build demo** does the same, and the formulas of the new workbook then carry
+the workbook's file name in front, so keep the workbook open while you use
+them. The demo shows each function at work on inputs you can change:
 
 - **Inputs.** The orange cells at the top of the main column, one for each
   argument name, are the only cells you can edit. Change `DateIn`, `nDays` and
@@ -343,7 +350,9 @@ inputs you can change:
   limits of arrays.
 
 The spill and the array limits need an Excel with dynamic arrays; elsewhere
-their statuses are `FAIL`. The sheet calculates when the workbook opens.
+their statuses are `FAIL`. The sheet calculates when the workbook opens, and a
+built demo is calculated as soon as it is written. The built demo has no link
+back to `Home`, and none of its sheets is protected.
 
 ## Limits
 
@@ -369,7 +378,8 @@ their statuses are `FAIL`. The sheet calculates when the workbook opens.
 | `#VALUE!` on `Opt_KeepEOM` or another option | It must be `TRUE` or `FALSE`, not `1` or text |
 | A number instead of a date | Format the cell as a date |
 | The K-PRICING tab is missing | The add-in is not ticked in the **Add-ins** dialog, or Excel opened it, or the workbook, without macros. Tick it, or close and reopen the workbook with macros enabled. If Excel listed it under **Disabled Items** in **File → Options → Add-ins**, enable it there |
-| `Dates Demo` shows `NO VBA` | Macros are not enabled |
+| `Dates Demo` shows `NO VBA` | Macros are not enabled, or, in a built demo, the add-in or the workbook it was built from is no longer open |
+| **Build demo** reports an error | The new workbook was closed, and Excel's settings given back. Error 438 means that this Excel has no dynamic arrays, which the demo needs |
 | Excel blocks the macros of a downloaded file | See [Install it](#install-it), step 3 |
 
 ## Report a problem
