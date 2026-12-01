@@ -71,7 +71,7 @@ Option Private Module
     Private Const DEMO_DIFFERS          As Long = 1                     'Differences by design
 
     'The demo's input names, separated by ";", in the order of their cells
-    Private Const DEMO_INPUTS           As String = "DateIn;nDays;nWeeks;nMonths;nYears;KeepEOM;WdIndex;nOccur;WeekBaseMonday"
+    Private Const DEMO_INPUTS           As String = "DateIn;nDays;nWeeks;nMonths;nYears;KeepEOM;WdIndex;nOccur;WeekBaseMonday"    'Input names
 
 
 '

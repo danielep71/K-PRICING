@@ -301,7 +301,8 @@ def module(root: Path) -> str:
               f"    Public Const DEMO_STATUSES          As Long = {statuses}"
               "                    'Statuses on the sheet", "",
               "    'The demo's input names, separated by \";\", in the order of their cells",
-              f'    Public Const DEMO_INPUTS            As String = "{";".join(inputs)}"',
+              f'    Public Const DEMO_INPUTS            As String = "{";".join(inputs)}"'
+              "    'Input names",
               "", "",
               "'", RULE, "'", "'" + "ENTRY POINT".center(78).rstrip(), "'", RULE, "'", ""]
 

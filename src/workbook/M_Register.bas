@@ -62,19 +62,26 @@ Option Private Module
 '------------------------------------------------------------------------------
 ' PRIVATE CONSTANTS
 '------------------------------------------------------------------------------
-    'The category of the Insert Function dialog
-    Private Const CATEGORY_NAME As String = "KPR Dates"
-    'The User Defined category, where a function with no registration stands
-    Private Const CATEGORY_USER_DEFINED As Long = 15
+    'The category of the Insert Function dialog, and the User Defined category, where a
+    'function with no registration stands
+    Private Const CATEGORY_NAME         As String = "KPR Dates"     'Insert Function category
+    Private Const CATEGORY_USER_DEFINED As Long = 15                'User Defined category
 
     'Argument descriptions that several functions share
-    Private Const ARG_DATE       As String = "A date: a VBA Date, a 1900-system serial or exact YYYY-MM-DD text; a scalar, an array or a Range."
-    Private Const ARG_YEAR_ONLY  As String = "A calendar year, 1900 to 9999, never a date; a scalar, an array or a Range."
-    Private Const ARG_YEAR       As String = "A calendar year, 1900 to 9999; a scalar, an array or a Range."
-    Private Const ARG_WEEK_BASE  As String = "True: Monday is 1. False: Sunday is 1, as WEEKDAY. A Boolean, or Empty for the default; one cell or element at most, default True."
-    Private Const ARG_KEEP_EOM   As String = "True: a month end moves to the target month's end. A Boolean, or Empty for the default; one cell or element at most, default False."
-    Private Const ARG_MONTH      As String = "A month, 1 to 12; a scalar, an array or a Range."
-    Private Const ARG_WEEKDAY    As String = "A weekday number, 1 to 7, in the weekday base; a scalar, an array or a Range."
+    Private Const ARG_DATE              As String = _
+        "A date: a VBA Date, a 1900-system serial or exact YYYY-MM-DD text; a scalar, an array or a Range."    'Date
+    Private Const ARG_YEAR_ONLY         As String = _
+        "A calendar year, 1900 to 9999, never a date; a scalar, an array or a Range."    'Year, never a date
+    Private Const ARG_YEAR              As String = _
+        "A calendar year, 1900 to 9999; a scalar, an array or a Range."    'Year
+    Private Const ARG_WEEK_BASE         As String = _
+        "True: Monday is 1. False: Sunday is 1, as WEEKDAY. A Boolean, or Empty for the default; one cell or element at most, default True."    'WeekBase
+    Private Const ARG_KEEP_EOM          As String = _
+        "True: a month end moves to the target month's end. A Boolean, or Empty for the default; one cell or element at most, default False."    'Keep EOM
+    Private Const ARG_MONTH             As String = _
+        "A month, 1 to 12; a scalar, an array or a Range."    'Month
+    Private Const ARG_WEEKDAY           As String = _
+        "A weekday number, 1 to 7, in the weekday base; a scalar, an array or a Range."    'Weekday
 
 
 '

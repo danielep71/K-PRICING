@@ -54,7 +54,7 @@ Option Explicit
 ' PRIVATE CONSTANTS
 '------------------------------------------------------------------------------
     'The namespace of the menu XML a getContent callback returns
-    Private Const CUSTOMUI_NS           As String = "http://schemas.microsoft.com/office/2009/07/customui"
+    Private Const CUSTOMUI_NS           As String = "http://schemas.microsoft.com/office/2009/07/customui"    'customUI 2009/07
 
     'The onAction callback of every button of the Functions menu
     Private Const ON_ACTION             As String = "RibbonOnAction"    'This module's callback

@@ -74,7 +74,7 @@ Option Private Module
 
     'The description of the one error this module raises
     Private Const UNMAPPED_DESCRIPTION  As String = _
-        "Condition has no worksheet error mapping; this is an internal defect."
+        "Condition has no worksheet error mapping; this is an internal defect."    'Unmapped condition
 
 '------------------------------------------------------------------------------
 ' PUBLIC CONSTANTS
