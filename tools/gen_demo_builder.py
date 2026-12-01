@@ -173,16 +173,14 @@ def rgb(hex_rgb: str) -> str:
 def format_lines(cells: Sequence[tuple[int, template.Cell]]) -> list[str]:
     """One ApplyFont and one ApplyFormat call per cell format, on the cells that carry it."""
     formats = template.cell_formats()
-    borders = {0: "-1", template.GREY_BOX: rgb(template.BOX_COLORS[0]),
-               template.BAND_BOX: rgb(template.BOX_COLORS[1])}
     styles: dict[int, list[tuple[int, int]]] = {}
     for row, cell in cells:
         styles.setdefault(cell.style, []).append((row, template.column(cell.column)))
     lines = []
     for style, addresses in sorted(styles.items()):
         item = formats[style]
-        if item.border not in borders:
-            raise ValueError(f"format {style}: the demo writes no table border")
+        if item.border:
+            raise ValueError(f"format {style}: a demo format takes its lines from its boxes")
         font = template.FONTS[item.font]
         fill = template.FILLS[item.fill]
         alignment = item.alignment
@@ -192,9 +190,19 @@ def format_lines(cells: Sequence[tuple[int, template.Cell]]) -> list[str]:
                       f'        ApplyFont Target, "{font.name}", {font.size}, {font.bold}, '
                       f"{font.italic}, {font.underline}, {rgb(font.rgb)}",
                       f"        ApplyFormat Target, {rgb(fill) if fill else '-1'}, "
-                      f"{borders[item.border]}, {HORIZONTAL[alignment.horizontal]}, "
+                      f"{HORIZONTAL[alignment.horizontal]}, "
                       f"{VERTICAL[alignment.vertical]}, {alignment.wrap}, "
                       f'"{template.NUMBER_FORMATS[item.number]}", {not item.unlocked}']
+    return lines
+
+
+def box_lines(layout: build_workbook.Layout) -> list[str]:
+    """One ApplyBox call per box of the demo, in the order the workbook template draws them."""
+    lines = []
+    for box in template.demo_sheet(layout).boxes:
+        inner = rgb(box.inner) if box.inner else "-1"
+        lines += [f"    'Frame {box.address}",
+                  f'        ApplyBox Sheet.Range("{box.address}"), {inner}, {box.across}']
     return lines
 
 
@@ -347,9 +355,10 @@ def module(root: Path) -> str:
                SHEET_INPUT,
                ["Applies each format of the workbook template's format table to the cells that carry "
                 "it; the inputs", "are the only unlocked cells."],
-               RAISES, "ApplyFont, ApplyFormat"),
+               RAISES, "ApplyFont, ApplyFormat, ApplyBox"),
         [*base.section("DECLARE"), "    Dim Target          As Range        'The cells of one "
-         "format", "", *base.section("FORMAT"), *format_lines(cells)])
+         "format", "", *base.section("FORMAT"), *format_lines(cells),
+         "", *base.section("FRAME"), *box_lines(layout)])
 
     for index, part in enumerate(parts, 1):
         content = []
@@ -392,7 +401,7 @@ def module(root: Path) -> str:
          "        View.ScrollRow = 1",
          "        View.ScrollColumn = 1",
          "        View.SplitColumn = 0",
-         f"        View.SplitRow = {template.FROZEN_ROWS}",
+         f"        View.SplitRow = {template.DEMO_LAYOUT.frozen_rows}",
          "        View.FreezePanes = True",
          "    'Select the first input",
          f'        Sheet.Range("{start}").Select',
@@ -419,34 +428,53 @@ def module(root: Path) -> str:
          "            .Color = Color", "        End With"])
     lines += procedure(
         ["Private Sub ApplyFormat( _", "    ByVal Target As Range, _",
-         "    ByVal FillColor As Long, _", "    ByVal BorderColor As Long, _",
+         "    ByVal FillColor As Long, _",
          "    ByVal Horizontal As Long, _", "    ByVal Vertical As Long, _",
          "    ByVal Wrap As Boolean, _", "    ByVal NumberFormat As String, _",
          "    ByVal Locked As Boolean)"],
         header("APPLY A FORMAT",
-               ["Gives the cells a fill, a box of thin lines, an alignment, a number format "
-                "and a lock flag."],
+               ["Gives the cells a fill, an alignment, a number format and a lock flag."],
                ["Every format of the template states each of them."],
-               ["Target", "  The cells.", "", "FillColor, BorderColor",
-                "  The colours of the fill and of the lines, or -1 for none.", "",
+               ["Target", "  The cells.", "", "FillColor",
+                "  The colour of the fill, or -1 for none.", "",
                 "Horizontal, Vertical, Wrap",
                 "  The alignment, as Excel's constants, and whether the text wraps.", "",
                 "NumberFormat", "  The number format's code.", "", "Locked",
                 "  Whether the cells are locked when the sheet is protected."],
-               ["Boxes each cell, inside lines included, when BorderColor is not -1."],
-               RAISES, "Range.Interior, Range.Borders"),
+               ["None"], RAISES, "Range.Interior"),
         [*base.section("APPLY"), "    'Fill the cells, or leave them without a fill",
          "        If FillColor < 0 Then", "            Target.Interior.Pattern = xlNone",
          "        Else", "            Target.Interior.Color = FillColor", "        End If",
-         "    'Box every cell in thin lines of the border's colour",
-         "        If BorderColor >= 0 Then",
-         "            Target.Borders.LineStyle = xlContinuous",
-         "            Target.Borders.Weight = xlThin",
-         "            Target.Borders.Color = BorderColor", "        End If",
          "    'Align, wrap, format the numbers and set the lock flag",
          "        Target.HorizontalAlignment = Horizontal",
          "        Target.VerticalAlignment = Vertical", "        Target.WrapText = Wrap",
          "        Target.NumberFormat = NumberFormat", "        Target.Locked = Locked"])
+    lines += procedure(
+        ["Private Sub ApplyBox( _", "    ByVal Target As Range, _",
+         "    ByVal InnerColor As Long, _", "    ByVal Across As Boolean)"],
+        header("FRAME A BOX",
+               ["Frames the cells in thin black lines, with thin lines of a colour between "
+                "them."],
+               ["The demo's tables are framed in black, with light lines inside, as the "
+                "workbook template draws", "them."],
+               ["Target", "  The cells, one rectangle.", "", "InnerColor",
+                "  The colour of the lines between the cells, or -1 for none.", "", "Across",
+                "  Whether lines are drawn between the columns too."],
+               ["Draws the inside lines first, then the frame, which keeps its black where a "
+                "box meets", "the next one."],
+               RAISES, "Range.Borders, Range.BorderAround"),
+        [*base.section("FRAME"), "    'Draw the lines between the rows, then between the columns",
+         "        If InnerColor >= 0 And Target.Rows.Count > 1 Then",
+         "            With Target.Borders(xlInsideHorizontal)",
+         "                .LineStyle = xlContinuous", "                .Weight = xlThin",
+         "                .Color = InnerColor", "            End With", "        End If",
+         "        If InnerColor >= 0 And Across And Target.Columns.Count > 1 Then",
+         "            With Target.Borders(xlInsideVertical)",
+         "                .LineStyle = xlContinuous", "                .Weight = xlThin",
+         "                .Color = InnerColor", "            End With", "        End If",
+         "    'Frame the box in thin black lines",
+         "        Target.BorderAround LineStyle:=xlContinuous, Weight:=xlThin, "
+         "Color:=VBA.RGB(0, 0, 0)"])
     lines += procedure(
         ["Private Sub PutText(ByVal Cell As Range, ByVal Text As String)"],
         header("WRITE A TEXT",

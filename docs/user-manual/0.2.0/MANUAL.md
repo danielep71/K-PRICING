@@ -335,12 +335,13 @@ formulas that call the add-in's functions by their names. With the workbook,
 the workbook's file name in front, so keep the workbook open while you use
 them. The demo shows each function at work on inputs you can change:
 
-- **Inputs.** The orange cells at the top of the main column, one for each
-  argument name, are the only cells you can edit. Change `DateIn`, `nDays` and
-  the others and the whole sheet follows.
-- **Rows.** Each row shows the formula as text, the same formula live, a
-  formula of Excel's own functions that should give the same result, a status
-  and a note.
+- **Global inputs.** The orange cells at the top, one for each argument name,
+  stay in view while you scroll. Change `DateIn`, `nDays` and the others and
+  the whole sheet follows.
+- **Sections.** Day, Month and Year primitives, Date arithmetic, the EOM
+  policy, Weekday locators and Pillars. Each row names the function, shows its
+  result, a formula of Excel's own functions that should give the same
+  result, a status and a note; click the result to see the formula.
 - **Status.** `OK`: the function equals the reference, or both are the same
   error. `DIFFERS`: they differ in a case the note explains as a difference by
   design. `NO VBA`: the functions are not loaded, because macros are disabled.
@@ -348,6 +349,9 @@ them. The demo shows each function at work on inputs you can change:
 - **Side panel.** It counts the statuses, lists inputs that must give an error
   value with the error expected, spills one formula over 30 dates, and shows the
   limits of arrays.
+- **Playground.** Below the sections, orange inputs of its own and every
+  function on them, with the text of each formula beside its result. Use it to
+  try values without touching the checks; it has no status.
 
 The spill and the array limits need an Excel with dynamic arrays; elsewhere
 their statuses are `FAIL`. The sheet calculates when the workbook opens, and a

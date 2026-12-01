@@ -127,6 +127,8 @@ Public Sub WriteDemo(ByVal Sheet As Worksheet, ByVal Qualifier As String)
         WritePart08 Sheet, Qualifier
         WritePart09 Sheet, Qualifier
         WritePart10 Sheet, Qualifier
+        WritePart11 Sheet, Qualifier
+        WritePart12 Sheet, Qualifier
         ShowDemo Sheet
 
 End Sub
@@ -241,92 +243,80 @@ Private Sub LayOut(ByVal Sheet As Worksheet)
     'The sheet's font, and the vertical centring the workbook template's columns carry
         Sheet.Cells.Font.Name = "Aptos"
         Sheet.Cells.Font.Size = 11
-        Sheet.Range("A:N").VerticalAlignment = xlCenter
+        Sheet.Range("A:M").VerticalAlignment = xlCenter
     'The column widths, in characters
-        Sheet.Columns(1).ColumnWidth = 4.625
-        Sheet.Columns(2).ColumnWidth = 4.625
-        Sheet.Columns(3).ColumnWidth = 44
-        Sheet.Columns(4).ColumnWidth = 15.6
-        Sheet.Columns(5).ColumnWidth = 15.6
-        Sheet.Columns(6).ColumnWidth = 10
-        Sheet.Columns(7).ColumnWidth = 56
-        Sheet.Columns(8).ColumnWidth = 2.6
-        Sheet.Columns(9).ColumnWidth = 15.6
-        Sheet.Columns(10).ColumnWidth = 15.6
-        Sheet.Columns(11).ColumnWidth = 15.6
-        Sheet.Columns(12).ColumnWidth = 10
-        Sheet.Columns(13).ColumnWidth = 48
-        Sheet.Columns(14).ColumnWidth = 4.625
+        Sheet.Columns(1).ColumnWidth = 3
+        Sheet.Columns(2).ColumnWidth = 3
+        Sheet.Columns(3).ColumnWidth = 38
+        Sheet.Columns(4).ColumnWidth = 17.86
+        Sheet.Columns(5).ColumnWidth = 17.86
+        Sheet.Columns(6).ColumnWidth = 17.86
+        Sheet.Columns(7).ColumnWidth = 80.71
+        Sheet.Columns(8).ColumnWidth = 3
+        Sheet.Columns(9).ColumnWidth = 14
+        Sheet.Columns(10).ColumnWidth = 17.86
+        Sheet.Columns(11).ColumnWidth = 17.86
+        Sheet.Columns(12).ColumnWidth = 17.86
+        Sheet.Columns(13).ColumnWidth = 3
     'The columns after the demo are hidden
-        Sheet.Range(Sheet.Columns(15), Sheet.Columns(Sheet.Columns.Count)).Hidden = True
+        Sheet.Range(Sheet.Columns(14), Sheet.Columns(Sheet.Columns.Count)).Hidden = True
     'The row heights, in points
-        Sheet.Rows(1).RowHeight = 24
-        Sheet.Rows(2).RowHeight = 26.1
-        Sheet.Rows(3).RowHeight = 30
-        Sheet.Rows(4).RowHeight = 20.1
-        Sheet.Rows(5).RowHeight = 20.1
-        Sheet.Rows(6).RowHeight = 20.1
-        Sheet.Rows(7).RowHeight = 20.1
-        Sheet.Rows(8).RowHeight = 20.1
-        Sheet.Rows(9).RowHeight = 20.1
-        Sheet.Rows(10).RowHeight = 20.1
-        Sheet.Rows(11).RowHeight = 20.1
-        Sheet.Rows(12).RowHeight = 20.1
-        Sheet.Rows(13).RowHeight = 20.1
-        Sheet.Rows(14).RowHeight = 33.6
-        Sheet.Rows(15).RowHeight = 20.1
-        Sheet.Rows(16).RowHeight = 20.1
-        Sheet.Rows(17).RowHeight = 33.6
-        Sheet.Rows(18).RowHeight = 20.1
-        Sheet.Rows(19).RowHeight = 20.1
-        Sheet.Rows(20).RowHeight = 33.6
-        Sheet.Rows(21).RowHeight = 20.1
-        Sheet.Rows(22).RowHeight = 20.1
-        Sheet.Rows(23).RowHeight = 20.1
-        Sheet.Rows(24).RowHeight = 20.1
-        Sheet.Rows(25).RowHeight = 20.1
-        Sheet.Rows(26).RowHeight = 20.1
-        Sheet.Rows(27).RowHeight = 20.1
-        Sheet.Rows(28).RowHeight = 33.6
-        Sheet.Rows(29).RowHeight = 33.6
-        Sheet.Rows(30).RowHeight = 33.6
-        Sheet.Rows(31).RowHeight = 20.1
-        Sheet.Rows(32).RowHeight = 20.1
-        Sheet.Rows(33).RowHeight = 20.1
-        Sheet.Rows(34).RowHeight = 20.1
-        Sheet.Rows(35).RowHeight = 33.6
-        Sheet.Rows(37).RowHeight = 20.1
-        Sheet.Rows(38).RowHeight = 20.1
-        Sheet.Rows(39).RowHeight = 20.1
-        Sheet.Rows(40).RowHeight = 20.1
-        Sheet.Rows(41).RowHeight = 33.6
-        Sheet.Rows(42).RowHeight = 33.6
-        Sheet.Rows(44).RowHeight = 20.1
-        Sheet.Rows(45).RowHeight = 20.1
-        Sheet.Rows(46).RowHeight = 33.6
-        Sheet.Rows(47).RowHeight = 33.6
-        Sheet.Rows(49).RowHeight = 20.1
-        Sheet.Rows(50).RowHeight = 20.1
-        Sheet.Rows(51).RowHeight = 47.1
-        Sheet.Rows(52).RowHeight = 47.1
-        Sheet.Rows(54).RowHeight = 20.1
-        Sheet.Rows(55).RowHeight = 20.1
-        Sheet.Rows(56).RowHeight = 20.1
-        Sheet.Rows(57).RowHeight = 33.6
-        Sheet.Rows(58).RowHeight = 20.1
-        Sheet.Rows(59).RowHeight = 20.1
-        Sheet.Rows(60).RowHeight = 33.6
-        Sheet.Rows(61).RowHeight = 33.6
-        Sheet.Rows(62).RowHeight = 33.6
-        Sheet.Rows(63).RowHeight = 33.6
-        Sheet.Rows(64).RowHeight = 33.6
-        Sheet.Rows(65).RowHeight = 33.6
-        Sheet.Rows(66).RowHeight = 33.6
-        Sheet.Rows(67).RowHeight = 33.6
-        Sheet.Rows(68).RowHeight = 33.6
-        Sheet.Rows(69).RowHeight = 20.1
-        Sheet.Rows(70).RowHeight = 20.1
-        Sheet.Rows(72).RowHeight = 20.1
+        Sheet.Rows(1).RowHeight = 21
+        Sheet.Rows(2).RowHeight = 21
+        Sheet.Rows(4).RowHeight = 24.95
+        Sheet.Rows(15).RowHeight = 24.95
+        Sheet.Rows(16).RowHeight = 24.95
+        Sheet.Rows(17).RowHeight = 15
+        Sheet.Rows(18).RowHeight = 15
+        Sheet.Rows(19).RowHeight = 15
+        Sheet.Rows(21).RowHeight = 24.95
+        Sheet.Rows(22).RowHeight = 24.95
+        Sheet.Rows(23).RowHeight = 15
+        Sheet.Rows(24).RowHeight = 15
+        Sheet.Rows(25).RowHeight = 15
+        Sheet.Rows(26).RowHeight = 15
+        Sheet.Rows(27).RowHeight = 15
+        Sheet.Rows(28).RowHeight = 15
+        Sheet.Rows(30).RowHeight = 24.95
+        Sheet.Rows(31).RowHeight = 24.95
+        Sheet.Rows(32).RowHeight = 15
+        Sheet.Rows(33).RowHeight = 15
+        Sheet.Rows(34).RowHeight = 15
+        Sheet.Rows(35).RowHeight = 24.95
+        Sheet.Rows(36).RowHeight = 24.95
+        Sheet.Rows(37).RowHeight = 24.95
+        Sheet.Rows(38).RowHeight = 24.95
+        Sheet.Rows(39).RowHeight = 15
+        Sheet.Rows(40).RowHeight = 15
+        Sheet.Rows(41).RowHeight = 15
+        Sheet.Rows(42).RowHeight = 15
+        Sheet.Rows(44).RowHeight = 24.95
+        Sheet.Rows(45).RowHeight = 24.95
+        Sheet.Rows(46).RowHeight = 15
+        Sheet.Rows(47).RowHeight = 15
+        Sheet.Rows(49).RowHeight = 24.95
+        Sheet.Rows(50).RowHeight = 24.95
+        Sheet.Rows(51).RowHeight = 15
+        Sheet.Rows(52).RowHeight = 15
+        Sheet.Rows(54).RowHeight = 24.95
+        Sheet.Rows(55).RowHeight = 24.95
+        Sheet.Rows(56).RowHeight = 15
+        Sheet.Rows(57).RowHeight = 15
+        Sheet.Rows(58).RowHeight = 15
+        Sheet.Rows(59).RowHeight = 15
+        Sheet.Rows(60).RowHeight = 15
+        Sheet.Rows(61).RowHeight = 15
+        Sheet.Rows(62).RowHeight = 15
+        Sheet.Rows(63).RowHeight = 15
+        Sheet.Rows(64).RowHeight = 15
+        Sheet.Rows(65).RowHeight = 15
+        Sheet.Rows(66).RowHeight = 15
+        Sheet.Rows(67).RowHeight = 15
+        Sheet.Rows(68).RowHeight = 15
+        Sheet.Rows(69).RowHeight = 24.95
+        Sheet.Rows(70).RowHeight = 24.95
+        Sheet.Rows(74).RowHeight = 15.75
+        Sheet.Rows(86).RowHeight = 15.75
 
 End Sub
 
@@ -358,7 +348,7 @@ Private Sub FormatCells(ByVal Sheet As Worksheet)
 '   Raises what Excel raises; the caller closes the workbook and reports it.
 '
 ' DEPENDENCIES
-'   ApplyFont, ApplyFormat
+'   ApplyFont, ApplyFormat, ApplyBox
 '
 ' NOTES
 '   None
@@ -377,97 +367,248 @@ Private Sub FormatCells(ByVal Sheet As Worksheet)
 '------------------------------------------------------------------------------
 ' FORMAT
 '------------------------------------------------------------------------------
-    'Format 1: C2:M2
-        Set Target = Sheet.Range("C2:M2")
-        ApplyFont Target, "Aptos", 11, False, False, False, VBA.RGB(0, 0, 0)
-        ApplyFormat Target, VBA.RGB(38, 90, 153), -1, xlGeneral, xlCenter, False, "General", True
-    'Format 2: C3
-        Set Target = Sheet.Range("C3")
-        ApplyFont Target, "Aptos", 10, False, True, False, VBA.RGB(89, 89, 89)
-        ApplyFormat Target, -1, -1, xlGeneral, xlCenter, False, "General", True
-    'Format 5: B1
+    'Format 19: B1
         Set Target = Sheet.Range("B1")
-        ApplyFont Target, "Aptos", 14, False, False, False, VBA.RGB(255, 192, 0)
-        ApplyFormat Target, VBA.RGB(0, 0, 0), -1, xlLeft, xlCenter, False, "General", True
-    'Format 6: B2
-        Set Target = Sheet.Range("B2")
-        ApplyFont Target, "Aptos", 18, True, False, False, VBA.RGB(255, 255, 255)
-        ApplyFormat Target, VBA.RGB(38, 90, 153), -1, xlLeft, xlCenter, False, "General", True
-    'Format 19: C4:E4,I4:M4,I12:M12,I66:M66,C15:G15,C21:G21,C30:G30,C37:G37,C44:G44,C49:G49,C54:G54
-        Set Target = Sheet.Range( _
-            "C4:E4,I4:M4,I12:M12,I66:M66,C15:G15,C21:G21,C30:G30,C37:G37,C44:G44,C49:G49,C54:G54,I32:L32")
-        ApplyFont Target, "Aptos", 12, True, False, False, VBA.RGB(255, 255, 255)
-        ApplyFormat Target, VBA.RGB(31, 56, 100), VBA.RGB(31, 56, 100), xlCenterAcrossSelection, _
-            xlCenter, False, "General", True
-    'Format 20: I5:K5,I13:M13,I67:M67,C16:G16,C22:G22,C31:G31,C38:G38,C45:G45,C50:G50,C55:G55,I33:L
-        Set Target = Sheet.Range( _
-            "I5:K5,I13:M13,I67:M67,C16:G16,C22:G22,C31:G31,C38:G38,C45:G45,C50:G50,C55:G55,I33:L33")
-        ApplyFont Target, "Aptos", 11, True, False, False, VBA.RGB(0, 0, 0)
-        ApplyFormat Target, VBA.RGB(218, 233, 248), VBA.RGB(166, 166, 166), xlCenter, xlCenter, _
-            False, "General", True
-    'Format 21: C5:C13,I6:I9
-        Set Target = Sheet.Range("C5:C13,I6:I9")
-        ApplyFont Target, "Aptos", 10, True, False, False, VBA.RGB(0, 0, 0)
-        ApplyFormat Target, VBA.RGB(218, 233, 248), VBA.RGB(166, 166, 166), xlGeneral, xlCenter, _
-            False, "General", True
-    'Format 22: D6:D13
-        Set Target = Sheet.Range("D6:D13")
-        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(63, 63, 118)
-        ApplyFormat Target, VBA.RGB(255, 204, 153), VBA.RGB(166, 166, 166), xlCenter, xlCenter, _
-            False, "General", False
-    'Format 23: D5
-        Set Target = Sheet.Range("D5")
-        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(63, 63, 118)
-        ApplyFormat Target, VBA.RGB(255, 204, 153), VBA.RGB(166, 166, 166), xlCenter, xlCenter, _
-            False, "yyyy-mm-dd", False
-    'Format 24: E5:E13,K6:K9
-        Set Target = Sheet.Range("E5:E13,K6:K9")
-        ApplyFont Target, "Aptos", 10, False, True, False, VBA.RGB(0, 0, 0)
-        ApplyFormat Target, -1, VBA.RGB(166, 166, 166), xlGeneral, xlCenter, False, "General", True
-    'Format 25: C17:C19,C23:C28,C32:C35,C39:C42,C46:C47,C51:C52,C56:C68
-        Set Target = Sheet.Range("C17:C19,C23:C28,C32:C35,C39:C42,C46:C47,C51:C52,C56:C68")
-        ApplyFont Target, "Consolas", 10, False, False, False, VBA.RGB(0, 0, 0)
-        ApplyFormat Target, -1, VBA.RGB(166, 166, 166), xlGeneral, xlCenter, True, "@", True
-    'Format 26: J14:K16,J22:K22,J24:K24,J26:K28,J68:K70,D17:E19,D32:E35,D62:E68,I17:K21,I23:K23,I25
-        Set Target = Sheet.Range( _
-            "J14:K16,J22:K22,J24:K24,J26:K28,J68:K70,D17:E19,D32:E35,D62:E68,I17:K21,I23:K23,I25:K25,I29:K30")
-        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
-        ApplyFormat Target, -1, VBA.RGB(166, 166, 166), xlCenter, xlCenter, False, "General", True
-    'Format 27: D23:E28,D39:E42,D46:E47,D51:E52,D56:E61
-        Set Target = Sheet.Range("D23:E28,D39:E42,D46:E47,D51:E52,D56:E61")
-        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
-        ApplyFormat Target, -1, VBA.RGB(166, 166, 166), xlCenter, xlCenter, False, "yyyy-mm-dd", _
-            True
-    'Format 28: J6:J9,L14:L30,L68:L70,F17:F19,F23:F28,F32:F35,F39:F42,F46:F47,F51:F52,F56:F68,I34:L
-        Set Target = Sheet.Range( _
-            "J6:J9,L14:L30,L68:L70,F17:F19,F23:F28,F32:F35,F39:F42,F46:F47,F51:F52,F56:F68,I34:L34")
-        ApplyFont Target, "Aptos", 10, True, False, False, VBA.RGB(0, 0, 0)
-        ApplyFormat Target, -1, VBA.RGB(166, 166, 166), xlCenter, xlCenter, False, "General", True
-    'Format 29: M14:M30,M68:M70,G17:G19,G23:G28,G32:G35,G39:G42,G46:G47,G51:G52,G56:G68
-        Set Target = Sheet.Range( _
-            "M14:M30,M68:M70,G17:G19,G23:G28,G32:G35,G39:G42,G46:G47,G51:G52,G56:G68")
-        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
-        ApplyFormat Target, -1, VBA.RGB(166, 166, 166), xlGeneral, xlCenter, True, "General", True
-    'Format 30: I10,C70,C72
-        Set Target = Sheet.Range("I10,C70,C72")
-        ApplyFont Target, "Aptos", 10, False, True, False, VBA.RGB(0, 0, 0)
-        ApplyFormat Target, -1, -1, xlGeneral, xlCenter, False, "General", True
-    'Format 31: J35:J64,L35:L64
-        Set Target = Sheet.Range("J35:J64,L35:L64")
-        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
-        ApplyFormat Target, -1, -1, xlCenter, xlCenter, False, "General", True
-    'Format 32: I35:I64,K35:K64
-        Set Target = Sheet.Range("I35:I64,K35:K64")
-        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
-        ApplyFormat Target, -1, -1, xlCenter, xlCenter, False, "yyyy-mm-dd", True
-    'Format 33: I14:I16,I22,I24,I26:I28,I68:I70
-        Set Target = Sheet.Range("I14:I16,I22,I24,I26:I28,I68:I70")
-        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
-        ApplyFormat Target, -1, VBA.RGB(166, 166, 166), xlCenter, xlCenter, False, "@", True
-    'Format 35: C1:M1
+        ApplyFont Target, "Aptos", 14, True, False, False, VBA.RGB(255, 192, 0)
+        ApplyFormat Target, VBA.RGB(0, 0, 0), xlGeneral, xlCenter, False, "General", True
+    'Format 20: C1:M1
         Set Target = Sheet.Range("C1:M1")
         ApplyFont Target, "Aptos", 11, False, False, False, VBA.RGB(0, 0, 0)
-        ApplyFormat Target, VBA.RGB(0, 0, 0), -1, xlGeneral, xlBottom, False, "General", True
+        ApplyFormat Target, VBA.RGB(0, 0, 0), xlGeneral, xlCenter, False, "General", True
+    'Format 22: B2
+        Set Target = Sheet.Range("B2")
+        ApplyFont Target, "Aptos", 12, True, False, False, VBA.RGB(255, 255, 255)
+        ApplyFormat Target, VBA.RGB(19, 55, 96), xlGeneral, xlCenter, False, "General", True
+    'Format 23: C2:M2
+        Set Target = Sheet.Range("C2:M2")
+        ApplyFont Target, "Aptos", 11, False, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, VBA.RGB(19, 55, 96), xlGeneral, xlCenter, False, "General", True
+    'Format 24: C4:D4,I4:L4,I15:L15,I35:L35,I69:L69,C15:G15,C21:G21,C30:G30,C37:G37,C44:G44,C49:G49
+        Set Target = Sheet.Range( _
+            "C4:D4,I4:L4,I15:L15,I35:L35,I69:L69,C15:G15,C21:G21,C30:G30,C37:G37,C44:G44,C49:G49,C54:G54")
+        ApplyFont Target, "Aptos", 12, True, False, False, VBA.RGB(255, 255, 255)
+        ApplyFormat Target, VBA.RGB(19, 55, 96), xlCenterAcrossSelection, xlCenter, True, _
+            "General", True
+    'Format 25: C74:D74,C86:D86
+        Set Target = Sheet.Range("C74:D74,C86:D86")
+        ApplyFont Target, "Aptos", 12, True, False, False, VBA.RGB(255, 255, 255)
+        ApplyFormat Target, VBA.RGB(19, 55, 96), xlGeneral, xlCenter, False, "General", True
+    'Format 26: I5:J5,D16:G16,D22:G22,D31:G31,D38:G38,D45:G45,D50:G50,D55:G55,I16:L16,I36:L36,I70:L
+        Set Target = Sheet.Range( _
+            "I5:J5,D16:G16,D22:G22,D31:G31,D38:G38,D45:G45,D50:G50,D55:G55,I16:L16,I36:L36,I70:L70")
+        ApplyFont Target, "Aptos", 11, True, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, VBA.RGB(246, 246, 246), xlCenter, xlCenter, True, "General", True
+    'Format 27: C16,C22,C31,C38,C45,C50,C55
+        Set Target = Sheet.Range("C16,C22,C31,C38,C45,C50,C55")
+        ApplyFont Target, "Aptos", 11, True, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, VBA.RGB(246, 246, 246), xlLeft, xlCenter, True, "General", True
+    'Format 28: K5:L5
+        Set Target = Sheet.Range("K5:L5")
+        ApplyFont Target, "Aptos", 11, True, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, VBA.RGB(246, 246, 246), xlCenterAcrossSelection, xlCenter, True, _
+            "General", True
+    'Format 29: C5:C13,I6:I9,I37
+        Set Target = Sheet.Range("C5:C13,I6:I9,I37")
+        ApplyFont Target, "Aptos", 10, True, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, VBA.RGB(246, 246, 246), xlLeft, xlCenter, True, "General", True
+    'Format 30: D6:D13,D76:D83
+        Set Target = Sheet.Range("D6:D13,D76:D83")
+        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(63, 63, 118)
+        ApplyFormat Target, VBA.RGB(255, 204, 153), xlCenter, xlCenter, True, "General", False
+    'Format 31: D5,D75
+        Set Target = Sheet.Range("D5,D75")
+        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(63, 63, 118)
+        ApplyFormat Target, VBA.RGB(255, 204, 153), xlCenter, xlCenter, True, "yyyy-mm-dd", False
+    'Format 32: D84
+        Set Target = Sheet.Range("D84")
+        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(63, 63, 118)
+        ApplyFormat Target, VBA.RGB(255, 204, 153), xlCenter, xlCenter, True, "@", False
+    'Format 33: C17:C19,C23:C28,C32:C35,C39:C42,C46:C47,C51:C52,C56:C68
+        Set Target = Sheet.Range("C17:C19,C23:C28,C32:C35,C39:C42,C46:C47,C51:C52,C56:C68")
+        ApplyFont Target, "Aptos", 10, True, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, -1, xlLeft, xlCenter, True, "General", True
+    'Format 34: D17:E19,D25:E25,D28:E28,D32:E33,D62:E68,K17:K33,K71:K73
+        Set Target = Sheet.Range("D17:E19,D25:E25,D28:E28,D32:E33,D62:E68,K17:K33,K71:K73")
+        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, -1, xlCenter, xlCenter, True, "General", True
+    'Format 35: D23:E24,D26:E27,D34:E35,D39:E42,D46:E47,D51:E52,D56:E61
+        Set Target = Sheet.Range("D23:E24,D26:E27,D34:E35,D39:E42,D46:E47,D51:E52,D56:E61")
+        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, -1, xlCenter, xlCenter, True, "yyyy-mm-dd", True
+    'Format 36: F17:F19,F23:F28,F32:F35,F39:F42,F46:F47,F51:F52,F56:F68,L17:L33,L71:L73,J37:L37
+        Set Target = Sheet.Range( _
+            "F17:F19,F23:F28,F32:F35,F39:F42,F46:F47,F51:F52,F56:F68,L17:L33,L71:L73,J37:L37")
+        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, -1, xlCenter, xlCenter, False, "General", True
+    'Format 37: G17:G19,G23:G28,G32:G35,G39:G42,G46:G47,G51:G52,G56:G68
+        Set Target = Sheet.Range("G17:G19,G23:G28,G32:G35,G39:G42,G46:G47,G51:G52,G56:G68")
+        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, -1, xlLeft, xlCenter, True, "General", True
+    'Format 38: I10,C70,C72
+        Set Target = Sheet.Range("I10,C70,C72")
+        ApplyFont Target, "Aptos", 10, False, True, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, -1, xlGeneral, xlCenter, False, "General", True
+    'Format 39: I20:I24,I26,I28,I32:I33
+        Set Target = Sheet.Range("I20:I24,I26,I28,I32:I33")
+        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, -1, xlCenter, xlCenter, False, "General", True
+    'Format 41: I17:I19,I25,I27,I29:I31,I71:I73
+        Set Target = Sheet.Range("I17:I19,I25,I27,I29:I31,I71:I73")
+        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, -1, xlCenter, xlCenter, False, "@", True
+    'Format 42: J17:J33,J71:J73
+        Set Target = Sheet.Range("J17:J33,J71:J73")
+        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, -1, xlLeft, xlCenter, False, "General", True
+    'Format 43: J6:J9
+        Set Target = Sheet.Range("J6:J9")
+        ApplyFont Target, "Aptos", 10, True, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, -1, xlCenter, xlCenter, False, "General", True
+    'Format 44: K6:L9
+        Set Target = Sheet.Range("K6:L9")
+        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, -1, xlLeft, xlCenter, False, "General", True
+    'Format 45: J38:J67,L38:L67
+        Set Target = Sheet.Range("J38:J67,L38:L67")
+        ApplyFont Target, "Aptos", 9, False, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, -1, xlCenter, xlCenter, False, "General", True
+    'Format 46: I38:I67,K38:K67
+        Set Target = Sheet.Range("I38:I67,K38:K67")
+        ApplyFont Target, "Aptos", 9, False, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, -1, xlCenter, xlCenter, False, "yyyy-mm-dd", True
+    'Format 47: C87:D87,C91:D91,C98:D98,C103:D103,C108:D108,C111:D111,C114:D114
+        Set Target = Sheet.Range("C87:D87,C91:D91,C98:D98,C103:D103,C108:D108,C111:D111,C114:D114")
+        ApplyFont Target, "Aptos", 10, True, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, VBA.RGB(235, 238, 242), xlLeft, xlCenter, True, "General", True
+    'Format 48: C75:C84,C88:C90,C92:C97,C99:C102,C104:C107,C109:C110,C112:C113,C115
+        Set Target = Sheet.Range( _
+            "C75:C84,C88:C90,C92:C97,C99:C102,C104:C107,C109:C110,C112:C113,C115")
+        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, -1, xlLeft, xlCenter, True, "General", True
+    'Format 49: D88:D90,D94,D97,D99:D100,D113,D115
+        Set Target = Sheet.Range("D88:D90,D94,D97,D99:D100,D113,D115")
+        ApplyFont Target, "Aptos", 10, True, False, False, VBA.RGB(63, 63, 63)
+        ApplyFormat Target, VBA.RGB(242, 242, 242), xlCenter, xlCenter, True, "General", True
+    'Format 50: D92:D93,D95:D96,D101:D102,D104:D107,D109:D110,D112
+        Set Target = Sheet.Range("D92:D93,D95:D96,D101:D102,D104:D107,D109:D110,D112")
+        ApplyFont Target, "Aptos", 10, True, False, False, VBA.RGB(63, 63, 63)
+        ApplyFormat Target, VBA.RGB(242, 242, 242), xlCenter, xlCenter, True, "yyyy-mm-dd", True
+    'Format 51: E88:E90,E92:E97,E99:E102,E104:E107,E109:E110,E112:E113,E115
+        Set Target = Sheet.Range("E88:E90,E92:E97,E99:E102,E104:E107,E109:E110,E112:E113,E115")
+        ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
+        ApplyFormat Target, -1, xlGeneral, xlCenter, False, "General", True
+
+'------------------------------------------------------------------------------
+' FRAME
+'------------------------------------------------------------------------------
+    'Frame C4:D4
+        ApplyBox Sheet.Range("C4:D4"), -1, True
+    'Frame C5:C13
+        ApplyBox Sheet.Range("C5:C13"), VBA.RGB(208, 208, 208), True
+    'Frame D5:D13
+        ApplyBox Sheet.Range("D5:D13"), VBA.RGB(127, 127, 127), True
+    'Frame C15:G15
+        ApplyBox Sheet.Range("C15:G15"), -1, True
+    'Frame C16:G16
+        ApplyBox Sheet.Range("C16:G16"), VBA.RGB(208, 208, 208), True
+    'Frame C17:G19
+        ApplyBox Sheet.Range("C17:G19"), VBA.RGB(208, 208, 208), True
+    'Frame C21:G21
+        ApplyBox Sheet.Range("C21:G21"), -1, True
+    'Frame C22:G22
+        ApplyBox Sheet.Range("C22:G22"), VBA.RGB(208, 208, 208), True
+    'Frame C23:G28
+        ApplyBox Sheet.Range("C23:G28"), VBA.RGB(208, 208, 208), True
+    'Frame C30:G30
+        ApplyBox Sheet.Range("C30:G30"), -1, True
+    'Frame C31:G31
+        ApplyBox Sheet.Range("C31:G31"), VBA.RGB(208, 208, 208), True
+    'Frame C32:G35
+        ApplyBox Sheet.Range("C32:G35"), VBA.RGB(208, 208, 208), True
+    'Frame C37:G37
+        ApplyBox Sheet.Range("C37:G37"), -1, True
+    'Frame C38:G38
+        ApplyBox Sheet.Range("C38:G38"), VBA.RGB(208, 208, 208), True
+    'Frame C39:G42
+        ApplyBox Sheet.Range("C39:G42"), VBA.RGB(208, 208, 208), True
+    'Frame C44:G44
+        ApplyBox Sheet.Range("C44:G44"), -1, True
+    'Frame C45:G45
+        ApplyBox Sheet.Range("C45:G45"), VBA.RGB(208, 208, 208), True
+    'Frame C46:G47
+        ApplyBox Sheet.Range("C46:G47"), VBA.RGB(208, 208, 208), True
+    'Frame C49:G49
+        ApplyBox Sheet.Range("C49:G49"), -1, True
+    'Frame C50:G50
+        ApplyBox Sheet.Range("C50:G50"), VBA.RGB(208, 208, 208), True
+    'Frame C51:G52
+        ApplyBox Sheet.Range("C51:G52"), VBA.RGB(208, 208, 208), True
+    'Frame C54:G54
+        ApplyBox Sheet.Range("C54:G54"), -1, True
+    'Frame C55:G55
+        ApplyBox Sheet.Range("C55:G55"), VBA.RGB(208, 208, 208), True
+    'Frame C56:G68
+        ApplyBox Sheet.Range("C56:G68"), VBA.RGB(208, 208, 208), True
+    'Frame C75:C84
+        ApplyBox Sheet.Range("C75:C84"), VBA.RGB(208, 208, 208), True
+    'Frame D75:D84
+        ApplyBox Sheet.Range("D75:D84"), VBA.RGB(127, 127, 127), True
+    'Frame C87:D87
+        ApplyBox Sheet.Range("C87:D87"), -1, False
+    'Frame C88:D90
+        ApplyBox Sheet.Range("C88:D90"), VBA.RGB(208, 208, 208), True
+    'Frame C91:D91
+        ApplyBox Sheet.Range("C91:D91"), -1, False
+    'Frame C92:D97
+        ApplyBox Sheet.Range("C92:D97"), VBA.RGB(208, 208, 208), True
+    'Frame C98:D98
+        ApplyBox Sheet.Range("C98:D98"), -1, False
+    'Frame C99:D102
+        ApplyBox Sheet.Range("C99:D102"), VBA.RGB(208, 208, 208), True
+    'Frame C103:D103
+        ApplyBox Sheet.Range("C103:D103"), -1, False
+    'Frame C104:D107
+        ApplyBox Sheet.Range("C104:D107"), VBA.RGB(208, 208, 208), True
+    'Frame C108:D108
+        ApplyBox Sheet.Range("C108:D108"), -1, False
+    'Frame C109:D110
+        ApplyBox Sheet.Range("C109:D110"), VBA.RGB(208, 208, 208), True
+    'Frame C111:D111
+        ApplyBox Sheet.Range("C111:D111"), -1, False
+    'Frame C112:D113
+        ApplyBox Sheet.Range("C112:D113"), VBA.RGB(208, 208, 208), True
+    'Frame C114:D114
+        ApplyBox Sheet.Range("C114:D114"), -1, False
+    'Frame C115:D115
+        ApplyBox Sheet.Range("C115:D115"), VBA.RGB(208, 208, 208), True
+    'Frame I15:L15
+        ApplyBox Sheet.Range("I15:L15"), -1, True
+    'Frame I16:L16
+        ApplyBox Sheet.Range("I16:L16"), VBA.RGB(191, 191, 191), True
+    'Frame I17:L33
+        ApplyBox Sheet.Range("I17:L33"), VBA.RGB(191, 191, 191), True
+    'Frame I35:L35
+        ApplyBox Sheet.Range("I35:L35"), -1, True
+    'Frame I36:L36
+        ApplyBox Sheet.Range("I36:L36"), VBA.RGB(191, 191, 191), True
+    'Frame I37:L37
+        ApplyBox Sheet.Range("I37:L37"), VBA.RGB(191, 191, 191), True
+    'Frame I69:L69
+        ApplyBox Sheet.Range("I69:L69"), -1, True
+    'Frame I70:L70
+        ApplyBox Sheet.Range("I70:L70"), VBA.RGB(191, 191, 191), True
+    'Frame I71:L73
+        ApplyBox Sheet.Range("I71:L73"), VBA.RGB(191, 191, 191), True
+    'Frame I4:L4
+        ApplyBox Sheet.Range("I4:L4"), -1, True
+    'Frame I5:J5
+        ApplyBox Sheet.Range("I5:J5"), VBA.RGB(191, 191, 191), True
+    'Frame K5:L5
+        ApplyBox Sheet.Range("K5:L5"), -1, False
+    'Frame I6:J9
+        ApplyBox Sheet.Range("I6:J9"), VBA.RGB(191, 191, 191), True
+    'Frame K6:L9
+        ApplyBox Sheet.Range("K6:L9"), VBA.RGB(191, 191, 191), False
 
 End Sub
 
@@ -478,7 +619,7 @@ Private Sub WritePart01(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '                         WRITE PART 1 OF THE CONTENT
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Writes the content of rows 1 to 11 of the demo.
+'   Writes the content of rows 1 to 15 of the demo.
 '
 ' WHY THIS EXISTS
 '   The content is split so that no procedure grows past VBA's limit.
@@ -517,24 +658,18 @@ Private Sub WritePart01(ByVal Sheet As Worksheet, ByVal Qualifier As String)
         PutText Sheet.Range("B1"), "K-PRICING"
     'Row 2
         PutText Sheet.Range("B2"), "Dates Demo"
-    'Row 3
-        PutText Sheet.Range("C3"), _
-            "The 22 date functions beside Excel's own formulas. Edit the orange cells; ever" & _
-            "y status recalculates."
     'Row 4
-        PutText Sheet.Range("C4"), "Inputs (edit these)"
+        PutText Sheet.Range("C4"), "Global inputs (edit these)"
         PutText Sheet.Range("I4"), "Checks"
     'Row 5
         PutText Sheet.Range("C5"), "DateIn"
         PutValue Sheet.Range("D5"), VBA.CDbl(VBA.DateSerial(2024, 4, 30))
-        PutText Sheet.Range("E5"), "Any date from 1900-03-01 to 9999-12-31"
         PutText Sheet.Range("I5"), "Check"
         PutText Sheet.Range("J5"), "Count"
         PutText Sheet.Range("K5"), "Meaning"
     'Row 6
         PutText Sheet.Range("C6"), "nDays"
         PutValue Sheet.Range("D6"), 2
-        PutText Sheet.Range("E6"), "Whole number of days"
         PutText Sheet.Range("I6"), "OK"
         PutFormula Sheet.Range("J6"), Qualifier, _
             "=(F17=""OK"")+(F18=""OK"")+(F19=""OK"")+(F23=""OK"")+(F24=""OK"")+(F25=""OK"")" & _
@@ -542,16 +677,15 @@ Private Sub WritePart01(ByVal Sheet As Worksheet, ByVal Qualifier As String)
             "+(F35=""OK"")+(F39=""OK"")+(F40=""OK"")+(F41=""OK"")+(F42=""OK"")+(F46=""OK"")" & _
             "+(F47=""OK"")+(F51=""OK"")+(F52=""OK"")+(F56=""OK"")+(F57=""OK"")+(F58=""OK"")" & _
             "+(F59=""OK"")+(F60=""OK"")+(F61=""OK"")+(F62=""OK"")+(F63=""OK"")+(F64=""OK"")" & _
-            "+(F65=""OK"")+(F66=""OK"")+(F67=""OK"")+(F68=""OK"")+(L14=""OK"")+(L15=""OK"")" & _
-            "+(L16=""OK"")+(L17=""OK"")+(L18=""OK"")+(L19=""OK"")+(L20=""OK"")+(L21=""OK"")" & _
-            "+(L22=""OK"")+(L23=""OK"")+(L24=""OK"")+(L25=""OK"")+(L26=""OK"")+(L27=""OK"")" & _
-            "+(L28=""OK"")+(L29=""OK"")+(L30=""OK"")+(J34=""OK"")+(K34=""OK"")+(L34=""OK"")" & _
-            "+(L68=""OK"")+(L69=""OK"")+(L70=""OK"")"
-        PutText Sheet.Range("K6"), "The function's result equals Excel's own formula."
+            "+(F65=""OK"")+(F66=""OK"")+(F67=""OK"")+(F68=""OK"")+(L17=""OK"")+(L18=""OK"")" & _
+            "+(L19=""OK"")+(L20=""OK"")+(L21=""OK"")+(L22=""OK"")+(L23=""OK"")+(L24=""OK"")" & _
+            "+(L25=""OK"")+(L26=""OK"")+(L27=""OK"")+(L28=""OK"")+(L29=""OK"")+(L30=""OK"")" & _
+            "+(L31=""OK"")+(L32=""OK"")+(L33=""OK"")+(J37=""OK"")+(K37=""OK"")+(L37=""OK"")" & _
+            "+(L71=""OK"")+(L72=""OK"")+(L73=""OK"")"
+        PutText Sheet.Range("K6"), "Equal to Excel's own formula"
     'Row 7
         PutText Sheet.Range("C7"), "nWeeks"
         PutValue Sheet.Range("D7"), 3
-        PutText Sheet.Range("E7"), "Whole number of weeks"
         PutText Sheet.Range("I7"), "Differs by design"
         PutFormula Sheet.Range("J7"), Qualifier, _
             "=(F17=""DIFFERS"")+(F18=""DIFFERS"")+(F19=""DIFFERS"")+(F23=""DIFFERS"")+(F24=" & _
@@ -561,37 +695,44 @@ Private Sub WritePart01(ByVal Sheet As Worksheet, ByVal Qualifier As String)
             """DIFFERS"")+(F47=""DIFFERS"")+(F51=""DIFFERS"")+(F52=""DIFFERS"")+(F56=""DIFF" & _
             "ERS"")+(F57=""DIFFERS"")+(F58=""DIFFERS"")+(F59=""DIFFERS"")+(F60=""DIFFERS"")" & _
             "+(F61=""DIFFERS"")+(F62=""DIFFERS"")+(F63=""DIFFERS"")+(F64=""DIFFERS"")+(F65=" & _
-            """DIFFERS"")+(F66=""DIFFERS"")+(F67=""DIFFERS"")+(F68=""DIFFERS"")+(L14=""DIFF" & _
-            "ERS"")+(L15=""DIFFERS"")+(L16=""DIFFERS"")+(L17=""DIFFERS"")+(L18=""DIFFERS"")" & _
-            "+(L19=""DIFFERS"")+(L20=""DIFFERS"")+(L21=""DIFFERS"")+(L22=""DIFFERS"")+(L23=" & _
-            """DIFFERS"")+(L24=""DIFFERS"")+(L25=""DIFFERS"")+(L26=""DIFFERS"")+(L27=""DIFF" & _
-            "ERS"")+(L28=""DIFFERS"")+(L29=""DIFFERS"")+(L30=""DIFFERS"")+(J34=""DIFFERS"")" & _
-            "+(K34=""DIFFERS"")+(L34=""DIFFERS"")+(L68=""DIFFERS"")+(L69=""DIFFERS"")+(L70=" & _
+            """DIFFERS"")+(F66=""DIFFERS"")+(F67=""DIFFERS"")+(F68=""DIFFERS"")+(L17=""DIFF" & _
+            "ERS"")+(L18=""DIFFERS"")+(L19=""DIFFERS"")+(L20=""DIFFERS"")+(L21=""DIFFERS"")" & _
+            "+(L22=""DIFFERS"")+(L23=""DIFFERS"")+(L24=""DIFFERS"")+(L25=""DIFFERS"")+(L26=" & _
+            """DIFFERS"")+(L27=""DIFFERS"")+(L28=""DIFFERS"")+(L29=""DIFFERS"")+(L30=""DIFF" & _
+            "ERS"")+(L31=""DIFFERS"")+(L32=""DIFFERS"")+(L33=""DIFFERS"")+(J37=""DIFFERS"")" & _
+            "+(K37=""DIFFERS"")+(L37=""DIFFERS"")+(L71=""DIFFERS"")+(L72=""DIFFERS"")+(L73=" & _
             """DIFFERS"")"
-        PutText Sheet.Range("K7"), "A documented difference; the row's note explains it."
+        PutText Sheet.Range("K7"), "A documented difference"
     'Row 8
         PutText Sheet.Range("C8"), "nMonths"
         PutValue Sheet.Range("D8"), 1
-        PutText Sheet.Range("E8"), "Whole number of months"
         PutText Sheet.Range("I8"), "Fail"
         PutFormula Sheet.Range("J8"), Qualifier, "=57-J6-J7"
-        PutText Sheet.Range("K8"), "Must be 0. NO VBA means the functions are not loaded."
+        PutText Sheet.Range("K8"), "Must be 0; NO VBA: not loaded"
     'Row 9
         PutText Sheet.Range("C9"), "nYears"
         PutValue Sheet.Range("D9"), 2
-        PutText Sheet.Range("E9"), "Whole number of years"
         PutText Sheet.Range("I9"), "Checks"
         PutFormula Sheet.Range("J9"), Qualifier, "=57"
-        PutText Sheet.Range("K9"), "Every status on this sheet."
+        PutText Sheet.Range("K9"), "Every status on this sheet"
     'Row 10
         PutText Sheet.Range("C10"), "Keep EOM"
         PutValue Sheet.Range("D10"), True
-        PutText Sheet.Range("E10"), "TRUE keeps a month end at month end"
         PutText Sheet.Range("I10"), _
             "Built from source with the workbook. Edit the orange cells: every status recal" & _
             "culates."
     'Row 11
-        PutText Sheet.Range("C11"), "Weekday index"
+        PutText Sheet.Range("C11"), "Weekday index (1..7)"
+        PutValue Sheet.Range("D11"), 4
+    'Row 12
+        PutText Sheet.Range("C12"), "Occurrence n (1..5)"
+        PutValue Sheet.Range("D12"), 2
+    'Row 13
+        PutText Sheet.Range("C13"), "WeekBase Monday (FALSE = Sunday)"
+        PutValue Sheet.Range("D13"), True
+    'Row 15
+        PutText Sheet.Range("C15"), "Day primitives"
+        PutText Sheet.Range("I15"), "Invalid input gives an Excel error value"
 
 End Sub
 
@@ -602,7 +743,7 @@ Private Sub WritePart02(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '                         WRITE PART 2 OF THE CONTENT
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Writes the content of rows 11 to 17 of the demo.
+'   Writes the content of rows 16 to 20 of the demo.
 '
 ' WHY THIS EXISTS
 '   The content is split so that no procedure grows past VBA's limit.
@@ -637,62 +778,68 @@ Private Sub WritePart02(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '------------------------------------------------------------------------------
 ' WRITE
 '------------------------------------------------------------------------------
-    'Row 11
-        PutValue Sheet.Range("D11"), 4
-        PutText Sheet.Range("E11"), "1 to 7 in the weekday base below"
-    'Row 12
-        PutText Sheet.Range("C12"), "Occurrence n"
-        PutValue Sheet.Range("D12"), 2
-        PutText Sheet.Range("E12"), "1 to 5"
-        PutText Sheet.Range("I12"), "Invalid input gives an Excel error value"
-    'Row 13
-        PutText Sheet.Range("C13"), "WeekBase Monday"
-        PutValue Sheet.Range("D13"), True
-        PutText Sheet.Range("E13"), "TRUE: Monday = 1; FALSE: Sunday = 1"
-        PutText Sheet.Range("I13"), "Input"
-        PutText Sheet.Range("J13"), "Result"
-        PutText Sheet.Range("K13"), "Expected"
-        PutText Sheet.Range("L13"), "Status"
-        PutText Sheet.Range("M13"), "Rule"
-    'Row 14
-        PutText Sheet.Range("I14"), "aa"
-        PutFormula Sheet.Range("J14"), Qualifier, "=KPR_Dates_DaysInMonth(I14)"
-        PutValue Sheet.Range("K14"), VBA.CVErr(2015)
-        PutFormula Sheet.Range("L14"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J14)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K14),IFERROR(ERR" & _
-            "OR.TYPE(J14)=ERROR.TYPE(K14),FALSE),IFERROR(J14=K14,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M14"), "DaysInMonth: text that is not YYYY-MM-DD gives #VALUE!."
-    'Row 15
-        PutText Sheet.Range("C15"), "Day primitives"
-        PutText Sheet.Range("I15"), "32/04/2020"
-        PutFormula Sheet.Range("J15"), Qualifier, "=KPR_Dates_BeginOfMonth(I15)"
-        PutValue Sheet.Range("K15"), VBA.CVErr(2015)
-        PutFormula Sheet.Range("L15"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J15)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K15),IFERROR(ERR" & _
-            "OR.TYPE(J15)=ERROR.TYPE(K15),FALSE),IFERROR(J15=K15,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M15"), "BeginOfMonth: regional date text is never guessed."
     'Row 16
-        PutText Sheet.Range("C16"), "Formula"
-        PutText Sheet.Range("D16"), "KPR function"
+        PutText Sheet.Range("C16"), "Function"
+        PutText Sheet.Range("D16"), "KPR UDF"
         PutText Sheet.Range("E16"), "Expected (Excel)"
         PutText Sheet.Range("F16"), "Status"
         PutText Sheet.Range("G16"), "Notes"
-        PutText Sheet.Range("I16"), """2024-04-30"""
-        PutFormula Sheet.Range("J16"), Qualifier, "=KPR_Dates_IsMonthEnd(I16)"
-        PutValue Sheet.Range("K16"), VBA.CVErr(2015)
-        PutFormula Sheet.Range("L16"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J16)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K16),IFERROR(ERR" & _
-            "OR.TYPE(J16)=ERROR.TYPE(K16),FALSE),IFERROR(J16=K16,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M16"), "IsMonthEnd: quotes inside the text make it invalid."
+        PutText Sheet.Range("I16"), "Input"
+        PutText Sheet.Range("J16"), "Result"
+        PutText Sheet.Range("K16"), "Expected"
+        PutText Sheet.Range("L16"), "Status"
     'Row 17
-        PutText Sheet.Range("C17"), "=KPR_Dates_DayOfWeek(DateIn,WeekBaseMonday)"
-        PutFormula Sheet.Range("D17"), Qualifier, "=KPR_Dates_DayOfWeek(DateIn,WeekBaseMonday)"
-        PutFormula Sheet.Range("E17"), Qualifier, "=WEEKDAY(DateIn,IF(WeekBaseMonday,2,1))"
+        PutText Sheet.Range("C17"), "KPR_Dates_DaysInMonth"
+        PutFormula Sheet.Range("D17"), Qualifier, "=KPR_Dates_DaysInMonth(DateIn)"
+        PutFormula Sheet.Range("E17"), Qualifier, "=DAY(EOMONTH(DateIn,0))"
         PutFormula Sheet.Range("F17"), Qualifier, _
             "=IF(IFERROR(ERROR.TYPE(D17)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E17),IFERROR(ERR" & _
             "OR.TYPE(D17)=ERROR.TYPE(E17),FALSE),IFERROR(D17=E17,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G17"), _
-            "Monday = 1 by default; WeekBaseMonday = FALSE matches WEEKDAY's Sunday = 1."
+        PutText Sheet.Range("G17"), "Gregorian month length."
+        PutText Sheet.Range("I17"), "aa"
+        PutFormula Sheet.Range("J17"), Qualifier, "=KPR_Dates_DaysInMonth(I17)"
+        PutValue Sheet.Range("K17"), VBA.CVErr(2015)
+        PutFormula Sheet.Range("L17"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J17)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K17),IFERROR(ERR" & _
+            "OR.TYPE(J17)=ERROR.TYPE(K17),FALSE),IFERROR(J17=K17,FALSE)),""OK"",""FAIL""))"
+    'Row 18
+        PutText Sheet.Range("C18"), "KPR_Dates_DaysInYear"
+        PutFormula Sheet.Range("D18"), Qualifier, "=KPR_Dates_DaysInYear(YEAR(DateIn))"
+        PutFormula Sheet.Range("E18"), Qualifier, _
+            "=IF(OR(MOD(YEAR(DateIn),400)=0,AND(MOD(YEAR(DateIn),4)=0,MOD(YEAR(DateIn),100)" & _
+            "<>0)),366,365)"
+        PutFormula Sheet.Range("F18"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D18)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E18),IFERROR(ERR" & _
+            "OR.TYPE(D18)=ERROR.TYPE(E18),FALSE),IFERROR(D18=E18,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G18"), "Takes a year, not a date."
+        PutText Sheet.Range("I18"), "32/04/2020"
+        PutFormula Sheet.Range("J18"), Qualifier, "=KPR_Dates_BeginOfMonth(I18)"
+        PutValue Sheet.Range("K18"), VBA.CVErr(2015)
+        PutFormula Sheet.Range("L18"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J18)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K18),IFERROR(ERR" & _
+            "OR.TYPE(J18)=ERROR.TYPE(K18),FALSE),IFERROR(J18=K18,FALSE)),""OK"",""FAIL""))"
+    'Row 19
+        PutText Sheet.Range("C19"), "KPR_Dates_DayOfWeek"
+        PutFormula Sheet.Range("D19"), Qualifier, "=KPR_Dates_DayOfWeek(DateIn,WeekBaseMonday)"
+        PutFormula Sheet.Range("E19"), Qualifier, "=WEEKDAY(DateIn,IF(WeekBaseMonday,2,1))"
+        PutFormula Sheet.Range("F19"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D19)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E19),IFERROR(ERR" & _
+            "OR.TYPE(D19)=ERROR.TYPE(E19),FALSE),IFERROR(D19=E19,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G19"), _
+            "Monday = 1 by default; WeekBase Monday = FALSE matches WEEKDAY's Sunday = 1."
+        PutText Sheet.Range("I19"), """2024-04-30"""
+        PutFormula Sheet.Range("J19"), Qualifier, "=KPR_Dates_IsMonthEnd(I19)"
+        PutValue Sheet.Range("K19"), VBA.CVErr(2015)
+        PutFormula Sheet.Range("L19"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J19)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K19),IFERROR(ERR" & _
+            "OR.TYPE(J19)=ERROR.TYPE(K19),FALSE),IFERROR(J19=K19,FALSE)),""OK"",""FAIL""))"
+    'Row 20
+        PutValue Sheet.Range("I20"), True
+        PutFormula Sheet.Range("J20"), Qualifier, "=KPR_Dates_DaysInYear(I20)"
+        PutValue Sheet.Range("K20"), VBA.CVErr(2015)
+        PutFormula Sheet.Range("L20"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J20)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K20),IFERROR(ERR" & _
+            "OR.TYPE(J20)=ERROR.TYPE(K20),FALSE),IFERROR(J20=K20,FALSE)),""OK"",""FAIL""))"
 
 End Sub
 
@@ -703,7 +850,7 @@ Private Sub WritePart03(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '                         WRITE PART 3 OF THE CONTENT
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Writes the content of rows 17 to 22 of the demo.
+'   Writes the content of rows 21 to 25 of the demo.
 '
 ' WHY THIS EXISTS
 '   The content is split so that no procedure grows past VBA's limit.
@@ -738,68 +885,65 @@ Private Sub WritePart03(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '------------------------------------------------------------------------------
 ' WRITE
 '------------------------------------------------------------------------------
-    'Row 17
-        PutValue Sheet.Range("I17"), True
-        PutFormula Sheet.Range("J17"), Qualifier, "=KPR_Dates_DaysInYear(I17)"
-        PutValue Sheet.Range("K17"), VBA.CVErr(2015)
-        PutFormula Sheet.Range("L17"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J17)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K17),IFERROR(ERR" & _
-            "OR.TYPE(J17)=ERROR.TYPE(K17),FALSE),IFERROR(J17=K17,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M17"), "DaysInYear: TRUE is not a year."
-    'Row 18
-        PutText Sheet.Range("C18"), "=KPR_Dates_DaysInMonth(DateIn)"
-        PutFormula Sheet.Range("D18"), Qualifier, "=KPR_Dates_DaysInMonth(DateIn)"
-        PutFormula Sheet.Range("E18"), Qualifier, "=DAY(EOMONTH(DateIn,0))"
-        PutFormula Sheet.Range("F18"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D18)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E18),IFERROR(ERR" & _
-            "OR.TYPE(D18)=ERROR.TYPE(E18),FALSE),IFERROR(D18=E18,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G18"), "Gregorian month length."
-        PutValue Sheet.Range("I18"), 1899
-        PutFormula Sheet.Range("J18"), Qualifier, "=KPR_Dates_IsLeapYear(I18)"
-        PutValue Sheet.Range("K18"), VBA.CVErr(2015)
-        PutFormula Sheet.Range("L18"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J18)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K18),IFERROR(ERR" & _
-            "OR.TYPE(J18)=ERROR.TYPE(K18),FALSE),IFERROR(J18=K18,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M18"), "IsLeapYear: years run from 1900 to 9999."
-    'Row 19
-        PutText Sheet.Range("C19"), "=KPR_Dates_DaysInYear(YEAR(DateIn))"
-        PutFormula Sheet.Range("D19"), Qualifier, "=KPR_Dates_DaysInYear(YEAR(DateIn))"
-        PutFormula Sheet.Range("E19"), Qualifier, _
-            "=IF(OR(MOD(YEAR(DateIn),400)=0,AND(MOD(YEAR(DateIn),4)=0,MOD(YEAR(DateIn),100)" & _
-            "<>0)),366,365)"
-        PutFormula Sheet.Range("F19"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D19)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E19),IFERROR(ERR" & _
-            "OR.TYPE(D19)=ERROR.TYPE(E19),FALSE),IFERROR(D19=E19,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G19"), "Takes a year, not a date."
-        PutValue Sheet.Range("I19"), -4
-        PutFormula Sheet.Range("J19"), Qualifier, "=KPR_Dates_DayOfWeek(I19)"
-        PutValue Sheet.Range("K19"), VBA.CVErr(2036)
-        PutFormula Sheet.Range("L19"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J19)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K19),IFERROR(ERR" & _
-            "OR.TYPE(J19)=ERROR.TYPE(K19),FALSE),IFERROR(J19=K19,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M19"), "DayOfWeek: a serial before 1900-03-01 gives #NUM!."
-    'Row 20
-        PutValue Sheet.Range("I20"), 0
-        PutFormula Sheet.Range("J20"), Qualifier, "=KPR_Dates_EndOfMonth(I20)"
-        PutValue Sheet.Range("K20"), VBA.CVErr(2036)
-        PutFormula Sheet.Range("L20"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J20)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K20),IFERROR(ERR" & _
-            "OR.TYPE(J20)=ERROR.TYPE(K20),FALSE),IFERROR(J20=K20,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M20"), "EndOfMonth: serial 0 is outside the supported window."
     'Row 21
-        PutText Sheet.Range("C21"), "Period boundaries"
-        PutValue Sheet.Range("I21"), 32
-        PutFormula Sheet.Range("J21"), Qualifier, "=KPR_Dates_IsQuarterEnd(I21)"
-        PutValue Sheet.Range("K21"), VBA.CVErr(2036)
+        PutText Sheet.Range("C21"), "Month primitives"
+        PutValue Sheet.Range("I21"), 1899
+        PutFormula Sheet.Range("J21"), Qualifier, "=KPR_Dates_IsLeapYear(I21)"
+        PutValue Sheet.Range("K21"), VBA.CVErr(2015)
         PutFormula Sheet.Range("L21"), Qualifier, _
             "=IF(IFERROR(ERROR.TYPE(J21)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K21),IFERROR(ERR" & _
             "OR.TYPE(J21)=ERROR.TYPE(K21),FALSE),IFERROR(J21=K21,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M21"), "IsQuarterEnd: 1900-02-01 is before the window."
     'Row 22
-        PutText Sheet.Range("C22"), "Formula"
-        PutText Sheet.Range("D22"), "KPR function"
+        PutText Sheet.Range("C22"), "Function"
+        PutText Sheet.Range("D22"), "KPR UDF"
         PutText Sheet.Range("E22"), "Expected (Excel)"
         PutText Sheet.Range("F22"), "Status"
+        PutText Sheet.Range("G22"), "Notes"
+        PutValue Sheet.Range("I22"), -4
+        PutFormula Sheet.Range("J22"), Qualifier, "=KPR_Dates_DayOfWeek(I22)"
+        PutValue Sheet.Range("K22"), VBA.CVErr(2036)
+        PutFormula Sheet.Range("L22"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J22)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K22),IFERROR(ERR" & _
+            "OR.TYPE(J22)=ERROR.TYPE(K22),FALSE),IFERROR(J22=K22,FALSE)),""OK"",""FAIL""))"
+    'Row 23
+        PutText Sheet.Range("C23"), "KPR_Dates_BeginOfMonth"
+        PutFormula Sheet.Range("D23"), Qualifier, "=KPR_Dates_BeginOfMonth(DateIn)"
+        PutFormula Sheet.Range("E23"), Qualifier, "=EOMONTH(DateIn,-1)+1"
+        PutFormula Sheet.Range("F23"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D23)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E23),IFERROR(ERR" & _
+            "OR.TYPE(D23)=ERROR.TYPE(E23),FALSE),IFERROR(D23=E23,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G23"), "First day of the month."
+        PutValue Sheet.Range("I23"), 0
+        PutFormula Sheet.Range("J23"), Qualifier, "=KPR_Dates_EndOfMonth(I23)"
+        PutValue Sheet.Range("K23"), VBA.CVErr(2036)
+        PutFormula Sheet.Range("L23"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J23)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K23),IFERROR(ERR" & _
+            "OR.TYPE(J23)=ERROR.TYPE(K23),FALSE),IFERROR(J23=K23,FALSE)),""OK"",""FAIL""))"
+    'Row 24
+        PutText Sheet.Range("C24"), "KPR_Dates_EndOfMonth"
+        PutFormula Sheet.Range("D24"), Qualifier, "=KPR_Dates_EndOfMonth(DateIn)"
+        PutFormula Sheet.Range("E24"), Qualifier, "=EOMONTH(DateIn,0)"
+        PutFormula Sheet.Range("F24"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D24)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E24),IFERROR(ERR" & _
+            "OR.TYPE(D24)=ERROR.TYPE(E24),FALSE),IFERROR(D24=E24,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G24"), "Last day of the month."
+        PutValue Sheet.Range("I24"), 32
+        PutFormula Sheet.Range("J24"), Qualifier, "=KPR_Dates_IsQuarterEnd(I24)"
+        PutValue Sheet.Range("K24"), VBA.CVErr(2036)
+        PutFormula Sheet.Range("L24"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J24)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K24),IFERROR(ERR" & _
+            "OR.TYPE(J24)=ERROR.TYPE(K24),FALSE),IFERROR(J24=K24,FALSE)),""OK"",""FAIL""))"
+    'Row 25
+        PutText Sheet.Range("C25"), "KPR_Dates_IsMonthEnd"
+        PutFormula Sheet.Range("D25"), Qualifier, "=KPR_Dates_IsMonthEnd(DateIn)"
+        PutFormula Sheet.Range("E25"), Qualifier, "=DateIn=EOMONTH(DateIn,0)"
+        PutFormula Sheet.Range("F25"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D25)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E25),IFERROR(ERR" & _
+            "OR.TYPE(D25)=ERROR.TYPE(E25),FALSE),IFERROR(D25=E25,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G25"), "TRUE on the last day of a month."
+        PutText Sheet.Range("I25"), "9999-12-31"
+        PutFormula Sheet.Range("J25"), Qualifier, "=KPR_Dates_AddDays(I25,1)"
+        PutValue Sheet.Range("K25"), VBA.CVErr(2036)
 
 End Sub
 
@@ -810,7 +954,7 @@ Private Sub WritePart04(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '                         WRITE PART 4 OF THE CONTENT
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Writes the content of rows 22 to 26 of the demo.
+'   Writes the content of rows 25 to 31 of the demo.
 '
 ' WHY THIS EXISTS
 '   The content is split so that no procedure grows past VBA's limit.
@@ -845,69 +989,74 @@ Private Sub WritePart04(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '------------------------------------------------------------------------------
 ' WRITE
 '------------------------------------------------------------------------------
-    'Row 22
-        PutText Sheet.Range("G22"), "Notes"
-        PutText Sheet.Range("I22"), "9999-12-31"
-        PutFormula Sheet.Range("J22"), Qualifier, "=KPR_Dates_AddDays(I22,1)"
-        PutValue Sheet.Range("K22"), VBA.CVErr(2036)
-        PutFormula Sheet.Range("L22"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J22)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K22),IFERROR(ERR" & _
-            "OR.TYPE(J22)=ERROR.TYPE(K22),FALSE),IFERROR(J22=K22,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M22"), "AddDays: a result after 9999-12-31 gives #NUM!."
-    'Row 23
-        PutText Sheet.Range("C23"), "=KPR_Dates_BeginOfMonth(DateIn)"
-        PutFormula Sheet.Range("D23"), Qualifier, "=KPR_Dates_BeginOfMonth(DateIn)"
-        PutFormula Sheet.Range("E23"), Qualifier, "=EOMONTH(DateIn,-1)+1"
-        PutFormula Sheet.Range("F23"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D23)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E23),IFERROR(ERR" & _
-            "OR.TYPE(D23)=ERROR.TYPE(E23),FALSE),IFERROR(D23=E23,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G23"), "First day of the month."
-        PutValue Sheet.Range("I23"), 1.5
-        PutFormula Sheet.Range("J23"), Qualifier, "=KPR_Dates_AddDays(""2024-01-31"",I23)"
-        PutValue Sheet.Range("K23"), VBA.CVErr(2015)
-        PutFormula Sheet.Range("L23"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J23)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K23),IFERROR(ERR" & _
-            "OR.TYPE(J23)=ERROR.TYPE(K23),FALSE),IFERROR(J23=K23,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M23"), "AddDays: a count is never truncated or rounded."
-    'Row 24
-        PutText Sheet.Range("C24"), "=KPR_Dates_EndOfMonth(DateIn)"
-        PutFormula Sheet.Range("D24"), Qualifier, "=KPR_Dates_EndOfMonth(DateIn)"
-        PutFormula Sheet.Range("E24"), Qualifier, "=EOMONTH(DateIn,0)"
-        PutFormula Sheet.Range("F24"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D24)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E24),IFERROR(ERR" & _
-            "OR.TYPE(D24)=ERROR.TYPE(E24),FALSE),IFERROR(D24=E24,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G24"), "Last day of the month."
-        PutText Sheet.Range("I24"), "yes"
-        PutFormula Sheet.Range("J24"), Qualifier, "=KPR_Dates_AddMonths(""2024-01-31"",1,I24)"
-        PutValue Sheet.Range("K24"), VBA.CVErr(2015)
-        PutFormula Sheet.Range("L24"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J24)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K24),IFERROR(ERR" & _
-            "OR.TYPE(J24)=ERROR.TYPE(K24),FALSE),IFERROR(J24=K24,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M24"), "AddMonths: Keep EOM takes TRUE or FALSE only."
     'Row 25
-        PutText Sheet.Range("C25"), "=KPR_Dates_BeginOfQuarter(DateIn)"
-        PutFormula Sheet.Range("D25"), Qualifier, "=KPR_Dates_BeginOfQuarter(DateIn)"
-        PutFormula Sheet.Range("E25"), Qualifier, _
-            "=DATE(YEAR(DateIn),3*INT((MONTH(DateIn)-1)/3)+1,1)"
-        PutFormula Sheet.Range("F25"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D25)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E25),IFERROR(ERR" & _
-            "OR.TYPE(D25)=ERROR.TYPE(E25),FALSE),IFERROR(D25=E25,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G25"), "Calendar quarters start in January, April, July and October."
-        PutValue Sheet.Range("I25"), 5
-        PutFormula Sheet.Range("J25"), Qualifier, "=KPR_Dates_NthWeekdayOfMonth(2026,2,1,I25)"
-        PutValue Sheet.Range("K25"), VBA.CVErr(2036)
         PutFormula Sheet.Range("L25"), Qualifier, _
             "=IF(IFERROR(ERROR.TYPE(J25)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K25),IFERROR(ERR" & _
             "OR.TYPE(J25)=ERROR.TYPE(K25),FALSE),IFERROR(J25=K25,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M25"), "NthWeekdayOfMonth: February 2026 has four Mondays."
     'Row 26
-        PutText Sheet.Range("C26"), "=KPR_Dates_EndOfQuarter(DateIn)"
-        PutFormula Sheet.Range("D26"), Qualifier, "=KPR_Dates_EndOfQuarter(DateIn)"
+        PutText Sheet.Range("C26"), "KPR_Dates_BeginOfQuarter"
+        PutFormula Sheet.Range("D26"), Qualifier, "=KPR_Dates_BeginOfQuarter(DateIn)"
         PutFormula Sheet.Range("E26"), Qualifier, _
-            "=EOMONTH(DATE(YEAR(DateIn),3*INT((MONTH(DateIn)-1)/3)+3,1),0)"
+            "=DATE(YEAR(DateIn),3*INT((MONTH(DateIn)-1)/3)+1,1)"
         PutFormula Sheet.Range("F26"), Qualifier, _
             "=IF(IFERROR(ERROR.TYPE(D26)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E26),IFERROR(ERR" & _
             "OR.TYPE(D26)=ERROR.TYPE(E26),FALSE),IFERROR(D26=E26,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G26"), "Calendar quarters start in January, April, July and October."
+        PutValue Sheet.Range("I26"), 1.5
+        PutFormula Sheet.Range("J26"), Qualifier, "=KPR_Dates_AddDays(""2024-01-31"",I26)"
+        PutValue Sheet.Range("K26"), VBA.CVErr(2015)
+        PutFormula Sheet.Range("L26"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J26)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K26),IFERROR(ERR" & _
+            "OR.TYPE(J26)=ERROR.TYPE(K26),FALSE),IFERROR(J26=K26,FALSE)),""OK"",""FAIL""))"
+    'Row 27
+        PutText Sheet.Range("C27"), "KPR_Dates_EndOfQuarter"
+        PutFormula Sheet.Range("D27"), Qualifier, "=KPR_Dates_EndOfQuarter(DateIn)"
+        PutFormula Sheet.Range("E27"), Qualifier, _
+            "=EOMONTH(DATE(YEAR(DateIn),3*INT((MONTH(DateIn)-1)/3)+3,1),0)"
+        PutFormula Sheet.Range("F27"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D27)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E27),IFERROR(ERR" & _
+            "OR.TYPE(D27)=ERROR.TYPE(E27),FALSE),IFERROR(D27=E27,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G27"), "Last day of the calendar quarter."
+        PutText Sheet.Range("I27"), "yes"
+        PutFormula Sheet.Range("J27"), Qualifier, "=KPR_Dates_AddMonths(""2024-01-31"",1,I27)"
+        PutValue Sheet.Range("K27"), VBA.CVErr(2015)
+        PutFormula Sheet.Range("L27"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J27)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K27),IFERROR(ERR" & _
+            "OR.TYPE(J27)=ERROR.TYPE(K27),FALSE),IFERROR(J27=K27,FALSE)),""OK"",""FAIL""))"
+    'Row 28
+        PutText Sheet.Range("C28"), "KPR_Dates_IsQuarterEnd"
+        PutFormula Sheet.Range("D28"), Qualifier, "=KPR_Dates_IsQuarterEnd(DateIn)"
+        PutFormula Sheet.Range("E28"), Qualifier, _
+            "=AND(DateIn=EOMONTH(DateIn,0),MOD(MONTH(DateIn),3)=0)"
+        PutFormula Sheet.Range("F28"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D28)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E28),IFERROR(ERR" & _
+            "OR.TYPE(D28)=ERROR.TYPE(E28),FALSE),IFERROR(D28=E28,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G28"), "TRUE on 31 March, 30 June, 30 September and 31 December."
+        PutValue Sheet.Range("I28"), 5
+        PutFormula Sheet.Range("J28"), Qualifier, "=KPR_Dates_NthWeekdayOfMonth(2026,2,1,I28)"
+        PutValue Sheet.Range("K28"), VBA.CVErr(2036)
+        PutFormula Sheet.Range("L28"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J28)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K28),IFERROR(ERR" & _
+            "OR.TYPE(J28)=ERROR.TYPE(K28),FALSE),IFERROR(J28=K28,FALSE)),""OK"",""FAIL""))"
+    'Row 29
+        PutText Sheet.Range("I29"), "-ON"
+        PutFormula Sheet.Range("J29"), Qualifier, "=KPR_Dates_DateFromPillar(""2024-01-31"",I29)"
+        PutValue Sheet.Range("K29"), VBA.CVErr(2015)
+        PutFormula Sheet.Range("L29"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J29)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K29),IFERROR(ERR" & _
+            "OR.TYPE(J29)=ERROR.TYPE(K29),FALSE),IFERROR(J29=K29,FALSE)),""OK"",""FAIL""))"
+    'Row 30
+        PutText Sheet.Range("C30"), "Year primitives"
+        PutText Sheet.Range("I30"), "1M2M"
+        PutFormula Sheet.Range("J30"), Qualifier, "=KPR_Dates_DateFromPillar(""2024-01-31"",I30)"
+        PutValue Sheet.Range("K30"), VBA.CVErr(2015)
+        PutFormula Sheet.Range("L30"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J30)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K30),IFERROR(ERR" & _
+            "OR.TYPE(J30)=ERROR.TYPE(K30),FALSE),IFERROR(J30=K30,FALSE)),""OK"",""FAIL""))"
+    'Row 31
+        PutText Sheet.Range("C31"), "Function"
+        PutText Sheet.Range("D31"), "KPR UDF"
+        PutText Sheet.Range("E31"), "Expected (Excel)"
 
 End Sub
 
@@ -918,7 +1067,7 @@ Private Sub WritePart05(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '                         WRITE PART 5 OF THE CONTENT
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Writes the content of rows 26 to 31 of the demo.
+'   Writes the content of rows 31 to 37 of the demo.
 '
 ' WHY THIS EXISTS
 '   The content is split so that no procedure grows past VBA's limit.
@@ -953,67 +1102,71 @@ Private Sub WritePart05(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '------------------------------------------------------------------------------
 ' WRITE
 '------------------------------------------------------------------------------
-    'Row 26
-        PutText Sheet.Range("G26"), "Last day of the calendar quarter."
-        PutText Sheet.Range("I26"), "-ON"
-        PutFormula Sheet.Range("J26"), Qualifier, "=KPR_Dates_DateFromPillar(""2024-01-31"",I26)"
-        PutValue Sheet.Range("K26"), VBA.CVErr(2015)
-        PutFormula Sheet.Range("L26"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J26)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K26),IFERROR(ERR" & _
-            "OR.TYPE(J26)=ERROR.TYPE(K26),FALSE),IFERROR(J26=K26,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M26"), "DateFromPillar: an alias never carries a sign."
-    'Row 27
-        PutText Sheet.Range("C27"), "=KPR_Dates_BeginOfYear(DateIn)"
-        PutFormula Sheet.Range("D27"), Qualifier, "=KPR_Dates_BeginOfYear(DateIn)"
-        PutFormula Sheet.Range("E27"), Qualifier, "=DATE(YEAR(DateIn),1,1)"
-        PutFormula Sheet.Range("F27"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D27)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E27),IFERROR(ERR" & _
-            "OR.TYPE(D27)=ERROR.TYPE(E27),FALSE),IFERROR(D27=E27,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G27"), "1 January."
-        PutText Sheet.Range("I27"), "1M2M"
-        PutFormula Sheet.Range("J27"), Qualifier, "=KPR_Dates_DateFromPillar(""2024-01-31"",I27)"
-        PutValue Sheet.Range("K27"), VBA.CVErr(2015)
-        PutFormula Sheet.Range("L27"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J27)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K27),IFERROR(ERR" & _
-            "OR.TYPE(J27)=ERROR.TYPE(K27),FALSE),IFERROR(J27=K27,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M27"), "DateFromPillar: a unit may appear once."
-    'Row 28
-        PutText Sheet.Range("C28"), "=KPR_Dates_EndOfYear(DateIn)"
-        PutFormula Sheet.Range("D28"), Qualifier, "=KPR_Dates_EndOfYear(DateIn)"
-        PutFormula Sheet.Range("E28"), Qualifier, "=DATE(YEAR(DateIn),12,31)"
-        PutFormula Sheet.Range("F28"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D28)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E28),IFERROR(ERR" & _
-            "OR.TYPE(D28)=ERROR.TYPE(E28),FALSE),IFERROR(D28=E28,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G28"), "31 December."
-        PutText Sheet.Range("I28"), "ROUND"
-        PutFormula Sheet.Range("J28"), Qualifier, _
-            "=KPR_Dates_PillarFromDates(""2024-01-15"",""2024-04-15"",I28)"
-        PutValue Sheet.Range("K28"), VBA.CVErr(2015)
-        PutFormula Sheet.Range("L28"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J28)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K28),IFERROR(ERR" & _
-            "OR.TYPE(J28)=ERROR.TYPE(K28),FALSE),IFERROR(J28=K28,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M28"), "PillarFromDates: rounding is NEAREST, FLOOR or CEILING."
-    'Row 29
-        PutValue Sheet.Range("I29"), VBA.CVErr(2007)
-        PutFormula Sheet.Range("J29"), Qualifier, "=KPR_Dates_EndOfMonth(I29)"
-        PutValue Sheet.Range("K29"), VBA.CVErr(2007)
-        PutFormula Sheet.Range("L29"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J29)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K29),IFERROR(ERR" & _
-            "OR.TYPE(J29)=ERROR.TYPE(K29),FALSE),IFERROR(J29=K29,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M29"), "EndOfMonth: an error in the input passes through unchanged."
-    'Row 30
-        PutText Sheet.Range("C30"), "Predicates"
-        PutFormula Sheet.Range("J30"), Qualifier, "=KPR_Dates_HostDateSystem()"
-        PutValue Sheet.Range("K30"), 1900
-        PutFormula Sheet.Range("L30"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J30)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K30),IFERROR(ERR" & _
-            "OR.TYPE(J30)=ERROR.TYPE(K30),FALSE),IFERROR(J30=K30,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M30"), "HostDateSystem: this workbook uses the 1900 date system."
     'Row 31
-        PutText Sheet.Range("C31"), "Formula"
-        PutText Sheet.Range("D31"), "KPR function"
-        PutText Sheet.Range("E31"), "Expected (Excel)"
         PutText Sheet.Range("F31"), "Status"
+        PutText Sheet.Range("G31"), "Notes"
+        PutText Sheet.Range("I31"), "ROUND"
+        PutFormula Sheet.Range("J31"), Qualifier, _
+            "=KPR_Dates_PillarFromDates(""2024-01-15"",""2024-04-15"",I31)"
+        PutValue Sheet.Range("K31"), VBA.CVErr(2015)
+        PutFormula Sheet.Range("L31"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J31)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K31),IFERROR(ERR" & _
+            "OR.TYPE(J31)=ERROR.TYPE(K31),FALSE),IFERROR(J31=K31,FALSE)),""OK"",""FAIL""))"
+    'Row 32
+        PutText Sheet.Range("C32"), "KPR_Dates_IsLeapYear"
+        PutFormula Sheet.Range("D32"), Qualifier, "=KPR_Dates_IsLeapYear(YEAR(DateIn))"
+        PutFormula Sheet.Range("E32"), Qualifier, _
+            "=OR(MOD(YEAR(DateIn),400)=0,AND(MOD(YEAR(DateIn),4)=0,MOD(YEAR(DateIn),100)<>0" & _
+            "))"
+        PutFormula Sheet.Range("F32"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D32)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E32),IFERROR(ERR" & _
+            "OR.TYPE(D32)=ERROR.TYPE(E32),FALSE),IFERROR(D32=E32,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G32"), _
+            "Takes a year. 1900 is not a leap year, whatever Excel's DATE says."
+        PutValue Sheet.Range("I32"), VBA.CVErr(2007)
+        PutFormula Sheet.Range("J32"), Qualifier, "=KPR_Dates_EndOfMonth(I32)"
+        PutValue Sheet.Range("K32"), VBA.CVErr(2007)
+        PutFormula Sheet.Range("L32"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J32)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K32),IFERROR(ERR" & _
+            "OR.TYPE(J32)=ERROR.TYPE(K32),FALSE),IFERROR(J32=K32,FALSE)),""OK"",""FAIL""))"
+    'Row 33
+        PutText Sheet.Range("C33"), "KPR_Dates_IsYearEnd"
+        PutFormula Sheet.Range("D33"), Qualifier, "=KPR_Dates_IsYearEnd(DateIn)"
+        PutFormula Sheet.Range("E33"), Qualifier, "=DateIn=DATE(YEAR(DateIn),12,31)"
+        PutFormula Sheet.Range("F33"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D33)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E33),IFERROR(ERR" & _
+            "OR.TYPE(D33)=ERROR.TYPE(E33),FALSE),IFERROR(D33=E33,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G33"), "TRUE on 31 December."
+        PutFormula Sheet.Range("J33"), Qualifier, "=KPR_Dates_HostDateSystem()"
+        PutValue Sheet.Range("K33"), 1900
+        PutFormula Sheet.Range("L33"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J33)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K33),IFERROR(ERR" & _
+            "OR.TYPE(J33)=ERROR.TYPE(K33),FALSE),IFERROR(J33=K33,FALSE)),""OK"",""FAIL""))"
+    'Row 34
+        PutText Sheet.Range("C34"), "KPR_Dates_BeginOfYear"
+        PutFormula Sheet.Range("D34"), Qualifier, "=KPR_Dates_BeginOfYear(DateIn)"
+        PutFormula Sheet.Range("E34"), Qualifier, "=DATE(YEAR(DateIn),1,1)"
+        PutFormula Sheet.Range("F34"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D34)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E34),IFERROR(ERR" & _
+            "OR.TYPE(D34)=ERROR.TYPE(E34),FALSE),IFERROR(D34=E34,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G34"), "1 January."
+    'Row 35
+        PutText Sheet.Range("C35"), "KPR_Dates_EndOfYear"
+        PutFormula Sheet.Range("D35"), Qualifier, "=KPR_Dates_EndOfYear(DateIn)"
+        PutFormula Sheet.Range("E35"), Qualifier, "=DATE(YEAR(DateIn),12,31)"
+        PutFormula Sheet.Range("F35"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D35)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E35),IFERROR(ERR" & _
+            "OR.TYPE(D35)=ERROR.TYPE(E35),FALSE),IFERROR(D35=E35,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G35"), "31 December."
+        PutText Sheet.Range("I35"), "One formula, many dates"
+    'Row 36
+        PutText Sheet.Range("I36"), "Date"
+        PutText Sheet.Range("J36"), "Days in month"
+        PutText Sheet.Range("K36"), "Begin of month"
+        PutText Sheet.Range("L36"), "Is leap year"
+    'Row 37
+        PutText Sheet.Range("C37"), "Date arithmetic"
+        PutText Sheet.Range("I37"), "Check"
 
 End Sub
 
@@ -1024,7 +1177,7 @@ Private Sub WritePart06(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '                         WRITE PART 6 OF THE CONTENT
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Writes the content of rows 31 to 38 of the demo.
+'   Writes the content of rows 37 to 46 of the demo.
 '
 ' WHY THIS EXISTS
 '   The content is split so that no procedure grows past VBA's limit.
@@ -1059,119 +1212,29 @@ Private Sub WritePart06(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '------------------------------------------------------------------------------
 ' WRITE
 '------------------------------------------------------------------------------
-    'Row 31
-        PutText Sheet.Range("G31"), "Notes"
-    'Row 32
-        PutText Sheet.Range("C32"), "=KPR_Dates_IsMonthEnd(DateIn)"
-        PutFormula Sheet.Range("D32"), Qualifier, "=KPR_Dates_IsMonthEnd(DateIn)"
-        PutFormula Sheet.Range("E32"), Qualifier, "=DateIn=EOMONTH(DateIn,0)"
-        PutFormula Sheet.Range("F32"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D32)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E32),IFERROR(ERR" & _
-            "OR.TYPE(D32)=ERROR.TYPE(E32),FALSE),IFERROR(D32=E32,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G32"), "TRUE on the last day of a month."
-        PutText Sheet.Range("I32"), "One formula, many dates"
-    'Row 33
-        PutText Sheet.Range("C33"), "=KPR_Dates_IsQuarterEnd(DateIn)"
-        PutFormula Sheet.Range("D33"), Qualifier, "=KPR_Dates_IsQuarterEnd(DateIn)"
-        PutFormula Sheet.Range("E33"), Qualifier, _
-            "=AND(DateIn=EOMONTH(DateIn,0),MOD(MONTH(DateIn),3)=0)"
-        PutFormula Sheet.Range("F33"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D33)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E33),IFERROR(ERR" & _
-            "OR.TYPE(D33)=ERROR.TYPE(E33),FALSE),IFERROR(D33=E33,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G33"), "TRUE on 31 March, 30 June, 30 September and 31 December."
-        PutText Sheet.Range("I33"), "Date"
-        PutText Sheet.Range("J33"), "Days in month"
-        PutText Sheet.Range("K33"), "Begin of month"
-        PutText Sheet.Range("L33"), "Is leap year"
-    'Row 34
-        PutText Sheet.Range("C34"), "=KPR_Dates_IsYearEnd(DateIn)"
-        PutFormula Sheet.Range("D34"), Qualifier, "=KPR_Dates_IsYearEnd(DateIn)"
-        PutFormula Sheet.Range("E34"), Qualifier, "=DateIn=DATE(YEAR(DateIn),12,31)"
-        PutFormula Sheet.Range("F34"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D34)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E34),IFERROR(ERR" & _
-            "OR.TYPE(D34)=ERROR.TYPE(E34),FALSE),IFERROR(D34=E34,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G34"), "TRUE on 31 December."
-        PutText Sheet.Range("I34"), "Check"
-        PutFormula Sheet.Range("J34"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J35)=5,FALSE),""NO VBA"",IFERROR(IF(AND(ROWS(J35#)=ROWS" & _
-            "(I35#),J35#=DAY(EOMONTH(I35#+0,0))),""OK"",""FAIL""),""FAIL""))"
-        PutFormula Sheet.Range("K34"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(K35)=5,FALSE),""NO VBA"",IFERROR(IF(AND(ROWS(K35#)=ROWS" & _
-            "(I35#),K35#=EOMONTH(I35#+0,-1)+1),""OK"",""FAIL""),""FAIL""))"
-        PutFormula Sheet.Range("L34"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(L35)=5,FALSE),""NO VBA"",IFERROR(IF(AND(ROWS(L35#)=ROWS" & _
-            "(I35#),L35#=((MOD(YEAR(I35#),400)=0)+(MOD(YEAR(I35#),4)=0)*(MOD(YEAR(I35#),100" & _
-            ")<>0)>0)),""OK"",""FAIL""),""FAIL""))"
-    'Row 35
-        PutText Sheet.Range("C35"), "=KPR_Dates_IsLeapYear(YEAR(DateIn))"
-        PutFormula Sheet.Range("D35"), Qualifier, "=KPR_Dates_IsLeapYear(YEAR(DateIn))"
-        PutFormula Sheet.Range("E35"), Qualifier, _
-            "=OR(MOD(YEAR(DateIn),400)=0,AND(MOD(YEAR(DateIn),4)=0,MOD(YEAR(DateIn),100)<>0" & _
-            "))"
-        PutFormula Sheet.Range("F35"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D35)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E35),IFERROR(ERR" & _
-            "OR.TYPE(D35)=ERROR.TYPE(E35),FALSE),IFERROR(D35=E35,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G35"), _
-            "Takes a year. 1900 is not a leap year, whatever Excel's DATE says."
-        PutFormula Sheet.Range("I35"), Qualifier, "=SEQUENCE(30,1,DateIn,25)"
-        PutFormula Sheet.Range("J35"), Qualifier, "=KPR_Dates_DaysInMonth(I35#)"
-        PutFormula Sheet.Range("K35"), Qualifier, "=KPR_Dates_BeginOfMonth(I35#)"
-        PutFormula Sheet.Range("L35"), Qualifier, "=KPR_Dates_IsLeapYear(YEAR(I35#))"
     'Row 37
-        PutText Sheet.Range("C37"), "Date arithmetic"
+        PutFormula Sheet.Range("J37"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J38)=5,FALSE),""NO VBA"",IFERROR(IF(AND(ROWS(J38#)=ROWS" & _
+            "(I38#),J38#=DAY(EOMONTH(I38#+0,0))),""OK"",""FAIL""),""FAIL""))"
+        PutFormula Sheet.Range("K37"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(K38)=5,FALSE),""NO VBA"",IFERROR(IF(AND(ROWS(K38#)=ROWS" & _
+            "(I38#),K38#=EOMONTH(I38#+0,-1)+1),""OK"",""FAIL""),""FAIL""))"
+        PutFormula Sheet.Range("L37"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(L38)=5,FALSE),""NO VBA"",IFERROR(IF(AND(ROWS(L38#)=ROWS" & _
+            "(I38#),L38#=((MOD(YEAR(I38#),400)=0)+(MOD(YEAR(I38#),4)=0)*(MOD(YEAR(I38#),100" & _
+            ")<>0)>0)),""OK"",""FAIL""),""FAIL""))"
     'Row 38
-        PutText Sheet.Range("C38"), "Formula"
-        PutText Sheet.Range("D38"), "KPR function"
+        PutText Sheet.Range("C38"), "Function"
+        PutText Sheet.Range("D38"), "KPR UDF"
         PutText Sheet.Range("E38"), "Expected (Excel)"
         PutText Sheet.Range("F38"), "Status"
         PutText Sheet.Range("G38"), "Notes"
-
-End Sub
-
-Private Sub WritePart07(ByVal Sheet As Worksheet, ByVal Qualifier As String)
-
-'
-'------------------------------------------------------------------------------
-'                         WRITE PART 7 OF THE CONTENT
-'------------------------------------------------------------------------------
-' PURPOSE
-'   Writes the content of rows 39 to 50 of the demo.
-'
-' WHY THIS EXISTS
-'   The content is split so that no procedure grows past VBA's limit.
-'
-' INPUTS
-'   Sheet
-'     The sheet that receives the demo.
-'
-'   Qualifier
-'     What precedes each KPR_Dates_ name in a formula: an empty text, or a workbook's
-'     quoted name and an exclamation mark.
-'
-' RETURNS
-'   Nothing
-'
-' BEHAVIOR
-'   Writes each text, value and formula of those rows.
-'
-' ERROR POLICY
-'   Raises what Excel raises; the caller closes the workbook and reports it.
-'
-' DEPENDENCIES
-'   PutText, PutValue, PutFormula
-'
-' NOTES
-'   None
-'
-' UPDATED
-'   2026-11-30
-'------------------------------------------------------------------------------
-
-'------------------------------------------------------------------------------
-' WRITE
-'------------------------------------------------------------------------------
+        PutFormula Sheet.Range("I38"), Qualifier, "=SEQUENCE(30,1,DateIn,25)"
+        PutFormula Sheet.Range("J38"), Qualifier, "=KPR_Dates_DaysInMonth(I38#)"
+        PutFormula Sheet.Range("K38"), Qualifier, "=KPR_Dates_BeginOfMonth(I38#)"
+        PutFormula Sheet.Range("L38"), Qualifier, "=KPR_Dates_IsLeapYear(YEAR(I38#))"
     'Row 39
-        PutText Sheet.Range("C39"), "=KPR_Dates_AddDays(DateIn,nDays)"
+        PutText Sheet.Range("C39"), "KPR_Dates_AddDays"
         PutFormula Sheet.Range("D39"), Qualifier, "=KPR_Dates_AddDays(DateIn,nDays)"
         PutFormula Sheet.Range("E39"), Qualifier, "=DateIn+nDays"
         PutFormula Sheet.Range("F39"), Qualifier, _
@@ -1179,7 +1242,7 @@ Private Sub WritePart07(ByVal Sheet As Worksheet, ByVal Qualifier As String)
             "OR.TYPE(D39)=ERROR.TYPE(E39),FALSE),IFERROR(D39=E39,FALSE)),""OK"",""FAIL""))"
         PutText Sheet.Range("G39"), "Exact calendar days."
     'Row 40
-        PutText Sheet.Range("C40"), "=KPR_Dates_AddWeeks(DateIn,nWeeks)"
+        PutText Sheet.Range("C40"), "KPR_Dates_AddWeeks"
         PutFormula Sheet.Range("D40"), Qualifier, "=KPR_Dates_AddWeeks(DateIn,nWeeks)"
         PutFormula Sheet.Range("E40"), Qualifier, "=DateIn+7*nWeeks"
         PutFormula Sheet.Range("F40"), Qualifier, _
@@ -1187,7 +1250,7 @@ Private Sub WritePart07(ByVal Sheet As Worksheet, ByVal Qualifier As String)
             "OR.TYPE(D40)=ERROR.TYPE(E40),FALSE),IFERROR(D40=E40,FALSE)),""OK"",""FAIL""))"
         PutText Sheet.Range("G40"), "Weeks of seven days."
     'Row 41
-        PutText Sheet.Range("C41"), "=KPR_Dates_AddMonths(DateIn,nMonths,KeepEOM)"
+        PutText Sheet.Range("C41"), "KPR_Dates_AddMonths"
         PutFormula Sheet.Range("D41"), Qualifier, "=KPR_Dates_AddMonths(DateIn,nMonths,KeepEOM)"
         PutFormula Sheet.Range("E41"), Qualifier, _
             "=IF(AND(KeepEOM,DateIn=EOMONTH(DateIn,0)),EOMONTH(DateIn,nMonths),EDATE(DateIn" & _
@@ -1199,7 +1262,7 @@ Private Sub WritePart07(ByVal Sheet As Worksheet, ByVal Qualifier As String)
             "Clips to a shorter month end; Keep EOM moves a month end to the target month e" & _
             "nd."
     'Row 42
-        PutText Sheet.Range("C42"), "=KPR_Dates_AddYears(DateIn,nYears,KeepEOM)"
+        PutText Sheet.Range("C42"), "KPR_Dates_AddYears"
         PutFormula Sheet.Range("D42"), Qualifier, "=KPR_Dates_AddYears(DateIn,nYears,KeepEOM)"
         PutFormula Sheet.Range("E42"), Qualifier, _
             "=IF(AND(KeepEOM,DateIn=EOMONTH(DateIn,0)),EOMONTH(DateIn,12*nYears),EDATE(Date" & _
@@ -1209,16 +1272,62 @@ Private Sub WritePart07(ByVal Sheet As Worksheet, ByVal Qualifier As String)
             "OR.TYPE(D42)=ERROR.TYPE(E42),FALSE),IFERROR(D42=E42,FALSE)),""OK"",""FAIL""))"
         PutText Sheet.Range("G42"), "Twelve months per year: 29 February clips to 28 February."
     'Row 44
-        PutText Sheet.Range("C44"), "Month-end policy against EDATE and EOMONTH"
+        PutText Sheet.Range("C44"), "EOM policy illustration"
     'Row 45
-        PutText Sheet.Range("C45"), "Formula"
-        PutText Sheet.Range("D45"), "KPR function"
+        PutText Sheet.Range("C45"), "Function"
+        PutText Sheet.Range("D45"), "KPR UDF"
         PutText Sheet.Range("E45"), "Expected (Excel)"
         PutText Sheet.Range("F45"), "Status"
         PutText Sheet.Range("G45"), "Notes"
     'Row 46
-        PutText Sheet.Range("C46"), "=KPR_Dates_AddMonths(DateIn,nMonths,KeepEOM)"
+        PutText Sheet.Range("C46"), "KPR_Dates_AddMonths"
         PutFormula Sheet.Range("D46"), Qualifier, "=KPR_Dates_AddMonths(DateIn,nMonths,KeepEOM)"
+
+End Sub
+
+Private Sub WritePart07(ByVal Sheet As Worksheet, ByVal Qualifier As String)
+
+'
+'------------------------------------------------------------------------------
+'                         WRITE PART 7 OF THE CONTENT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Writes the content of rows 46 to 57 of the demo.
+'
+' WHY THIS EXISTS
+'   The content is split so that no procedure grows past VBA's limit.
+'
+' INPUTS
+'   Sheet
+'     The sheet that receives the demo.
+'
+'   Qualifier
+'     What precedes each KPR_Dates_ name in a formula: an empty text, or a workbook's
+'     quoted name and an exclamation mark.
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Writes each text, value and formula of those rows.
+'
+' ERROR POLICY
+'   Raises what Excel raises; the caller closes the workbook and reports it.
+'
+' DEPENDENCIES
+'   PutText, PutValue, PutFormula
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' WRITE
+'------------------------------------------------------------------------------
+    'Row 46
         PutFormula Sheet.Range("E46"), Qualifier, "=EDATE(DateIn,nMonths)"
         PutFormula Sheet.Range("F46"), Qualifier, _
             "=IF(IFERROR(ERROR.TYPE(D46)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E46),IFERROR(ERR" & _
@@ -1227,7 +1336,7 @@ Private Sub WritePart07(ByVal Sheet As Worksheet, ByVal Qualifier As String)
         PutText Sheet.Range("G46"), _
             "EDATE always clips. DIFFERS when Keep EOM moves a month end further."
     'Row 47
-        PutText Sheet.Range("C47"), "=KPR_Dates_AddMonths(DateIn,nMonths,KeepEOM)"
+        PutText Sheet.Range("C47"), "KPR_Dates_AddMonths"
         PutFormula Sheet.Range("D47"), Qualifier, "=KPR_Dates_AddMonths(DateIn,nMonths,KeepEOM)"
         PutFormula Sheet.Range("E47"), Qualifier, "=EOMONTH(DateIn,nMonths)"
         PutFormula Sheet.Range("F47"), Qualifier, _
@@ -1239,9 +1348,64 @@ Private Sub WritePart07(ByVal Sheet As Worksheet, ByVal Qualifier As String)
     'Row 49
         PutText Sheet.Range("C49"), "Weekday locators"
     'Row 50
-        PutText Sheet.Range("C50"), "Formula"
-        PutText Sheet.Range("D50"), "KPR function"
+        PutText Sheet.Range("C50"), "Function"
+        PutText Sheet.Range("D50"), "KPR UDF"
         PutText Sheet.Range("E50"), "Expected (Excel)"
+        PutText Sheet.Range("F50"), "Status"
+        PutText Sheet.Range("G50"), "Notes"
+    'Row 51
+        PutText Sheet.Range("C51"), "KPR_Dates_LastWeekdayOfMonth"
+        PutFormula Sheet.Range("D51"), Qualifier, _
+            "=KPR_Dates_LastWeekdayOfMonth(YEAR(DateIn),MONTH(DateIn),WdIndex,WeekBaseMonda" & _
+            "y)"
+        PutFormula Sheet.Range("E51"), Qualifier, _
+            "=EOMONTH(DateIn,0)-MOD(WEEKDAY(EOMONTH(DateIn,0),IF(WeekBaseMonday,2,1))-WdInd" & _
+            "ex,7)"
+        PutFormula Sheet.Range("F51"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D51)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E51),IFERROR(ERR" & _
+            "OR.TYPE(D51)=ERROR.TYPE(E51),FALSE),IFERROR(D51=E51,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G51"), "The last such weekday of the month of DateIn."
+    'Row 52
+        PutText Sheet.Range("C52"), "KPR_Dates_NthWeekdayOfMonth"
+        PutFormula Sheet.Range("D52"), Qualifier, _
+            "=KPR_Dates_NthWeekdayOfMonth(YEAR(DateIn),MONTH(DateIn),WdIndex,nOccur,WeekBas" & _
+            "eMonday)"
+        PutFormula Sheet.Range("E52"), Qualifier, _
+            "=IF(MONTH(DATE(YEAR(DateIn),MONTH(DateIn),1)+MOD(WdIndex-WEEKDAY(DATE(YEAR(Dat" & _
+            "eIn),MONTH(DateIn),1),IF(WeekBaseMonday,2,1)),7)+7*(nOccur-1))=MONTH(DateIn),D" & _
+            "ATE(YEAR(DateIn),MONTH(DateIn),1)+MOD(WdIndex-WEEKDAY(DATE(YEAR(DateIn),MONTH(" & _
+            "DateIn),1),IF(WeekBaseMonday,2,1)),7)+7*(nOccur-1),SQRT(-1))"
+        PutFormula Sheet.Range("F52"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D52)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E52),IFERROR(ERR" & _
+            "OR.TYPE(D52)=ERROR.TYPE(E52),FALSE),IFERROR(D52=E52,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G52"), _
+            "The n-th weekday of the month of DateIn; #NUM! when the month has no such occu" & _
+            "rrence."
+    'Row 54
+        PutText Sheet.Range("C54"), "Pillars"
+    'Row 55
+        PutText Sheet.Range("C55"), "Function"
+        PutText Sheet.Range("D55"), "KPR UDF"
+        PutText Sheet.Range("E55"), "Expected (Excel)"
+        PutText Sheet.Range("F55"), "Status"
+        PutText Sheet.Range("G55"), "Notes"
+    'Row 56
+        PutText Sheet.Range("C56"), "KPR_Dates_DateFromPillar"
+        PutFormula Sheet.Range("D56"), Qualifier, "=KPR_Dates_DateFromPillar(DateIn,""ON"")"
+        PutFormula Sheet.Range("E56"), Qualifier, "=DateIn+1"
+        PutFormula Sheet.Range("F56"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D56)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E56),IFERROR(ERR" & _
+            "OR.TYPE(D56)=ERROR.TYPE(E56),FALSE),IFERROR(D56=E56,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G56"), "Overnight: one calendar day."
+    'Row 57
+        PutText Sheet.Range("C57"), "KPR_Dates_DateFromPillar"
+        PutFormula Sheet.Range("D57"), Qualifier, "=KPR_Dates_DateFromPillar(DateIn,""TN"")"
+        PutFormula Sheet.Range("E57"), Qualifier, "=DateIn+2"
+        PutFormula Sheet.Range("F57"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D57)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E57),IFERROR(ERR" & _
+            "OR.TYPE(D57)=ERROR.TYPE(E57),FALSE),IFERROR(D57=E57,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G57"), _
+            "Tom-next: two calendar days. Business days arrive with calendars."
 
 End Sub
 
@@ -1252,7 +1416,7 @@ Private Sub WritePart08(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '                         WRITE PART 8 OF THE CONTENT
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Writes the content of rows 50 to 60 of the demo.
+'   Writes the content of rows 58 to 65 of the demo.
 '
 ' WHY THIS EXISTS
 '   The content is split so that no procedure grows past VBA's limit.
@@ -1287,68 +1451,8 @@ Private Sub WritePart08(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '------------------------------------------------------------------------------
 ' WRITE
 '------------------------------------------------------------------------------
-    'Row 50
-        PutText Sheet.Range("F50"), "Status"
-        PutText Sheet.Range("G50"), "Notes"
-    'Row 51
-        PutText Sheet.Range("C51"), _
-            "=KPR_Dates_NthWeekdayOfMonth(YEAR(DateIn),MONTH(DateIn),WdIndex,nOccur,WeekBas" & _
-            "eMonday)"
-        PutFormula Sheet.Range("D51"), Qualifier, _
-            "=KPR_Dates_NthWeekdayOfMonth(YEAR(DateIn),MONTH(DateIn),WdIndex,nOccur,WeekBas" & _
-            "eMonday)"
-        PutFormula Sheet.Range("E51"), Qualifier, _
-            "=IF(MONTH(DATE(YEAR(DateIn),MONTH(DateIn),1)+MOD(WdIndex-WEEKDAY(DATE(YEAR(Dat" & _
-            "eIn),MONTH(DateIn),1),IF(WeekBaseMonday,2,1)),7)+7*(nOccur-1))=MONTH(DateIn),D" & _
-            "ATE(YEAR(DateIn),MONTH(DateIn),1)+MOD(WdIndex-WEEKDAY(DATE(YEAR(DateIn),MONTH(" & _
-            "DateIn),1),IF(WeekBaseMonday,2,1)),7)+7*(nOccur-1),SQRT(-1))"
-        PutFormula Sheet.Range("F51"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D51)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E51),IFERROR(ERR" & _
-            "OR.TYPE(D51)=ERROR.TYPE(E51),FALSE),IFERROR(D51=E51,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G51"), _
-            "The n-th weekday of the month of DateIn; #NUM! when the month has no such occu" & _
-            "rrence."
-    'Row 52
-        PutText Sheet.Range("C52"), _
-            "=KPR_Dates_LastWeekdayOfMonth(YEAR(DateIn),MONTH(DateIn),WdIndex,WeekBaseMonda" & _
-            "y)"
-        PutFormula Sheet.Range("D52"), Qualifier, _
-            "=KPR_Dates_LastWeekdayOfMonth(YEAR(DateIn),MONTH(DateIn),WdIndex,WeekBaseMonda" & _
-            "y)"
-        PutFormula Sheet.Range("E52"), Qualifier, _
-            "=EOMONTH(DateIn,0)-MOD(WEEKDAY(EOMONTH(DateIn,0),IF(WeekBaseMonday,2,1))-WdInd" & _
-            "ex,7)"
-        PutFormula Sheet.Range("F52"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D52)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E52),IFERROR(ERR" & _
-            "OR.TYPE(D52)=ERROR.TYPE(E52),FALSE),IFERROR(D52=E52,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G52"), "The last such weekday of the month of DateIn."
-    'Row 54
-        PutText Sheet.Range("C54"), "Pillars"
-    'Row 55
-        PutText Sheet.Range("C55"), "Formula"
-        PutText Sheet.Range("D55"), "KPR function"
-        PutText Sheet.Range("E55"), "Expected (Excel)"
-        PutText Sheet.Range("F55"), "Status"
-        PutText Sheet.Range("G55"), "Notes"
-    'Row 56
-        PutText Sheet.Range("C56"), "=KPR_Dates_DateFromPillar(DateIn,""ON"")"
-        PutFormula Sheet.Range("D56"), Qualifier, "=KPR_Dates_DateFromPillar(DateIn,""ON"")"
-        PutFormula Sheet.Range("E56"), Qualifier, "=DateIn+1"
-        PutFormula Sheet.Range("F56"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D56)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E56),IFERROR(ERR" & _
-            "OR.TYPE(D56)=ERROR.TYPE(E56),FALSE),IFERROR(D56=E56,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G56"), "Overnight: one calendar day."
-    'Row 57
-        PutText Sheet.Range("C57"), "=KPR_Dates_DateFromPillar(DateIn,""TN"")"
-        PutFormula Sheet.Range("D57"), Qualifier, "=KPR_Dates_DateFromPillar(DateIn,""TN"")"
-        PutFormula Sheet.Range("E57"), Qualifier, "=DateIn+2"
-        PutFormula Sheet.Range("F57"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D57)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E57),IFERROR(ERR" & _
-            "OR.TYPE(D57)=ERROR.TYPE(E57),FALSE),IFERROR(D57=E57,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G57"), _
-            "Tom-next: two calendar days. Business days arrive with calendars."
     'Row 58
-        PutText Sheet.Range("C58"), "=KPR_Dates_DateFromPillar(DateIn,""1W"")"
+        PutText Sheet.Range("C58"), "KPR_Dates_DateFromPillar"
         PutFormula Sheet.Range("D58"), Qualifier, "=KPR_Dates_DateFromPillar(DateIn,""1W"")"
         PutFormula Sheet.Range("E58"), Qualifier, "=DateIn+7"
         PutFormula Sheet.Range("F58"), Qualifier, _
@@ -1356,7 +1460,7 @@ Private Sub WritePart08(ByVal Sheet As Worksheet, ByVal Qualifier As String)
             "OR.TYPE(D58)=ERROR.TYPE(E58),FALSE),IFERROR(D58=E58,FALSE)),""OK"",""FAIL""))"
         PutText Sheet.Range("G58"), "One week."
     'Row 59
-        PutText Sheet.Range("C59"), "=KPR_Dates_DateFromPillar(DateIn,""3M"")"
+        PutText Sheet.Range("C59"), "KPR_Dates_DateFromPillar"
         PutFormula Sheet.Range("D59"), Qualifier, "=KPR_Dates_DateFromPillar(DateIn,""3M"")"
         PutFormula Sheet.Range("E59"), Qualifier, "=EDATE(DateIn,3)"
         PutFormula Sheet.Range("F59"), Qualifier, _
@@ -1364,8 +1468,55 @@ Private Sub WritePart08(ByVal Sheet As Worksheet, ByVal Qualifier As String)
             "OR.TYPE(D59)=ERROR.TYPE(E59),FALSE),IFERROR(D59=E59,FALSE)),""OK"",""FAIL""))"
         PutText Sheet.Range("G59"), "Months clip like EDATE."
     'Row 60
-        PutText Sheet.Range("C60"), "=KPR_Dates_DateFromPillar(DateIn,""1Y6M"")"
+        PutText Sheet.Range("C60"), "KPR_Dates_DateFromPillar"
         PutFormula Sheet.Range("D60"), Qualifier, "=KPR_Dates_DateFromPillar(DateIn,""1Y6M"")"
+        PutFormula Sheet.Range("E60"), Qualifier, "=EDATE(DateIn,18)"
+        PutFormula Sheet.Range("F60"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D60)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E60),IFERROR(ERR" & _
+            "OR.TYPE(D60)=ERROR.TYPE(E60),FALSE),IFERROR(D60=E60,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G60"), "Years and months combine."
+    'Row 61
+        PutText Sheet.Range("C61"), "KPR_Dates_DateFromPillar"
+        PutFormula Sheet.Range("D61"), Qualifier, "=KPR_Dates_DateFromPillar(DateIn,""-1D"")"
+        PutFormula Sheet.Range("E61"), Qualifier, "=DateIn-1"
+        PutFormula Sheet.Range("F61"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D61)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E61),IFERROR(ERR" & _
+            "OR.TYPE(D61)=ERROR.TYPE(E61),FALSE),IFERROR(D61=E61,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G61"), "A sign applies to the whole token."
+    'Row 62
+        PutText Sheet.Range("C62"), "KPR_Dates_PillarFromDates"
+        PutFormula Sheet.Range("D62"), Qualifier, "=KPR_Dates_PillarFromDates(DateIn,DateIn+7)"
+        PutFormula Sheet.Range("E62"), Qualifier, "=""1W"""
+        PutFormula Sheet.Range("F62"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D62)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E62),IFERROR(ERR" & _
+            "OR.TYPE(D62)=ERROR.TYPE(E62),FALSE),IFERROR(D62=E62,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G62"), "Seven days format as one week."
+    'Row 63
+        PutText Sheet.Range("C63"), "KPR_Dates_PillarFromDates"
+        PutFormula Sheet.Range("D63"), Qualifier, _
+            "=KPR_Dates_PillarFromDates(DateIn,EDATE(DateIn,3))"
+        PutFormula Sheet.Range("E63"), Qualifier, "=""3M"""
+        PutFormula Sheet.Range("F63"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D63)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E63),IFERROR(ERR" & _
+            "OR.TYPE(D63)=ERROR.TYPE(E63),FALSE),IFERROR(D63=E63,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G63"), "An exact month count formats as months."
+    'Row 64
+        PutText Sheet.Range("C64"), "KPR_Dates_PillarFromDates"
+        PutFormula Sheet.Range("D64"), Qualifier, _
+            "=KPR_Dates_PillarFromDates(DateIn,EDATE(DateIn,18))"
+        PutFormula Sheet.Range("E64"), Qualifier, "=""1Y6M"""
+        PutFormula Sheet.Range("F64"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D64)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E64),IFERROR(ERR" & _
+            "OR.TYPE(D64)=ERROR.TYPE(E64),FALSE),IFERROR(D64=E64,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G64"), "Twelve months or more format as years and months."
+    'Row 65
+        PutText Sheet.Range("C65"), "KPR_Dates_PillarFromDates"
+        PutFormula Sheet.Range("D65"), Qualifier, "=KPR_Dates_PillarFromDates(DateIn,DateIn-7)"
+        PutFormula Sheet.Range("E65"), Qualifier, "=""-1W"""
+        PutFormula Sheet.Range("F65"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D65)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E65),IFERROR(ERR" & _
+            "OR.TYPE(D65)=ERROR.TYPE(E65),FALSE),IFERROR(D65=E65,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G65"), "An end before the start gives a minus sign."
 
 End Sub
 
@@ -1376,7 +1527,7 @@ Private Sub WritePart09(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '                         WRITE PART 9 OF THE CONTENT
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Writes the content of rows 60 to 67 of the demo.
+'   Writes the content of rows 66 to 77 of the demo.
 '
 ' WHY THIS EXISTS
 '   The content is split so that no procedure grows past VBA's limit.
@@ -1411,57 +1562,8 @@ Private Sub WritePart09(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '------------------------------------------------------------------------------
 ' WRITE
 '------------------------------------------------------------------------------
-    'Row 60
-        PutFormula Sheet.Range("E60"), Qualifier, "=EDATE(DateIn,18)"
-        PutFormula Sheet.Range("F60"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D60)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E60),IFERROR(ERR" & _
-            "OR.TYPE(D60)=ERROR.TYPE(E60),FALSE),IFERROR(D60=E60,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G60"), "Years and months combine."
-    'Row 61
-        PutText Sheet.Range("C61"), "=KPR_Dates_DateFromPillar(DateIn,""-1D"")"
-        PutFormula Sheet.Range("D61"), Qualifier, "=KPR_Dates_DateFromPillar(DateIn,""-1D"")"
-        PutFormula Sheet.Range("E61"), Qualifier, "=DateIn-1"
-        PutFormula Sheet.Range("F61"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D61)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E61),IFERROR(ERR" & _
-            "OR.TYPE(D61)=ERROR.TYPE(E61),FALSE),IFERROR(D61=E61,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G61"), "A sign applies to the whole token."
-    'Row 62
-        PutText Sheet.Range("C62"), "=KPR_Dates_PillarFromDates(DateIn,DateIn+7)"
-        PutFormula Sheet.Range("D62"), Qualifier, "=KPR_Dates_PillarFromDates(DateIn,DateIn+7)"
-        PutFormula Sheet.Range("E62"), Qualifier, "=""1W"""
-        PutFormula Sheet.Range("F62"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D62)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E62),IFERROR(ERR" & _
-            "OR.TYPE(D62)=ERROR.TYPE(E62),FALSE),IFERROR(D62=E62,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G62"), "Seven days format as one week."
-    'Row 63
-        PutText Sheet.Range("C63"), "=KPR_Dates_PillarFromDates(DateIn,EDATE(DateIn,3))"
-        PutFormula Sheet.Range("D63"), Qualifier, _
-            "=KPR_Dates_PillarFromDates(DateIn,EDATE(DateIn,3))"
-        PutFormula Sheet.Range("E63"), Qualifier, "=""3M"""
-        PutFormula Sheet.Range("F63"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D63)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E63),IFERROR(ERR" & _
-            "OR.TYPE(D63)=ERROR.TYPE(E63),FALSE),IFERROR(D63=E63,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G63"), "An exact month count formats as months."
-    'Row 64
-        PutText Sheet.Range("C64"), "=KPR_Dates_PillarFromDates(DateIn,EDATE(DateIn,18))"
-        PutFormula Sheet.Range("D64"), Qualifier, _
-            "=KPR_Dates_PillarFromDates(DateIn,EDATE(DateIn,18))"
-        PutFormula Sheet.Range("E64"), Qualifier, "=""1Y6M"""
-        PutFormula Sheet.Range("F64"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D64)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E64),IFERROR(ERR" & _
-            "OR.TYPE(D64)=ERROR.TYPE(E64),FALSE),IFERROR(D64=E64,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G64"), "Twelve months or more format as years and months."
-    'Row 65
-        PutText Sheet.Range("C65"), "=KPR_Dates_PillarFromDates(DateIn,DateIn-7)"
-        PutFormula Sheet.Range("D65"), Qualifier, "=KPR_Dates_PillarFromDates(DateIn,DateIn-7)"
-        PutFormula Sheet.Range("E65"), Qualifier, "=""-1W"""
-        PutFormula Sheet.Range("F65"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D65)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E65),IFERROR(ERR" & _
-            "OR.TYPE(D65)=ERROR.TYPE(E65),FALSE),IFERROR(D65=E65,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G65"), "An end before the start gives a minus sign."
     'Row 66
-        PutText Sheet.Range("C66"), _
-            "=KPR_Dates_PillarFromDates(""2024-01-15"",""2024-02-10"",""NEAREST"")"
+        PutText Sheet.Range("C66"), "KPR_Dates_PillarFromDates"
         PutFormula Sheet.Range("D66"), Qualifier, _
             "=KPR_Dates_PillarFromDates(""2024-01-15"",""2024-02-10"",""NEAREST"")"
         PutFormula Sheet.Range("E66"), Qualifier, "=""1M"""
@@ -1470,10 +1572,8 @@ Private Sub WritePart09(ByVal Sheet As Worksheet, ByVal Qualifier As String)
             "OR.TYPE(D66)=ERROR.TYPE(E66),FALSE),IFERROR(D66=E66,FALSE)),""OK"",""FAIL""))"
         PutText Sheet.Range("G66"), _
             "Rounding NEAREST: 26 days are nearer one month than three weeks."
-        PutText Sheet.Range("I66"), "Array limits"
     'Row 67
-        PutText Sheet.Range("C67"), _
-            "=KPR_Dates_PillarFromDates(""2024-01-15"",""2024-02-10"",""FLOOR"")"
+        PutText Sheet.Range("C67"), "KPR_Dates_PillarFromDates"
         PutFormula Sheet.Range("D67"), Qualifier, _
             "=KPR_Dates_PillarFromDates(""2024-01-15"",""2024-02-10"",""FLOOR"")"
         PutFormula Sheet.Range("E67"), Qualifier, "=""3W"""
@@ -1481,7 +1581,61 @@ Private Sub WritePart09(ByVal Sheet As Worksheet, ByVal Qualifier As String)
             "=IF(IFERROR(ERROR.TYPE(D67)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E67),IFERROR(ERR" & _
             "OR.TYPE(D67)=ERROR.TYPE(E67),FALSE),IFERROR(D67=E67,FALSE)),""OK"",""FAIL""))"
         PutText Sheet.Range("G67"), "Rounding FLOOR: the largest pillar not after the end."
-        PutText Sheet.Range("I67"), "Input"
+    'Row 68
+        PutText Sheet.Range("C68"), "KPR_Dates_PillarFromDates"
+        PutFormula Sheet.Range("D68"), Qualifier, _
+            "=KPR_Dates_PillarFromDates(""2024-01-15"",""2024-02-10"",""CEILING"")"
+        PutFormula Sheet.Range("E68"), Qualifier, "=""1M"""
+        PutFormula Sheet.Range("F68"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(D68)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E68),IFERROR(ERR" & _
+            "OR.TYPE(D68)=ERROR.TYPE(E68),FALSE),IFERROR(D68=E68,FALSE)),""OK"",""FAIL""))"
+        PutText Sheet.Range("G68"), "Rounding CEILING: the smallest pillar not before the end."
+    'Row 69
+        PutText Sheet.Range("I69"), "Array limits"
+    'Row 70
+        PutText Sheet.Range("C70"), _
+            "Dates are passed as cells or as YYYY-MM-DD text, so nothing here depends on th" & _
+            "e regional date format."
+        PutText Sheet.Range("I70"), "Input"
+        PutText Sheet.Range("J70"), "Result"
+        PutText Sheet.Range("K70"), "Expected"
+        PutText Sheet.Range("L70"), "Status"
+    'Row 71
+        PutText Sheet.Range("I71"), "100,000 dates"
+        PutFormula Sheet.Range("J71"), Qualifier, _
+            "=ROWS(KPR_Dates_AddDays(SEQUENCE(100000,1,45000),0))"
+        PutValue Sheet.Range("K71"), 100000
+        PutFormula Sheet.Range("L71"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J71)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K71),IFERROR(ERR" & _
+            "OR.TYPE(J71)=ERROR.TYPE(K71),FALSE),IFERROR(J71=K71,FALSE)),""OK"",""FAIL""))"
+    'Row 72
+        PutText Sheet.Range("C72"), _
+            "In a workbook on the 1904 date system every value-taking function returns #N/A" & _
+            " instead of a shifted date."
+        PutText Sheet.Range("I72"), "100,001 dates"
+        PutFormula Sheet.Range("J72"), Qualifier, "=KPR_Dates_AddDays(SEQUENCE(100001,1,45000),0)"
+        PutValue Sheet.Range("K72"), VBA.CVErr(2036)
+        PutFormula Sheet.Range("L72"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J72)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K72),IFERROR(ERR" & _
+            "OR.TYPE(J72)=ERROR.TYPE(K72),FALSE),IFERROR(J72=K72,FALSE)),""OK"",""FAIL""))"
+    'Row 73
+        PutText Sheet.Range("I73"), "2x1 and 1x3"
+        PutFormula Sheet.Range("J73"), Qualifier, _
+            "=KPR_Dates_AddDays({""2024-01-01"";""2024-01-02""},{1,2,3})"
+        PutValue Sheet.Range("K73"), VBA.CVErr(2015)
+        PutFormula Sheet.Range("L73"), Qualifier, _
+            "=IF(IFERROR(ERROR.TYPE(J73)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K73),IFERROR(ERR" & _
+            "OR.TYPE(J73)=ERROR.TYPE(K73),FALSE),IFERROR(J73=K73,FALSE)),""OK"",""FAIL""))"
+    'Row 74
+        PutText Sheet.Range("C74"), "Playground"
+    'Row 75
+        PutText Sheet.Range("C75"), "DateIn"
+        PutValue Sheet.Range("D75"), VBA.CDbl(VBA.DateSerial(2024, 4, 30))
+    'Row 76
+        PutText Sheet.Range("C76"), "Add # of Days"
+        PutValue Sheet.Range("D76"), 10
+    'Row 77
+        PutText Sheet.Range("C77"), "Add # of Weeks"
 
 End Sub
 
@@ -1492,7 +1646,7 @@ Private Sub WritePart10(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '                         WRITE PART 10 OF THE CONTENT
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Writes the content of rows 67 to 72 of the demo.
+'   Writes the content of rows 77 to 96 of the demo.
 '
 ' WHY THIS EXISTS
 '   The content is split so that no procedure grows past VBA's limit.
@@ -1527,53 +1681,228 @@ Private Sub WritePart10(ByVal Sheet As Worksheet, ByVal Qualifier As String)
 '------------------------------------------------------------------------------
 ' WRITE
 '------------------------------------------------------------------------------
-    'Row 67
-        PutText Sheet.Range("J67"), "Result"
-        PutText Sheet.Range("K67"), "Expected"
-        PutText Sheet.Range("L67"), "Status"
-        PutText Sheet.Range("M67"), "Rule"
-    'Row 68
-        PutText Sheet.Range("C68"), _
-            "=KPR_Dates_PillarFromDates(""2024-01-15"",""2024-02-10"",""CEILING"")"
-        PutFormula Sheet.Range("D68"), Qualifier, _
-            "=KPR_Dates_PillarFromDates(""2024-01-15"",""2024-02-10"",""CEILING"")"
-        PutFormula Sheet.Range("E68"), Qualifier, "=""1M"""
-        PutFormula Sheet.Range("F68"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(D68)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E68),IFERROR(ERR" & _
-            "OR.TYPE(D68)=ERROR.TYPE(E68),FALSE),IFERROR(D68=E68,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("G68"), "Rounding CEILING: the smallest pillar not before the end."
-        PutText Sheet.Range("I68"), "100,000 dates"
-        PutFormula Sheet.Range("J68"), Qualifier, _
-            "=ROWS(KPR_Dates_AddDays(SEQUENCE(100000,1,45000),0))"
-        PutValue Sheet.Range("K68"), 100000
-        PutFormula Sheet.Range("L68"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J68)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K68),IFERROR(ERR" & _
-            "OR.TYPE(J68)=ERROR.TYPE(K68),FALSE),IFERROR(J68=K68,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M68"), "Up to 100,000 elements per call are accepted."
-    'Row 69
-        PutText Sheet.Range("I69"), "100,001 dates"
-        PutFormula Sheet.Range("J69"), Qualifier, "=KPR_Dates_AddDays(SEQUENCE(100001,1,45000),0)"
-        PutValue Sheet.Range("K69"), VBA.CVErr(2036)
-        PutFormula Sheet.Range("L69"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J69)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K69),IFERROR(ERR" & _
-            "OR.TYPE(J69)=ERROR.TYPE(K69),FALSE),IFERROR(J69=K69,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M69"), "One element more gives a single #NUM!."
-    'Row 70
-        PutText Sheet.Range("C70"), _
-            "Dates are passed as cells or as YYYY-MM-DD text, so nothing here depends on th" & _
-            "e regional date format."
-        PutText Sheet.Range("I70"), "2x1 and 1x3"
-        PutFormula Sheet.Range("J70"), Qualifier, _
-            "=KPR_Dates_AddDays({""2024-01-01"";""2024-01-02""},{1,2,3})"
-        PutValue Sheet.Range("K70"), VBA.CVErr(2015)
-        PutFormula Sheet.Range("L70"), Qualifier, _
-            "=IF(IFERROR(ERROR.TYPE(J70)=5,FALSE),""NO VBA"",IF(IF(ISERROR(K70),IFERROR(ERR" & _
-            "OR.TYPE(J70)=ERROR.TYPE(K70),FALSE),IFERROR(J70=K70,FALSE)),""OK"",""FAIL""))"
-        PutText Sheet.Range("M70"), "Array arguments of different shapes give #VALUE!."
-    'Row 72
-        PutText Sheet.Range("C72"), _
-            "In a workbook on the 1904 date system every value-taking function returns #N/A" & _
-            " instead of a shifted date."
+    'Row 77
+        PutValue Sheet.Range("D77"), 3
+    'Row 78
+        PutText Sheet.Range("C78"), "Add # of Months"
+        PutValue Sheet.Range("D78"), 3
+    'Row 79
+        PutText Sheet.Range("C79"), "Add # of Years"
+        PutValue Sheet.Range("D79"), 5
+    'Row 80
+        PutText Sheet.Range("C80"), "Keep EOM"
+        PutValue Sheet.Range("D80"), True
+    'Row 81
+        PutText Sheet.Range("C81"), "Weekday wanted (1..7)"
+        PutValue Sheet.Range("D81"), 5
+    'Row 82
+        PutText Sheet.Range("C82"), "n (occurrence)"
+        PutValue Sheet.Range("D82"), 3
+    'Row 83
+        PutText Sheet.Range("C83"), "WeekBase Monday (TRUE/FALSE)"
+        PutValue Sheet.Range("D83"), True
+    'Row 84
+        PutText Sheet.Range("C84"), "Pillar"
+        PutText Sheet.Range("D84"), "1Y6M"
+    'Row 86
+        PutText Sheet.Range("C86"), "KPR formulas (require VBA)"
+    'Row 87
+        PutText Sheet.Range("C87"), "Day primitives"
+    'Row 88
+        PutText Sheet.Range("C88"), "Days in Month:"
+        PutFormula Sheet.Range("D88"), Qualifier, "=KPR_Dates_DaysInMonth($D$75)"
+        PutFormula Sheet.Range("E88"), Qualifier, "=FORMULATEXT(D88)"
+    'Row 89
+        PutText Sheet.Range("C89"), "Days in Year:"
+        PutFormula Sheet.Range("D89"), Qualifier, "=KPR_Dates_DaysInYear(YEAR($D$75))"
+        PutFormula Sheet.Range("E89"), Qualifier, "=FORMULATEXT(D89)"
+    'Row 90
+        PutText Sheet.Range("C90"), "Day of Week:"
+        PutFormula Sheet.Range("D90"), Qualifier, "=KPR_Dates_DayOfWeek($D$75,$D$83)"
+        PutFormula Sheet.Range("E90"), Qualifier, "=FORMULATEXT(D90)"
+    'Row 91
+        PutText Sheet.Range("C91"), "Month primitives"
+    'Row 92
+        PutText Sheet.Range("C92"), "Begin of Month:"
+        PutFormula Sheet.Range("D92"), Qualifier, "=KPR_Dates_BeginOfMonth($D$75)"
+        PutFormula Sheet.Range("E92"), Qualifier, "=FORMULATEXT(D92)"
+    'Row 93
+        PutText Sheet.Range("C93"), "End of Month:"
+        PutFormula Sheet.Range("D93"), Qualifier, "=KPR_Dates_EndOfMonth($D$75)"
+        PutFormula Sheet.Range("E93"), Qualifier, "=FORMULATEXT(D93)"
+    'Row 94
+        PutText Sheet.Range("C94"), "Is Month end:"
+        PutFormula Sheet.Range("D94"), Qualifier, "=KPR_Dates_IsMonthEnd($D$75)"
+        PutFormula Sheet.Range("E94"), Qualifier, "=FORMULATEXT(D94)"
+    'Row 95
+        PutText Sheet.Range("C95"), "Begin of Quarter:"
+        PutFormula Sheet.Range("D95"), Qualifier, "=KPR_Dates_BeginOfQuarter($D$75)"
+        PutFormula Sheet.Range("E95"), Qualifier, "=FORMULATEXT(D95)"
+    'Row 96
+        PutText Sheet.Range("C96"), "End of Quarter:"
+
+End Sub
+
+Private Sub WritePart11(ByVal Sheet As Worksheet, ByVal Qualifier As String)
+
+'
+'------------------------------------------------------------------------------
+'                         WRITE PART 11 OF THE CONTENT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Writes the content of rows 96 to 112 of the demo.
+'
+' WHY THIS EXISTS
+'   The content is split so that no procedure grows past VBA's limit.
+'
+' INPUTS
+'   Sheet
+'     The sheet that receives the demo.
+'
+'   Qualifier
+'     What precedes each KPR_Dates_ name in a formula: an empty text, or a workbook's
+'     quoted name and an exclamation mark.
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Writes each text, value and formula of those rows.
+'
+' ERROR POLICY
+'   Raises what Excel raises; the caller closes the workbook and reports it.
+'
+' DEPENDENCIES
+'   PutText, PutValue, PutFormula
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' WRITE
+'------------------------------------------------------------------------------
+    'Row 96
+        PutFormula Sheet.Range("D96"), Qualifier, "=KPR_Dates_EndOfQuarter($D$75)"
+        PutFormula Sheet.Range("E96"), Qualifier, "=FORMULATEXT(D96)"
+    'Row 97
+        PutText Sheet.Range("C97"), "Is Quarter end:"
+        PutFormula Sheet.Range("D97"), Qualifier, "=KPR_Dates_IsQuarterEnd($D$75)"
+        PutFormula Sheet.Range("E97"), Qualifier, "=FORMULATEXT(D97)"
+    'Row 98
+        PutText Sheet.Range("C98"), "Year primitives"
+    'Row 99
+        PutText Sheet.Range("C99"), "Is Leap Year:"
+        PutFormula Sheet.Range("D99"), Qualifier, "=KPR_Dates_IsLeapYear(YEAR($D$75))"
+        PutFormula Sheet.Range("E99"), Qualifier, "=FORMULATEXT(D99)"
+    'Row 100
+        PutText Sheet.Range("C100"), "Is Year end:"
+        PutFormula Sheet.Range("D100"), Qualifier, "=KPR_Dates_IsYearEnd($D$75)"
+        PutFormula Sheet.Range("E100"), Qualifier, "=FORMULATEXT(D100)"
+    'Row 101
+        PutText Sheet.Range("C101"), "Begin of Year:"
+        PutFormula Sheet.Range("D101"), Qualifier, "=KPR_Dates_BeginOfYear($D$75)"
+        PutFormula Sheet.Range("E101"), Qualifier, "=FORMULATEXT(D101)"
+    'Row 102
+        PutText Sheet.Range("C102"), "End of Year:"
+        PutFormula Sheet.Range("D102"), Qualifier, "=KPR_Dates_EndOfYear($D$75)"
+        PutFormula Sheet.Range("E102"), Qualifier, "=FORMULATEXT(D102)"
+    'Row 103
+        PutText Sheet.Range("C103"), "Date arithmetic"
+    'Row 104
+        PutText Sheet.Range("C104"), "Add Days:"
+        PutFormula Sheet.Range("D104"), Qualifier, "=KPR_Dates_AddDays($D$75,$D$76)"
+        PutFormula Sheet.Range("E104"), Qualifier, "=FORMULATEXT(D104)"
+    'Row 105
+        PutText Sheet.Range("C105"), "Add Weeks:"
+        PutFormula Sheet.Range("D105"), Qualifier, "=KPR_Dates_AddWeeks($D$75,$D$77)"
+        PutFormula Sheet.Range("E105"), Qualifier, "=FORMULATEXT(D105)"
+    'Row 106
+        PutText Sheet.Range("C106"), "Add Months:"
+        PutFormula Sheet.Range("D106"), Qualifier, "=KPR_Dates_AddMonths($D$75,$D$78,$D$80)"
+        PutFormula Sheet.Range("E106"), Qualifier, "=FORMULATEXT(D106)"
+    'Row 107
+        PutText Sheet.Range("C107"), "Add Years:"
+        PutFormula Sheet.Range("D107"), Qualifier, "=KPR_Dates_AddYears($D$75,$D$79,$D$80)"
+        PutFormula Sheet.Range("E107"), Qualifier, "=FORMULATEXT(D107)"
+    'Row 108
+        PutText Sheet.Range("C108"), "Weekday locators"
+    'Row 109
+        PutText Sheet.Range("C109"), "LastWeekdayOfMonth:"
+        PutFormula Sheet.Range("D109"), Qualifier, _
+            "=KPR_Dates_LastWeekdayOfMonth(YEAR($D$75),MONTH($D$75),$D$81,$D$83)"
+        PutFormula Sheet.Range("E109"), Qualifier, "=FORMULATEXT(D109)"
+    'Row 110
+        PutText Sheet.Range("C110"), "NthWeekdayOfMonth:"
+        PutFormula Sheet.Range("D110"), Qualifier, _
+            "=KPR_Dates_NthWeekdayOfMonth(YEAR($D$75),MONTH($D$75),$D$81,$D$82,$D$83)"
+        PutFormula Sheet.Range("E110"), Qualifier, "=FORMULATEXT(D110)"
+    'Row 111
+        PutText Sheet.Range("C111"), "Pillars"
+    'Row 112
+        PutText Sheet.Range("C112"), "Date from Pillar:"
+
+End Sub
+
+Private Sub WritePart12(ByVal Sheet As Worksheet, ByVal Qualifier As String)
+
+'
+'------------------------------------------------------------------------------
+'                         WRITE PART 12 OF THE CONTENT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Writes the content of rows 112 to 115 of the demo.
+'
+' WHY THIS EXISTS
+'   The content is split so that no procedure grows past VBA's limit.
+'
+' INPUTS
+'   Sheet
+'     The sheet that receives the demo.
+'
+'   Qualifier
+'     What precedes each KPR_Dates_ name in a formula: an empty text, or a workbook's
+'     quoted name and an exclamation mark.
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Writes each text, value and formula of those rows.
+'
+' ERROR POLICY
+'   Raises what Excel raises; the caller closes the workbook and reports it.
+'
+' DEPENDENCIES
+'   PutText, PutValue, PutFormula
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' WRITE
+'------------------------------------------------------------------------------
+    'Row 112
+        PutFormula Sheet.Range("D112"), Qualifier, "=KPR_Dates_DateFromPillar($D$75,$D$84)"
+        PutFormula Sheet.Range("E112"), Qualifier, "=FORMULATEXT(D112)"
+    'Row 113
+        PutText Sheet.Range("C113"), "Pillar from Dates:"
+        PutFormula Sheet.Range("D113"), Qualifier, _
+            "=KPR_Dates_PillarFromDates($D$75,KPR_Dates_DateFromPillar($D$75,$D$84))"
+        PutFormula Sheet.Range("E113"), Qualifier, "=FORMULATEXT(D113)"
+    'Row 114
+        PutText Sheet.Range("C114"), "Host"
+    'Row 115
+        PutText Sheet.Range("C115"), "Host date system:"
+        PutFormula Sheet.Range("D115"), Qualifier, "=KPR_Dates_HostDateSystem()"
+        PutFormula Sheet.Range("E115"), Qualifier, "=FORMULATEXT(D115)"
 
 End Sub
 
@@ -1632,7 +1961,7 @@ Private Sub ShowDemo(ByVal Sheet As Worksheet)
         View.ScrollRow = 1
         View.ScrollColumn = 1
         View.SplitColumn = 0
-        View.SplitRow = 3
+        View.SplitRow = 13
         View.FreezePanes = True
     'Select the first input
         Sheet.Range("D5").Select
@@ -1714,7 +2043,6 @@ End Sub
 Private Sub ApplyFormat( _
     ByVal Target As Range, _
     ByVal FillColor As Long, _
-    ByVal BorderColor As Long, _
     ByVal Horizontal As Long, _
     ByVal Vertical As Long, _
     ByVal Wrap As Boolean, _
@@ -1725,7 +2053,7 @@ Private Sub ApplyFormat( _
 '                                APPLY A FORMAT
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Gives the cells a fill, a box of thin lines, an alignment, a number format and a lock flag.
+'   Gives the cells a fill, an alignment, a number format and a lock flag.
 '
 ' WHY THIS EXISTS
 '   Every format of the template states each of them.
@@ -1734,8 +2062,8 @@ Private Sub ApplyFormat( _
 '   Target
 '     The cells.
 '
-'   FillColor, BorderColor
-'     The colours of the fill and of the lines, or -1 for none.
+'   FillColor
+'     The colour of the fill, or -1 for none.
 '
 '   Horizontal, Vertical, Wrap
 '     The alignment, as Excel's constants, and whether the text wraps.
@@ -1750,13 +2078,13 @@ Private Sub ApplyFormat( _
 '   Nothing
 '
 ' BEHAVIOR
-'   Boxes each cell, inside lines included, when BorderColor is not -1.
+'   None
 '
 ' ERROR POLICY
 '   Raises what Excel raises; the caller closes the workbook and reports it.
 '
 ' DEPENDENCIES
-'   Range.Interior, Range.Borders
+'   Range.Interior
 '
 ' NOTES
 '   None
@@ -1774,18 +2102,80 @@ Private Sub ApplyFormat( _
         Else
             Target.Interior.Color = FillColor
         End If
-    'Box every cell in thin lines of the border's colour
-        If BorderColor >= 0 Then
-            Target.Borders.LineStyle = xlContinuous
-            Target.Borders.Weight = xlThin
-            Target.Borders.Color = BorderColor
-        End If
     'Align, wrap, format the numbers and set the lock flag
         Target.HorizontalAlignment = Horizontal
         Target.VerticalAlignment = Vertical
         Target.WrapText = Wrap
         Target.NumberFormat = NumberFormat
         Target.Locked = Locked
+
+End Sub
+
+Private Sub ApplyBox( _
+    ByVal Target As Range, _
+    ByVal InnerColor As Long, _
+    ByVal Across As Boolean)
+'
+'------------------------------------------------------------------------------
+'                                 FRAME A BOX
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Frames the cells in thin black lines, with thin lines of a colour between them.
+'
+' WHY THIS EXISTS
+'   The demo's tables are framed in black, with light lines inside, as the workbook template draws
+'   them.
+'
+' INPUTS
+'   Target
+'     The cells, one rectangle.
+'
+'   InnerColor
+'     The colour of the lines between the cells, or -1 for none.
+'
+'   Across
+'     Whether lines are drawn between the columns too.
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Draws the inside lines first, then the frame, which keeps its black where a box meets
+'   the next one.
+'
+' ERROR POLICY
+'   Raises what Excel raises; the caller closes the workbook and reports it.
+'
+' DEPENDENCIES
+'   Range.Borders, Range.BorderAround
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' FRAME
+'------------------------------------------------------------------------------
+    'Draw the lines between the rows, then between the columns
+        If InnerColor >= 0 And Target.Rows.Count > 1 Then
+            With Target.Borders(xlInsideHorizontal)
+                .LineStyle = xlContinuous
+                .Weight = xlThin
+                .Color = InnerColor
+            End With
+        End If
+        If InnerColor >= 0 And Across And Target.Columns.Count > 1 Then
+            With Target.Borders(xlInsideVertical)
+                .LineStyle = xlContinuous
+                .Weight = xlThin
+                .Color = InnerColor
+            End With
+        End If
+    'Frame the box in thin black lines
+        Target.BorderAround LineStyle:=xlContinuous, Weight:=xlThin, Color:=VBA.RGB(0, 0, 0)
 
 End Sub
 
