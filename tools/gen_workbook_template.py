@@ -17,12 +17,17 @@ defines their names on the same cells. Its first sheet is Home:
 - the sheet is not protected, and its cells keep Excel's default lock flag,
   as docs/methodology/workbook-protection.json records.
 
-Its second sheet is Dates Demo, with the content of tools/demo_dates.py: the
-same title band and the link back to Home, then the inputs, one row per
-function call with the function's result beside a formula of Excel's own
-functions and a status, and a side panel of checks, cases, a spill and the
-array limits. Its formulas are live: Excel calculates them when it opens the
-workbook, as dynamic-array formulas. Only its input cells are unlocked.
+Its second sheet is Dates Demo, with the content of tools/demo_dates.py, laid
+out as the reference demo sheet, in Aptos: a black and a navy title band with
+the link back to Home, then the inputs, frozen with the title band, one row
+per function call with the function's result beside a formula of Excel's own
+functions and a status, a playground that calls every function on inputs of
+its own, and a side panel of checks, cases, a spill and the array limits. Its
+tables are framed in black with light lines inside (Box); its Boolean, weekday
+and occurrence inputs offer drop-down lists of choices held in a hidden column,
+and each case's input shows its rule when selected (Validation). Its formulas are
+live: Excel calculates them when it opens the workbook, as dynamic-array
+formulas. Only its input cells are unlocked.
 
 It carries no VBA project, no document properties and no external link, so
 tools/check_binaries.py and tools/check_workbook_privacy.py pass it. The file
@@ -39,6 +44,7 @@ Standard library only.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import datetime
 import math
 import re
@@ -77,36 +83,50 @@ PROTECTION: dict[str, bool] = {}
 
 BLACK, WHITE, GOLD, BLUE, NAVY, GREY, LINK_BLUE = ("000000", "FFFFFF", "FFC000", "265A99",
                                                    "1F3864", "595959", "0563C1")
-# The demo's header and input fills, its input text and its border colour.
-HEADER_FILL, INPUT_FILL, INPUT_TEXT, RULE_GREY = "DAE9F8", "FFCC99", "3F3F76", "A6A6A6"
-# Cell formats, as indexes into cellXfs; every one is locked but DEMO_INPUT and
-# DEMO_INPUT_DATE. A table cell's format is TABLE + 4 * kind + position
-# (TABLE_KINDS, POSITIONS); the demo's formats follow the table formats.
+# The demo's palette: its navy bands, its grey headers, Excel's Input style (an
+# orange fill, a dark blue text, grey lines) and Output style, the fill of a
+# playground group, and the light lines inside its tables.
+DEMO_NAVY, HEADER_GREY, INPUT_FILL, INPUT_TEXT, INPUT_LINE = ("133760", "F6F6F6", "FFCC99",
+                                                              "3F3F76", "7F7F7F")
+OUTPUT_FILL, OUTPUT_TEXT, GROUP_FILL = "F2F2F2", "3F3F3F", "EBEEF2"
+MAIN_LINE, SIDE_LINE = "D0D0D0", "BFBFBF"
+# Cell formats, as indexes into cellXfs; every one is locked but the demo's
+# inputs. A table cell's format is TABLE + 4 * kind + position (TABLE_KINDS,
+# POSITIONS); the demo's formats follow the table formats. A demo cell's lines
+# come from the boxes it lies in, so its format in the file is one of the
+# formats after these, which pair a demo format with a border.
 (NORMAL, BLUE_BAND, SUBTITLE, CENTERED, SECTION, WORDMARK, SHEET_TITLE,
  TABLE) = range(8)
 TABLE_KINDS = ("label", "text", "link")
 POSITIONS = ("first", "middle", "last", "only")
-DEMO_FORMATS = ("band", "header", "label", "input", "input_date", "input_note", "formula_text",
-                "value", "value_date", "status", "note", "italic", "spill", "spill_date",
-                "case_text", "home_link", "black_band")
-(DEMO_BAND, DEMO_HEADER, DEMO_LABEL, DEMO_INPUT, DEMO_INPUT_DATE, DEMO_INPUT_NOTE,
- DEMO_FORMULA_TEXT, DEMO_VALUE, DEMO_VALUE_DATE, DEMO_STATUS, DEMO_NOTE, DEMO_ITALIC,
- DEMO_SPILL, DEMO_SPILL_DATE, DEMO_CASE_TEXT, DEMO_HOME_LINK, DEMO_BLACK_BAND) = \
+DEMO_FORMATS = ("title", "black_band", "home_link", "sheet_title", "navy_band", "band",
+                "band_left", "header", "header_left", "header_across", "label", "input", "input_date",
+                "input_text", "function", "value", "value_date", "status", "note", "italic",
+                "case_input", "case_date", "case_text", "case_result", "count", "meaning",
+                "spill", "spill_date", "group", "play_label", "output", "output_date",
+                "formula_text")
+(DEMO_TITLE, DEMO_BLACK_BAND, DEMO_HOME_LINK, DEMO_SHEET_TITLE, DEMO_NAVY_BAND, DEMO_BAND,
+ DEMO_BAND_LEFT, DEMO_HEADER, DEMO_HEADER_LEFT, DEMO_HEADER_ACROSS, DEMO_LABEL, DEMO_INPUT, DEMO_INPUT_DATE,
+ DEMO_INPUT_TEXT, DEMO_FUNCTION, DEMO_VALUE, DEMO_VALUE_DATE, DEMO_STATUS, DEMO_NOTE,
+ DEMO_ITALIC, DEMO_CASE_INPUT, DEMO_CASE_DATE, DEMO_CASE_TEXT, DEMO_CASE_RESULT, DEMO_COUNT,
+ DEMO_MEANING, DEMO_SPILL, DEMO_SPILL_DATE, DEMO_GROUP, DEMO_PLAY_LABEL, DEMO_OUTPUT,
+ DEMO_OUTPUT_DATE, DEMO_FORMULA_TEXT) = \
     range(TABLE + 4 * len(TABLE_KINDS), TABLE + 4 * len(TABLE_KINDS) + len(DEMO_FORMATS))
+DEMO_INPUT_FORMATS = (DEMO_INPUT, DEMO_INPUT_DATE, DEMO_INPUT_TEXT)
 # The demo's columns, in characters: A and B margins; C to G the main column
-# (formula text or input label, the function's result or the input, Excel's
-# reference or the input's note, the status, the note); H a gap; I to M the
-# side panel (input, result, expected value, status, rule); N a margin. The
-# columns after N are hidden.
-DEMO_WIDTHS = (4.625, 4.625, 44.0, 15.6, 15.6, 10.0, 56.0, 2.6, 15.6, 15.6, 15.6, 10.0, 48.0,
-               4.625)
+# (the function or the input's label, the function's result or the input,
+# Excel's reference, the status, the note); H a gap; I to L the side panel
+# (input, result, expected value, status); M a margin. The columns after M are
+# hidden.
+DEMO_WIDTHS = (3.0, 3.0, 38.0, 17.86, 17.86, 17.86, 80.71, 3.0, 14.0, 17.86, 17.86, 17.86, 3.0)
 DEMO_SHEET = "shDatesDemo"
 DEMO_CHECKS = "DatesDemo_Checks"
 # The demo's dates are serials of the 1900 date system, the system of the workbook.
 EPOCH = datetime.date(1899, 12, 30)
-DATE_FORMAT_ID, TEXT_FORMAT_ID = 164, 49
+# Dates take Excel's built-in short date (14), which follows the regional settings.
+DATE_FORMAT_ID, TEXT_FORMAT_ID = 14, 49
 # Excel calls the functions of Excel 2010 and later by a prefixed name in the file.
-FILE_NAMES = (("SEQUENCE(", "_xlfn.SEQUENCE("),)
+FILE_NAMES = (("SEQUENCE(", "_xlfn.SEQUENCE("), ("FORMULATEXT(", "_xlfn.FORMULATEXT("))
 
 
 @dataclass(frozen=True)
@@ -133,15 +153,18 @@ class Row:
 @dataclass(frozen=True)
 class SheetLayout:
     """What a sheet part needs besides its rows: its columns, the last visible
-    one, whether it is the selected tab, and where the cursor starts."""
+    one, whether it is the selected tab, where the cursor starts, and how many
+    rows are frozen at the top."""
 
     widths: tuple[float, ...]
     selected: bool
     active_cell: str
+    frozen_rows: int = 3
 
 
-HOME_LAYOUT = SheetLayout(WIDTHS, True, "C4")
-DEMO_LAYOUT = SheetLayout(DEMO_WIDTHS, False, "D5")
+HOME_LAYOUT = SheetLayout(WIDTHS, True, "C4", FROZEN_ROWS)
+# The demo freezes its title band and its inputs, which end on row 4 + the inputs.
+DEMO_LAYOUT = SheetLayout(DEMO_WIDTHS, False, "D5", 4 + len(demo_dates.INPUTS))
 
 # What each sheet holds, in the words of the Home sheet's Sheets section.
 SHEET_TEXT = {
@@ -231,9 +254,13 @@ def home_rows(layout: build_workbook.Layout) -> list[Row]:
 # ---------------------------------------------------------------------------
 # The Dates Demo sheet.
 
-MAIN_FIRST, MAIN_LAST, SIDE_FIRST, SIDE_LAST = "C", "G", "I", "M"
-BAND_HEIGHT, LINE_HEIGHT = 20.1, 13.5
+MAIN_FIRST, MAIN_LAST, SIDE_FIRST, SIDE_LAST = "C", "G", "I", "L"
+# Heights in points: the title band, a band or a header, a row, a line of a
+# wrapped note, and the playground's bands.
+TITLE_HEIGHT, BAND_HEIGHT, ROW_HEIGHT, LINE_HEIGHT, PLAY_BAND_HEIGHT = (21.0, 24.95, 15.0,
+                                                                       12.75, 15.75)
 STATUS_OK, STATUS_DIFFERS = "OK", "DIFFERS"
+FUNCTION = re.compile(r"KPR_Dates_[A-Za-z]+")
 
 
 def letter(number: int) -> str:
@@ -265,27 +292,114 @@ def lines(text: str, width: float) -> int:
     return max(1, math.ceil(len(text) / max(width * 1.1, 1.0)))
 
 
+@dataclass(frozen=True)
+class Box:
+    """A rectangle of cells framed in thin black lines, with thin lines of
+    ``inner`` between its cells, or none; ``across`` False keeps the lines
+    between its columns out."""
+
+    top: int
+    left: int
+    bottom: int
+    right: int
+    inner: str | None = None
+    across: bool = True
+
+    @property
+    def address(self) -> str:
+        first, last = f"{letter(self.left)}{self.top}", f"{letter(self.right)}{self.bottom}"
+        return first if first == last else f"{first}:{last}"
+
+
+@dataclass(frozen=True)
+class Border:
+    """The colour of each side of a cell's thin lines, or None for no line."""
+
+    left: str | None = None
+    right: str | None = None
+    top: str | None = None
+    bottom: str | None = None
+
+    def xml(self) -> str:
+        def side(name: str, rgb: str | None) -> str:
+            return (f'<{name} style="thin"><color rgb="FF{rgb}"/></{name}>' if rgb
+                    else f"<{name}/>")
+
+        return (f"<border>{side('left', self.left)}{side('right', self.right)}"
+                f"{side('top', self.top)}{side('bottom', self.bottom)}<diagonal/></border>")
+
+
+@dataclass(frozen=True)
+class Validation:
+    """A data validation: a drop-down list of the cells of ``source``, or, without a
+    source, a message shown when one of ``cells`` is selected."""
+
+    cells: tuple[str, ...]
+    source: str = ""
+    title: str = ""
+    message: str = ""
+
+    def xml(self) -> str:
+        sqref = " ".join(self.cells)
+        if self.source:
+            return (f'<dataValidation type="list" allowBlank="1" showErrorMessage="1" '
+                    f'sqref="{sqref}"><formula1>{escape(self.source)}</formula1>'
+                    "</dataValidation>")
+        return (f'<dataValidation allowBlank="1" showInputMessage="1" '
+                f"promptTitle={quoteattr(self.title)} prompt={quoteattr(self.message)} "
+                f'sqref="{sqref}"/>')
+
+
+# The column, hidden, that holds the choices of the demo's drop-down lists, and its
+# first row.
+CHOICES_COLUMN, CHOICES_ROW = "N", 5
+# Excel's limits on the title and the text of a data validation's message.
+PROMPT_TITLE, PROMPT_TEXT = 32, 255
+
+
 @dataclass
 class DemoSheet:
-    """The demo's rows as they are written: cells by row, heights, and the
-    cells every status is in."""
+    """The demo's rows as they are written: cells by row, heights, the cells
+    every status is in, the boxes that frame its tables, and its data validations."""
 
     cells: dict[int, list[Cell]]
     heights: dict[int, float]
     statuses: list[str]
+    boxes: list[Box]
+    validations: list[Validation] = dataclasses.field(default_factory=list)
+    lists: dict[str, list[str]] = dataclasses.field(default_factory=dict)
 
-    def put(self, row: int, *cells: Cell, height: float = BAND_HEIGHT) -> None:
+    def choose(self, kind: str, cell: str) -> None:
+        """Offers ``cell`` the drop-down list of ``kind``, one of demo_dates.LISTS."""
+        if kind:
+            if kind not in demo_dates.LISTS:
+                raise build_workbook.BuildError(f"tools/demo_dates.py: no list of choices "
+                                                f"named {kind!r}")
+            self.lists.setdefault(kind, []).append(cell)
+
+    def put(self, row: int, *cells: Cell, height: float | None = None) -> None:
         self.cells.setdefault(row, []).extend(cells)
-        self.heights[row] = max(self.heights.get(row, 0.0), height)
+        if height is not None:
+            self.heights[row] = max(self.heights.get(row, 0.0), height)
 
-    def band(self, row: int, first: str, last: str, title: str) -> None:
-        """A band across ``first`` to ``last``, its title centred across it."""
-        self.put(row, *(Cell(letter(index), title if index == column(first) else "", DEMO_BAND)
-                        for index in range(column(first), column(last) + 1)))
+    def box(self, top: int, first: str, bottom: int, last: str, inner: str | None = None,
+            across: bool = True) -> None:
+        self.boxes.append(Box(top, column(first), bottom, column(last), inner, across))
 
-    def header(self, row: int, first: str, titles: Sequence[str]) -> None:
-        self.put(row, *(Cell(offset(first, index), title, DEMO_HEADER)
-                        for index, title in enumerate(titles)))
+    def band(self, row: int, first: str, last: str, title: str, style: int = DEMO_BAND,
+             height: float = BAND_HEIGHT, framed: bool = True) -> None:
+        """A band across ``first`` to ``last``, its title in its first cell."""
+        self.put(row, *(Cell(letter(index), title if index == column(first) else "", style)
+                        for index in range(column(first), column(last) + 1)), height=height)
+        if framed:
+            self.box(row, first, row, last)
+
+    def header(self, row: int, first: str, titles: Sequence[str], inner: str,
+               first_style: int = DEMO_HEADER) -> None:
+        self.put(row, *(Cell(offset(first, index), title,
+                             first_style if index == 0 else DEMO_HEADER)
+                        for index, title in enumerate(titles)), height=BAND_HEIGHT)
+        self.box(row, first, row, offset(first, len(titles) - 1), inner)
 
     def status(self, row: int, at: str, formula: str) -> None:
         self.put(row, Cell(at, "", DEMO_STATUS, formula=formula))
@@ -299,8 +413,8 @@ def value_style(value: demo_dates.Value, date_style: int, text_style: int, other
 
 
 def write_inputs(sheet: DemoSheet, layout: build_workbook.Layout, row: int) -> int:
-    """The inputs from ``row``: the band, then one named, editable cell each."""
-    sheet.band(row, MAIN_FIRST, "E", demo_dates.INPUTS_TITLE)
+    """The global inputs from ``row``: the band, then one named, editable cell each."""
+    sheet.band(row, MAIN_FIRST, "D", demo_dates.INPUTS_TITLE)
     names = {item.name: item for item in layout.names if item.sheet == DEMO_SHEET}
     for index, item in enumerate(demo_dates.INPUTS, row + 1):
         named = names.get(item.name)
@@ -308,56 +422,104 @@ def write_inputs(sheet: DemoSheet, layout: build_workbook.Layout, row: int) -> i
             raise build_workbook.BuildError(
                 f"{build_workbook.CONFIG}: the demo input {item.name} must be a name of "
                 f"{DEMO_SHEET} on D{index}")
-        style = DEMO_INPUT_DATE if isinstance(item.value, datetime.date) else DEMO_INPUT
-        sheet.put(index, Cell("C", item.label, DEMO_LABEL), Cell("D", "", style, value=item.value),
-                  Cell("E", item.note, DEMO_INPUT_NOTE))
-    return row + len(demo_dates.INPUTS)
+        sheet.put(index, Cell("C", item.label, DEMO_LABEL),
+                  Cell("D", "", value_style(item.value, DEMO_INPUT_DATE, DEMO_INPUT_TEXT,
+                                            DEMO_INPUT), value=item.value))
+        sheet.choose(item.choices, f"D{index}")
+    last = row + len(demo_dates.INPUTS)
+    sheet.box(row + 1, "C", last, "C", MAIN_LINE)
+    sheet.box(row + 1, "D", last, "D", INPUT_LINE)
+    return last
 
 
 def write_sections(sheet: DemoSheet, row: int) -> int:
-    """Every comparison section after ``row``, each after a blank row."""
+    """Every comparison section after ``row``, each after a blank row: a band, a header
+    and one row per call, framed apart."""
     for section in demo_dates.SECTIONS:
         row += 2
         sheet.band(row, MAIN_FIRST, MAIN_LAST, section.title)
         sheet.header(row + 1, MAIN_FIRST,
-                     ("Formula", "KPR function", "Expected (Excel)", "Status", "Notes"))
+                     ("Function", "KPR UDF", "Expected (Excel)", "Status", "Notes"), MAIN_LINE,
+                     DEMO_HEADER_LEFT)
         row += 1
+        first = row + 1
         for item in section.rows:
             row += 1
             style = DEMO_VALUE_DATE if item.date else DEMO_VALUE
-            height = LINE_HEIGHT * max(lines(item.note, DEMO_WIDTHS[6]),
-                                       lines(item.formula, DEMO_WIDTHS[2] * 0.8)) + 6.6
-            sheet.put(row, Cell("C", item.formula, DEMO_FORMULA_TEXT),
+            name = FUNCTION.search(item.formula)
+            assert name is not None, item.formula
+            height = LINE_HEIGHT * lines(item.note, DEMO_WIDTHS[6])
+            sheet.put(row, Cell("C", name.group(0), DEMO_FUNCTION),
                       Cell("D", "", style, formula=item.formula),
                       Cell("E", "", style, formula=item.reference),
-                      Cell("G", item.note, DEMO_NOTE), height=max(BAND_HEIGHT, height))
+                      Cell("G", item.note, DEMO_NOTE), height=max(ROW_HEIGHT, height))
             sheet.status(row, "F", status_formula(f"D{row}", f"E{row}", item.differs_when))
+        sheet.box(first, MAIN_FIRST, row, MAIN_LAST, MAIN_LINE)
     for note in demo_dates.NOTES:
         row += 2
         sheet.put(row, Cell("C", note, DEMO_ITALIC))
     return row
 
 
+def write_playground(sheet: DemoSheet, row: int) -> int:
+    """The playground from ``row``: its inputs, then each function on them, with the
+    text of its formula beside it."""
+    sheet.band(row, MAIN_FIRST, "D", demo_dates.PLAYGROUND_TITLE, DEMO_BAND_LEFT,
+               PLAY_BAND_HEIGHT, framed=False)
+    cells = {}
+    for index, entry in enumerate(demo_dates.PLAYGROUND_INPUTS, row + 1):
+        cells[entry.key] = f"$D${index}"
+        sheet.put(index, Cell("C", entry.label, DEMO_PLAY_LABEL),
+                  Cell("D", "", value_style(entry.value, DEMO_INPUT_DATE, DEMO_INPUT_TEXT,
+                                            DEMO_INPUT), value=entry.value))
+        sheet.choose(entry.choices, f"D{index}")
+    last = row + len(demo_dates.PLAYGROUND_INPUTS)
+    sheet.box(row + 1, "C", last, "C", MAIN_LINE)
+    sheet.box(row + 1, "D", last, "D", INPUT_LINE)
+    row = last + 2
+    sheet.band(row, MAIN_FIRST, "D", demo_dates.PLAYGROUND_FORMULAS_TITLE, DEMO_BAND_LEFT,
+               PLAY_BAND_HEIGHT, framed=False)
+    for group in demo_dates.PLAYGROUND:
+        row += 1
+        sheet.put(row, Cell("C", group.title, DEMO_GROUP), Cell("D", "", DEMO_GROUP))
+        sheet.box(row, "C", row, "D", across=False)
+        first = row + 1
+        for play in group.rows:
+            row += 1
+            formula = play.formula
+            for key, cell in cells.items():
+                formula = formula.replace("{" + key + "}", cell)
+            if "{" in formula:
+                raise build_workbook.BuildError(f"tools/demo_dates.py: {play.label} names a "
+                                                "playground input that does not exist")
+            sheet.put(row, Cell("C", play.label, DEMO_PLAY_LABEL),
+                      Cell("D", "", DEMO_OUTPUT_DATE if play.date else DEMO_OUTPUT,
+                           formula=formula),
+                      Cell("E", "", DEMO_FORMULA_TEXT, formula=f"=FORMULATEXT(D{row})"))
+        sheet.box(first, "C", row, "D", MAIN_LINE)
+    return row
+
+
 def write_cases(sheet: DemoSheet, table: demo_dates.CaseTable, row: int) -> int:
     """A table of cases from ``row``: band, header, then one row per case."""
     sheet.band(row, SIDE_FIRST, SIDE_LAST, table.title)
-    sheet.header(row + 1, SIDE_FIRST, ("Input", "Result", "Expected", "Status", "Rule"))
+    sheet.header(row + 1, SIDE_FIRST, ("Input", "Result", "Expected", "Status"), SIDE_LINE)
     row += 1
+    first = row + 1
     for case in table.cases:
         row += 1
-        height = LINE_HEIGHT * lines(case.rule, DEMO_WIDTHS[12]) + 6.6
-        cells = [Cell("J", "", DEMO_VALUE,
-                      formula=case.formula.replace("{IN}", f"I{row}")),
-                 Cell("K", "", DEMO_VALUE, value=case.expected),
-                 Cell("M", case.rule, DEMO_NOTE)]
-        if case.value is not None:
-            cells.insert(0, Cell("I", "", value_style(case.value, DEMO_VALUE_DATE,
-                                                       DEMO_CASE_TEXT, DEMO_VALUE),
-                                 value=case.value))
-        else:
-            cells.insert(0, Cell("I", "", DEMO_VALUE))
-        sheet.put(row, *cells, height=max(BAND_HEIGHT, height))
+        style = (DEMO_CASE_INPUT if case.value is None else
+                 value_style(case.value, DEMO_CASE_DATE, DEMO_CASE_TEXT, DEMO_CASE_INPUT))
+        sheet.put(row, Cell("I", "", style, value=case.value),
+                  Cell("J", "", DEMO_CASE_RESULT,
+                       formula=case.formula.replace("{IN}", f"I{row}")),
+                  Cell("K", "", DEMO_VALUE, value=case.expected))
         sheet.status(row, "L", status_formula(f"J{row}", f"K{row}"))
+        if len(case.rule) > PROMPT_TEXT:
+            raise build_workbook.BuildError(f"tools/demo_dates.py: the rule {case.rule!r} is "
+                                            f"longer than Excel's {PROMPT_TEXT} characters")
+        sheet.validations.append(Validation((f"I{row}",), title="Rule", message=case.rule))
+    sheet.box(first, SIDE_FIRST, row, SIDE_LAST, SIDE_LINE)
     return row
 
 
@@ -367,9 +529,11 @@ def write_spill(sheet: DemoSheet, row: int) -> int:
     spill = demo_dates.SPILL
     last = offset(SIDE_FIRST, len(spill.columns))
     sheet.band(row, SIDE_FIRST, last, spill.title)
-    sheet.header(row + 1, SIDE_FIRST, (spill.header, *(item.header for item in spill.columns)))
+    sheet.header(row + 1, SIDE_FIRST, (spill.header, *(item.header for item in spill.columns)),
+                 SIDE_LINE)
     check, anchor = row + 2, row + 3
-    sheet.put(check, Cell(SIDE_FIRST, "Check", DEMO_STATUS))
+    sheet.put(check, Cell(SIDE_FIRST, "Check", DEMO_LABEL))
+    sheet.box(check, SIDE_FIRST, check, last, SIDE_LINE)
     sheet.put(anchor, Cell(SIDE_FIRST, "", DEMO_SPILL_DATE, formula=spill.formula,
                            spill=spill.rows))
     source = f"{SIDE_FIRST}{anchor}#"
@@ -388,7 +552,7 @@ def write_spill(sheet: DemoSheet, row: int) -> int:
                                   for item in spill.columns)]
     for extra in range(anchor + 1, anchor + spill.rows):
         sheet.put(extra, *(Cell(offset(SIDE_FIRST, index), "", style)
-                           for index, style in enumerate(formats)), height=0.0)
+                           for index, style in enumerate(formats)))
     return anchor + spill.rows - 1
 
 
@@ -400,64 +564,130 @@ def write_checks(sheet: DemoSheet, layout: build_workbook.Layout, row: int) -> N
             f"{build_workbook.CONFIG}: the name {DEMO_CHECKS} must be on I{row + 1} of "
             f"{DEMO_SHEET}, the first header cell of the checks")
     sheet.band(row, SIDE_FIRST, SIDE_LAST, demo_dates.CHECKS_TITLE)
-    sheet.header(row + 1, SIDE_FIRST, ("Check", "Count", "Meaning"))
+    # The header sits on the row of the first input, so it keeps the row's height; the
+    # meaning is centred across K and L.
+    sheet.put(row + 1, Cell("I", "Check", DEMO_HEADER), Cell("J", "Count", DEMO_HEADER),
+              Cell("K", "Meaning", DEMO_HEADER_ACROSS), Cell("L", "", DEMO_HEADER_ACROSS))
+    sheet.box(row + 1, "I", row + 1, "J", SIDE_LINE)
+    sheet.box(row + 1, "K", row + 1, "L", across=False)
     ok = "+".join(f'({cell}="{STATUS_OK}")' for cell in sheet.statuses)
     differs = "+".join(f'({cell}="{STATUS_DIFFERS}")' for cell in sheet.statuses)
     count = len(sheet.statuses)
-    lines_ = (("OK", f"={ok}", "The function's result equals Excel's own formula."),
-              ("Differs by design", f"={differs}",
-               "A documented difference; the row's note explains it."),
-              ("Fail", f"={count}-J{row + 2}-J{row + 3}",
-               "Must be 0. NO VBA means the functions are not loaded."),
-              ("Checks", f"={count}", "Every status on this sheet."))
+    lines_ = (("OK", f"={ok}", "Equal to Excel's own formula"),
+              ("Differs by design", f"={differs}", "A documented difference"),
+              ("Fail", f"={count}-J{row + 2}-J{row + 3}", "Must be 0; NO VBA: not loaded"),
+              ("Checks", f"={count}", "Every status on this sheet"))
     for index, (label, formula, note) in enumerate(lines_, row + 2):
-        sheet.put(index, Cell("I", label, DEMO_LABEL), Cell("J", "", DEMO_STATUS, formula=formula),
-                  Cell("K", note, DEMO_INPUT_NOTE))
+        sheet.put(index, Cell("I", label, DEMO_LABEL), Cell("J", "", DEMO_COUNT, formula=formula),
+                  Cell("K", note, DEMO_MEANING), Cell("L", "", DEMO_MEANING))
+    sheet.box(row + 2, "I", row + 5, "J", SIDE_LINE)
+    sheet.box(row + 2, "K", row + 5, "L", SIDE_LINE, across=False)
     sheet.put(row + 6, Cell("I", "Built from source with the workbook. Edit the orange cells: "
                                  "every status recalculates.", DEMO_ITALIC))
 
 
-def demo_rows(layout: build_workbook.Layout) -> list[Row]:
-    """The rows of the Dates Demo sheet."""
-    sheet = DemoSheet({}, {}, [])
-    sheet.put(1, Cell("B", WORKBOOK_NAME, WORDMARK),
+def write_choices(sheet: DemoSheet) -> None:
+    """The choices of the drop-down lists in the hidden column CHOICES_COLUMN, and one
+    list validation per kind, over the inputs that offer it, before the messages."""
+    for index, value in enumerate(demo_dates.CHOICES, CHOICES_ROW):
+        sheet.put(index, Cell(CHOICES_COLUMN, "", CENTERED, value=value))
+    lists = []
+    for kind, (first, stop) in demo_dates.LISTS.items():
+        cells = sheet.lists.get(kind)
+        if cells:
+            source = (f"${CHOICES_COLUMN}${CHOICES_ROW + first}:"
+                      f"${CHOICES_COLUMN}${CHOICES_ROW + stop - 1}")
+            lists.append(Validation(tuple(cells), source))
+    sheet.validations[:0] = lists
+
+
+def demo_sheet(layout: build_workbook.Layout) -> DemoSheet:
+    """The Dates Demo sheet: its cells, heights, statuses and boxes."""
+    sheet = DemoSheet({}, {}, [], [])
+    edge = len(DEMO_WIDTHS)
+    sheet.put(1, Cell("B", WORKBOOK_NAME, DEMO_TITLE),
               *(Cell(letter(index), "Home" if index == 4 else "",
                      DEMO_HOME_LINK if index == 4 else DEMO_BLACK_BAND,
                      link="Home!A1" if index == 4 else "")
-                for index in range(3, column(SIDE_LAST) + 1)), height=BAND_HEIGHTS[0])
-    sheet.put(2, Cell("B", demo_dates.TITLE, SHEET_TITLE),
-              *(Cell(letter(index), "", BLUE_BAND) for index in range(3, column(SIDE_LAST) + 1)),
-              height=BAND_HEIGHTS[1])
-    sheet.put(3, Cell("C", demo_dates.SUBTITLE, SUBTITLE), height=BAND_HEIGHTS[2])
-    main = write_sections(sheet, write_inputs(sheet, layout, 4))
-    side = write_cases(sheet, demo_dates.CASES, 12)
+                for index in range(3, edge + 1)), height=TITLE_HEIGHT)
+    sheet.put(2, Cell("B", demo_dates.TITLE, DEMO_SHEET_TITLE),
+              *(Cell(letter(index), "", DEMO_NAVY_BAND) for index in range(3, edge + 1)),
+              height=TITLE_HEIGHT)
+    inputs = write_inputs(sheet, layout, 4)
+    write_playground(sheet, write_sections(sheet, inputs) + 2)
+    side = write_cases(sheet, demo_dates.CASES, inputs + 2)
     side = write_spill(sheet, side + 2)
-    side = write_cases(sheet, demo_dates.LIMITS, side + 2)
+    write_cases(sheet, demo_dates.LIMITS, side + 2)
     # The checks count every status above, so they are written last, at the top.
     write_checks(sheet, layout, 4)
+    write_choices(sheet)
+    return sheet
+
+
+def demo_rows(layout: build_workbook.Layout) -> list[Row]:
+    """The rows of the Dates Demo sheet."""
+    sheet = demo_sheet(layout)
     rows = []
-    for number in range(1, max(main, side) + 1):
+    for number in range(1, max(sheet.cells) + 1):
         cells = tuple(sorted(sheet.cells.get(number, []), key=lambda cell: column(cell.column)))
         height = sheet.heights.get(number)
         rows.append(Row(number, cells, height or None))
     return [row for row in rows if row.cells or row.height]
 
 
+def demo_borders(layout: build_workbook.Layout) -> dict[tuple[int, int], Border]:
+    """The lines of each framed cell, by (row, column), from the boxes it lies in."""
+    found = {}
+    for box in demo_sheet(layout).boxes:
+        for row in range(box.top, box.bottom + 1):
+            for index in range(box.left, box.right + 1):
+                across = box.inner if box.across else None
+                found[(row, index)] = Border(
+                    BLACK if index == box.left else across,
+                    BLACK if index == box.right else across,
+                    BLACK if row == box.top else box.inner,
+                    BLACK if row == box.bottom else box.inner)
+    return found
+
+
 def demo_statuses(layout: build_workbook.Layout) -> list[str]:
-    """The cells that hold a status on the demo sheet, the checks' own counts aside."""
+    """The cells that hold a status on the demo sheet."""
     return [f"{cell.column}{row.number}" for row in demo_rows(layout) for cell in row.cells
-            if cell.style == DEMO_STATUS and cell.formula
-            and not (cell.column == "J" and row.number in range(6, 10))]
+            if cell.style == DEMO_STATUS and cell.formula]
+
+
+def demo_inputs(layout: build_workbook.Layout) -> list[str]:
+    """The ranges of the demo's editable cells: the global inputs, then the playground's."""
+    found: list[str] = []
+    for row in demo_rows(layout):
+        for cell in row.cells:
+            if cell.style not in DEMO_INPUT_FORMATS:
+                continue
+            if found and found[-1].startswith(cell.column) and \
+                    int(found[-1].split(":")[-1][1:]) == row.number - 1:
+                found[-1] = f"{found[-1].split(':')[0]}:{cell.column}{row.number}"
+            else:
+                found.append(f"{cell.column}{row.number}")
+    return found
 
 
 def demo_protection(layout: build_workbook.Layout) -> dict[str, list[str]]:
-    """The demo's input and output ranges, as the protection matrix records them."""
-    last = demo_rows(layout)[-1].number
-    first_input, last_input = 5, 4 + len(demo_dates.INPUTS)
-    edge = letter(len(DEMO_WIDTHS))
-    return {"input": [f"D{first_input}:D{last_input}"],
-            "output": [f"A1:{edge}{first_input - 1}", f"A{first_input}:C{last_input}",
-                       f"E{first_input}:{edge}{last_input}", f"A{last_input + 1}:{edge}{last}"]}
+    """The demo's input and output ranges, as the protection matrix records them: the
+    inputs, which are all in column D, and every other cell of the rows written."""
+    rows = demo_rows(layout)
+    last = rows[-1].number
+    edge = letter(max(column(cell.column) for row in rows for cell in row.cells))
+    inputs = demo_inputs(layout)
+    output, top = [], 1
+    for item in inputs:
+        first, _, end = item.partition(":")
+        start, stop = int(first[1:]), int((end or first)[1:])
+        if start > top:
+            output.append(f"A{top}:{edge}{start - 1}")
+        output += [f"A{start}:C{stop}", f"E{start}:{edge}{stop}"]
+        top = stop + 1
+    output.append(f"A{top}:{edge}{last}")
+    return {"input": inputs, "output": output}
 
 
 def quoted(tab: str) -> str:
@@ -608,32 +838,35 @@ FONTS = (Font(11, BLACK),                     # 0 body
          Font(10, BLACK, bold=True),          # 5 label
          Font(9, BLACK),                      # 6 text
          Font(10, LINK_BLUE, underline=True),  # 7 link
-         Font(12, WHITE, bold=True),          # 8 demo band
-         Font(11, BLACK, bold=True),          # 9 demo header
-         Font(10, INPUT_TEXT),                # 10 demo input
-         Font(10, BLACK, italic=True),        # 11 demo italic
+         Font(14, GOLD, bold=True),           # 8 demo title
+         Font(12, WHITE, bold=True),          # 9 demo band
+         Font(11, BLACK, bold=True),          # 10 demo header
+         Font(10, BLACK, bold=True),          # 11 demo label
          Font(10, BLACK),                     # 12 demo body
-         Font(10, BLACK, name="Consolas", family=3),  # 13 demo formula text
-         Font(10, WHITE, underline=True))     # 14 demo link on the black band
+         Font(10, INPUT_TEXT),                # 13 demo input
+         Font(10, BLACK, italic=True),        # 14 demo italic
+         Font(9, BLACK),                      # 15 demo spill
+         Font(10, OUTPUT_TEXT, bold=True),    # 16 demo output
+         Font(10, WHITE, underline=True))     # 17 demo link on the black band
 # The fills: none, Excel's required gray125, then one solid colour each.
-FILLS: tuple[str | None, ...] = (None, None, BLUE, BLACK, NAVY, HEADER_FILL, INPUT_FILL)
-# The borders after the empty one and the table borders: a box of thin lines in
-# each colour, the demo's cells in grey and its bands in navy.
-BOX_COLORS = (RULE_GREY, NAVY)
+FILLS: tuple[str | None, ...] = (None, None, BLUE, BLACK, DEMO_NAVY, HEADER_GREY, INPUT_FILL,
+                                 GROUP_FILL, OUTPUT_FILL)
+# The borders: the empty one, then the table borders of Home. The demo's borders
+# follow them in the file, one per combination of lines its boxes give a cell.
 TABLE_BORDERS = 2 * len(POSITIONS)
-GREY_BOX, BAND_BOX = 1 + TABLE_BORDERS, 2 + TABLE_BORDERS
 # The number formats the cell formats use, by id.
-NUMBER_FORMATS = {0: "General", DATE_FORMAT_ID: "yyyy-mm-dd", TEXT_FORMAT_ID: "@"}
+NUMBER_FORMATS = {0: "General", DATE_FORMAT_ID: "m/d/yyyy", TEXT_FORMAT_ID: "@"}
 
 
 def cell_formats() -> list[CellFormat]:
-    """Every cell format, in the order of the constants NORMAL to DEMO_BLACK_BAND."""
+    """Every cell format, in the order of the constants NORMAL to DEMO_FORMULA_TEXT."""
     center = Alignment(vertical="center")
     banded = Alignment("left", "center")
     wrapped = Alignment(vertical="center", wrap=True)
+    left_wrapped = Alignment("left", "center", True)
     middle = Alignment("center", "center")
-    across = Alignment("centerContinuous", "center")
-    plain = Alignment(vertical="center")
+    middle_wrapped = Alignment("center", "center", True)
+    across = Alignment("centerContinuous", "center", True)
     none = Alignment()
     formats = [CellFormat(0, 0, 0, none, 0, False), CellFormat(0, 2, 0, center, 0, False),
                CellFormat(1, 0, 0, center, 0, False), CellFormat(0, 0, 0, center, 0, False),
@@ -643,28 +876,46 @@ def cell_formats() -> list[CellFormat]:
         font_id, column = {"label": (5, 0), "text": (6, 1), "link": (7, 0)}[kind]
         formats += [CellFormat(font_id, 0, 1 + 2 * index + column, wrapped, 0, False)
                     for index in range(len(POSITIONS))]
-    date, text, grey, band = DATE_FORMAT_ID, TEXT_FORMAT_ID, GREY_BOX, BAND_BOX
-    demo = {"band": CellFormat(8, 4, band, across, 0, False),
-            "header": CellFormat(9, 5, grey, middle, 0, False),
-            "label": CellFormat(5, 5, grey, plain, 0, False),
-            "input": CellFormat(10, 6, grey, middle, 0, True),
-            "input_date": CellFormat(10, 6, grey, middle, date, True),
-            "input_note": CellFormat(11, 0, grey, plain, 0, False),
-            "formula_text": CellFormat(13, 0, grey, wrapped, text, False),
-            "value": CellFormat(12, 0, grey, middle, 0, False),
-            "value_date": CellFormat(12, 0, grey, middle, date, False),
-            "status": CellFormat(5, 0, grey, middle, 0, False),
-            "note": CellFormat(12, 0, grey, wrapped, 0, False),
-            "italic": CellFormat(11, 0, 0, plain, 0, False),
-            "spill": CellFormat(12, 0, 0, middle, 0, False),
-            "spill_date": CellFormat(12, 0, 0, middle, date, False),
-            "case_text": CellFormat(12, 0, grey, middle, text, False),
-            "home_link": CellFormat(14, 3, 0, banded, 0, False),
-            "black_band": CellFormat(0, 3, 0, none, 0, False)}
+    date, text = DATE_FORMAT_ID, TEXT_FORMAT_ID
+    demo = {"title": CellFormat(8, 3, 0, center, 0, False),
+            "black_band": CellFormat(0, 3, 0, center, 0, False),
+            "home_link": CellFormat(17, 3, 0, banded, 0, False),
+            "sheet_title": CellFormat(9, 4, 0, center, 0, False),
+            "navy_band": CellFormat(0, 4, 0, center, 0, False),
+            "band": CellFormat(9, 4, 0, across, 0, False),
+            "band_left": CellFormat(9, 4, 0, center, 0, False),
+            "header": CellFormat(10, 5, 0, middle_wrapped, 0, False),
+            "header_left": CellFormat(10, 5, 0, left_wrapped, 0, False),
+            "header_across": CellFormat(10, 5, 0, across, 0, False),
+            "label": CellFormat(11, 5, 0, left_wrapped, 0, False),
+            "input": CellFormat(13, 6, 0, middle_wrapped, 0, True),
+            "input_date": CellFormat(13, 6, 0, middle_wrapped, date, True),
+            "input_text": CellFormat(13, 6, 0, middle_wrapped, text, True),
+            "function": CellFormat(11, 0, 0, left_wrapped, 0, False),
+            "value": CellFormat(12, 0, 0, middle_wrapped, 0, False),
+            "value_date": CellFormat(12, 0, 0, middle_wrapped, date, False),
+            "status": CellFormat(12, 0, 0, middle, 0, False),
+            "note": CellFormat(12, 0, 0, left_wrapped, 0, False),
+            "italic": CellFormat(14, 0, 0, center, 0, False),
+            "case_input": CellFormat(12, 0, 0, middle, 0, False),
+            "case_date": CellFormat(12, 0, 0, middle, date, False),
+            "case_text": CellFormat(12, 0, 0, middle, text, False),
+            "case_result": CellFormat(12, 0, 0, banded, 0, False),
+            "count": CellFormat(11, 0, 0, middle, 0, False),
+            "meaning": CellFormat(12, 0, 0, banded, 0, False),
+            "spill": CellFormat(15, 0, 0, middle, 0, False),
+            "spill_date": CellFormat(15, 0, 0, middle, date, False),
+            "group": CellFormat(11, 7, 0, left_wrapped, 0, False),
+            "play_label": CellFormat(12, 0, 0, left_wrapped, 0, False),
+            "output": CellFormat(16, 8, 0, middle_wrapped, 0, False),
+            "output_date": CellFormat(16, 8, 0, middle_wrapped, date, False),
+            "formula_text": CellFormat(12, 0, 0, center, 0, False)}
     return formats + [demo[name] for name in DEMO_FORMATS]
 
 
-def styles() -> bytes:
+def styles(borders: Sequence[Border] = (), framed: Sequence[tuple[int, int]] = ()) -> bytes:
+    """The style part: the fixed cell formats, then one per (format, index into
+    ``borders``) of ``framed``, which gives that format the lines of that border."""
     def line(side: str, style: str) -> str:
         return f'<{side} style="{style}"><color auto="1"/></{side}>'
 
@@ -675,19 +926,17 @@ def styles() -> bytes:
                        for rgb in FILLS[2:]))
     # A table is a box of thin lines, with dashed lines between its rows and
     # between its two columns.
-    borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>']
+    parts_ = ['<border><left/><right/><top/><bottom/><diagonal/></border>']
     for position in POSITIONS:
         top = "thin" if position in ("first", "only") else "dashed"
         bottom = "thin" if position in ("last", "only") else "dashed"
         for left, right in (("thin", "dashed"), ("dashed", "thin")):
-            borders.append(f"<border>{line('left', left)}{line('right', right)}"
-                           f"{line('top', top)}{line('bottom', bottom)}<diagonal/></border>")
-    # The demo boxes each cell in thin grey lines, and each band in its own colour.
-    for rgb in BOX_COLORS:
-        side = "".join(f'<{edge} style="thin"><color rgb="FF{rgb}"/></{edge}>'
-                       for edge in ("left", "right", "top", "bottom"))
-        borders.append(f"<border>{side}<diagonal/></border>")
-    formats = cell_formats()
+            parts_.append(f"<border>{line('left', left)}{line('right', right)}"
+                          f"{line('top', top)}{line('bottom', bottom)}<diagonal/></border>")
+    parts_ += [border.xml() for border in borders]
+    fixed = cell_formats()
+    formats = fixed + [dataclasses.replace(fixed[style], border=1 + TABLE_BORDERS + border)
+                       for style, border in framed]
     cells = ""
     for item in formats:
         alignment = item.alignment.xml()
@@ -701,15 +950,45 @@ def styles() -> bytes:
         cells += (f'<xf numFmtId="{item.number}" fontId="{item.font}" fillId="{item.fill}" '
                   f'borderId="{item.border}" xfId="0"{flags}{tail}')
     return xml(f'<styleSheet xmlns="{MAIN}">'
-               f'<numFmts count="1"><numFmt numFmtId="{DATE_FORMAT_ID}" '
-               f'formatCode="{NUMBER_FORMATS[DATE_FORMAT_ID]}"/></numFmts>'
                f'<fonts count="{len(FONTS)}">{"".join(font.xml() for font in FONTS)}</fonts>'
                f'<fills count="{len(FILLS)}">{fills}</fills>'
-               f'<borders count="{len(borders)}">{"".join(borders)}</borders>'
+               f'<borders count="{len(parts_)}">{"".join(parts_)}</borders>'
                '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" '
                f'borderId="0"/></cellStyleXfs><cellXfs count="{len(formats)}">{cells}</cellXfs>'
                '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/>'
                "</cellStyles></styleSheet>")
+
+
+def framed_rows(layout: build_workbook.Layout) -> tuple[list[Row], list[Border],
+                                                        list[tuple[int, int]]]:
+    """The demo's rows with each framed cell's format replaced by the format that adds
+    its lines; the borders those formats use, and the (format, border) of each."""
+    lines_ = demo_borders(layout)
+    rows = demo_rows(layout)
+    written = {(row.number, column(cell.column)) for row in rows for cell in row.cells}
+    missing = sorted(set(lines_) - written)
+    if missing:
+        top, index = missing[0]
+        raise build_workbook.BuildError(f"tools/gen_workbook_template.py: a box frames "
+                                        f"{letter(index)}{top}, which holds no cell")
+    borders: list[Border] = []
+    framed: list[tuple[int, int]] = []
+    base = len(cell_formats())
+    out = []
+    for row in rows:
+        cells = []
+        for cell in row.cells:
+            border = lines_.get((row.number, column(cell.column)))
+            if border is not None:
+                if border not in borders:
+                    borders.append(border)
+                key = (cell.style, borders.index(border))
+                if key not in framed:
+                    framed.append(key)
+                cell = dataclasses.replace(cell, style=base + framed.index(key))
+            cells.append(cell)
+        out.append(Row(row.number, tuple(cells), row.height))
+    return out, borders, framed
 
 
 def file_formula(formula: str) -> str:
@@ -751,7 +1030,8 @@ def cell_xml(reference: str, cell: Cell, row: int) -> str:
     return f"{head}/>"
 
 
-def sheet_xml(rows: Sequence[Row], layout: SheetLayout = HOME_LAYOUT) -> bytes:
+def sheet_xml(rows: Sequence[Row], layout: SheetLayout = HOME_LAYOUT,
+              validations: Sequence[Validation] = ()) -> bytes:
     body, links = [], []
     for row in rows:
         cells = ""
@@ -774,17 +1054,21 @@ def sheet_xml(rows: Sequence[Row], layout: SheetLayout = HOME_LAYOUT) -> bytes:
     options = "".join(f' {name}="1"' for name, value in PROTECTION.items() if value)
     protection = f"<sheetProtection{options}/>" if PROTECTION.get("sheet") else ""
     hyperlinks = f"<hyperlinks>{''.join(links)}</hyperlinks>" if links else ""
+    checks = (f'<dataValidations count="{len(validations)}">'
+              f"{''.join(item.xml() for item in validations)}</dataValidations>"
+              if validations else "")
     selected = ' tabSelected="1"' if layout.selected else ""
     active = layout.active_cell
     return xml(
         f'<worksheet xmlns="{MAIN}" xmlns:r="{RELATIONSHIPS}">'
         '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
         f'<sheetViews><sheetView showGridLines="0"{selected} workbookViewId="0">'
-        f'<pane ySplit="{FROZEN_ROWS}" topLeftCell="A{FROZEN_ROWS + 1}" activePane="bottomLeft" '
+        f'<pane ySplit="{layout.frozen_rows}" topLeftCell="A{layout.frozen_rows + 1}" '
+        'activePane="bottomLeft" '
         f'state="frozen"/><selection pane="bottomLeft" activeCell="{active}" sqref="{active}"/>'
         '</sheetView></sheetViews><sheetFormatPr defaultColWidth="0" defaultRowHeight="15"/>'
         f'<cols>{columns}</cols><sheetData>{"".join(body)}</sheetData>'
-        f"{protection}{hyperlinks}"
+        f"{protection}{checks}{hyperlinks}"
         '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" '
         'footer="0.3"/><pageSetup orientation="landscape" fitToHeight="0"/></worksheet>')
 
@@ -795,16 +1079,17 @@ def parts(layout: build_workbook.Layout) -> dict[str, bytes]:
     if problems:
         raise build_workbook.BuildError(problems[0])
     count = len(template_sheets(layout))
+    demo, borders, framed = framed_rows(layout)
     found = {"[Content_Types].xml": content_types(count),
              "_rels/.rels": package_relationships(),
              "xl/workbook.xml": workbook(layout),
              "xl/_rels/workbook.xml.rels": workbook_relationships(count),
-             "xl/styles.xml": styles(),
+             "xl/styles.xml": styles(borders, framed),
              "xl/metadata.xml": metadata()}
     for index, sheet in enumerate(template_sheets(layout), 1):
         found[f"xl/worksheets/sheet{index}.xml"] = (
             sheet_xml(home_rows(layout)) if sheet.code_name == "shHome"
-            else sheet_xml(demo_rows(layout), DEMO_LAYOUT))
+            else sheet_xml(demo, DEMO_LAYOUT, demo_sheet(layout).validations))
     return found
 
 

@@ -4,11 +4,14 @@ The sheet shows each of the 22 KPR_Dates_* worksheet functions on inputs the
 reader can edit, beside a formula of Excel's own functions that should give
 the same result, with a status per row. A side panel counts the statuses,
 lists inputs that must give an Excel error value, spills one formula over
-many dates and shows the array limits.
+many dates and shows the array limits. A playground below the sections calls
+every function on inputs of its own and shows each formula's text; it has no
+status.
 
 Formulas are written as Excel shows them, starting with "=". A name such as
-DateIn is one of INPUTS. {IN} in a case stands for the case's input cell, and
-{SRC} in a spill column for the source spill. A row's status is OK when the
+DateIn is one of INPUTS. {IN} in a case stands for the case's input cell,
+{SRC} in a spill column for the source spill, and {Key} in a playground row
+for the cell of the playground input of that key. A row's status is OK when the
 function's result equals the reference, or both are the same error value;
 DIFFERS when they differ while the row's condition is TRUE, a documented
 difference by design; FAIL otherwise; NO VBA while the functions are not
@@ -34,12 +37,20 @@ class ErrorValue:
 Value = float | int | bool | str | datetime.date | ErrorValue | None
 
 
+# The choices an input offers in a drop-down list, by kind: a Boolean, a weekday
+# index and an occurrence. CHOICES holds them in order; each kind takes the
+# first ones it needs, so that the list holds real Booleans and numbers in any
+# language of Excel.
+CHOICES: tuple[Value, ...] = (True, False, 1, 2, 3, 4, 5, 6, 7)
+LISTS = {"bool": (0, 2), "weekday": (2, 9), "occurrence": (2, 7)}
+
+
 @dataclass(frozen=True)
 class Input:
     label: str
     name: str
     value: Value
-    note: str
+    choices: str = ""
 
 
 @dataclass(frozen=True)
@@ -59,6 +70,9 @@ class Section:
 
 @dataclass(frozen=True)
 class Case:
+    """A case: its input, the formula, the expected value, and the rule it shows, which
+    the sheet shows when the case's input cell is selected."""
+
     value: Value
     formula: str
     expected: Value
@@ -88,22 +102,41 @@ class Spill:
     columns: tuple[SpillColumn, ...]
 
 
+@dataclass(frozen=True)
+class PlayInput:
+    label: str
+    key: str
+    value: Value
+    choices: str = ""
+
+
+@dataclass(frozen=True)
+class PlayRow:
+    label: str
+    formula: str
+    date: bool = False
+
+
+@dataclass(frozen=True)
+class PlayGroup:
+    title: str
+    rows: tuple[PlayRow, ...]
+
+
 TITLE = "Dates Demo"
-SUBTITLE = ("The 22 date functions beside Excel's own formulas. Edit the orange cells; every "
-            "status recalculates.")
-INPUTS_TITLE = "Inputs (edit these)"
+INPUTS_TITLE = "Global inputs (edit these)"
 CHECKS_TITLE = "Checks"
 
 INPUTS = (
-    Input("DateIn", "DateIn", datetime.date(2024, 4, 30), "Any date from 1900-03-01 to 9999-12-31"),
-    Input("nDays", "nDays", 2, "Whole number of days"),
-    Input("nWeeks", "nWeeks", 3, "Whole number of weeks"),
-    Input("nMonths", "nMonths", 1, "Whole number of months"),
-    Input("nYears", "nYears", 2, "Whole number of years"),
-    Input("Keep EOM", "KeepEOM", True, "TRUE keeps a month end at month end"),
-    Input("Weekday index", "WdIndex", 4, "1 to 7 in the weekday base below"),
-    Input("Occurrence n", "nOccur", 2, "1 to 5"),
-    Input("WeekBase Monday", "WeekBaseMonday", True, "TRUE: Monday = 1; FALSE: Sunday = 1"),
+    Input("DateIn", "DateIn", datetime.date(2024, 4, 30)),
+    Input("nDays", "nDays", 2),
+    Input("nWeeks", "nWeeks", 3),
+    Input("nMonths", "nMonths", 1),
+    Input("nYears", "nYears", 2),
+    Input("Keep EOM", "KeepEOM", True, "bool"),
+    Input("Weekday index (1..7)", "WdIndex", 4, "weekday"),
+    Input("Occurrence n (1..5)", "nOccur", 2, "occurrence"),
+    Input("WeekBase Monday (FALSE = Sunday)", "WeekBaseMonday", True, "bool"),
 )
 
 # Formula pieces the references share.
@@ -117,38 +150,38 @@ LAST = f"EOMONTH(DateIn,0)-MOD(WEEKDAY(EOMONTH(DateIn,0),{WEEKDAY_MODE})-WdIndex
 
 SECTIONS = (
     Section("Day primitives", (
-        Compare("=KPR_Dates_DayOfWeek(DateIn,WeekBaseMonday)", f"=WEEKDAY(DateIn,{WEEKDAY_MODE})",
-                "Monday = 1 by default; WeekBaseMonday = FALSE matches WEEKDAY's Sunday = 1."),
         Compare("=KPR_Dates_DaysInMonth(DateIn)", "=DAY(EOMONTH(DateIn,0))",
                 "Gregorian month length."),
         Compare("=KPR_Dates_DaysInYear(YEAR(DateIn))", f"=IF({LEAP},366,365)",
                 "Takes a year, not a date."),
+        Compare("=KPR_Dates_DayOfWeek(DateIn,WeekBaseMonday)", f"=WEEKDAY(DateIn,{WEEKDAY_MODE})",
+                "Monday = 1 by default; WeekBase Monday = FALSE matches WEEKDAY's Sunday = 1."),
     )),
-    Section("Period boundaries", (
+    Section("Month primitives", (
         Compare("=KPR_Dates_BeginOfMonth(DateIn)", "=EOMONTH(DateIn,-1)+1",
                 "First day of the month.", True),
         Compare("=KPR_Dates_EndOfMonth(DateIn)", "=EOMONTH(DateIn,0)",
                 "Last day of the month.", True),
+        Compare("=KPR_Dates_IsMonthEnd(DateIn)", "=DateIn=EOMONTH(DateIn,0)",
+                "TRUE on the last day of a month."),
         Compare("=KPR_Dates_BeginOfQuarter(DateIn)",
                 "=DATE(YEAR(DateIn),3*INT((MONTH(DateIn)-1)/3)+1,1)",
                 "Calendar quarters start in January, April, July and October.", True),
         Compare("=KPR_Dates_EndOfQuarter(DateIn)",
                 "=EOMONTH(DATE(YEAR(DateIn),3*INT((MONTH(DateIn)-1)/3)+3,1),0)",
                 "Last day of the calendar quarter.", True),
-        Compare("=KPR_Dates_BeginOfYear(DateIn)", "=DATE(YEAR(DateIn),1,1)", "1 January.", True),
-        Compare("=KPR_Dates_EndOfYear(DateIn)", "=DATE(YEAR(DateIn),12,31)", "31 December.",
-                True),
-    )),
-    Section("Predicates", (
-        Compare("=KPR_Dates_IsMonthEnd(DateIn)", "=DateIn=EOMONTH(DateIn,0)",
-                "TRUE on the last day of a month."),
         Compare("=KPR_Dates_IsQuarterEnd(DateIn)",
                 "=AND(DateIn=EOMONTH(DateIn,0),MOD(MONTH(DateIn),3)=0)",
                 "TRUE on 31 March, 30 June, 30 September and 31 December."),
-        Compare("=KPR_Dates_IsYearEnd(DateIn)", "=DateIn=DATE(YEAR(DateIn),12,31)",
-                "TRUE on 31 December."),
+    )),
+    Section("Year primitives", (
         Compare("=KPR_Dates_IsLeapYear(YEAR(DateIn))", f"={LEAP}",
                 "Takes a year. 1900 is not a leap year, whatever Excel's DATE says."),
+        Compare("=KPR_Dates_IsYearEnd(DateIn)", "=DateIn=DATE(YEAR(DateIn),12,31)",
+                "TRUE on 31 December."),
+        Compare("=KPR_Dates_BeginOfYear(DateIn)", "=DATE(YEAR(DateIn),1,1)", "1 January.", True),
+        Compare("=KPR_Dates_EndOfYear(DateIn)", "=DATE(YEAR(DateIn),12,31)", "31 December.",
+                True),
     )),
     Section("Date arithmetic", (
         Compare("=KPR_Dates_AddDays(DateIn,nDays)", "=DateIn+nDays", "Exact calendar days.",
@@ -163,7 +196,7 @@ SECTIONS = (
                 f"=IF({KEEP_EOM_APPLIES},EOMONTH(DateIn,12*nYears),EDATE(DateIn,12*nYears))",
                 "Twelve months per year: 29 February clips to 28 February.", True),
     )),
-    Section("Month-end policy against EDATE and EOMONTH", (
+    Section("EOM policy illustration", (
         Compare("=KPR_Dates_AddMonths(DateIn,nMonths,KeepEOM)", "=EDATE(DateIn,nMonths)",
                 "EDATE always clips. DIFFERS when Keep EOM moves a month end further.", True,
                 KEEP_EOM_APPLIES),
@@ -172,14 +205,14 @@ SECTIONS = (
                 f"NOT({KEEP_EOM_APPLIES})"),
     )),
     Section("Weekday locators", (
+        Compare("=KPR_Dates_LastWeekdayOfMonth(YEAR(DateIn),MONTH(DateIn),WdIndex,"
+                "WeekBaseMonday)", f"={LAST}",
+                "The last such weekday of the month of DateIn.", True),
         Compare("=KPR_Dates_NthWeekdayOfMonth(YEAR(DateIn),MONTH(DateIn),WdIndex,nOccur,"
                 "WeekBaseMonday)",
                 f"=IF(MONTH({NTH})=MONTH(DateIn),{NTH},SQRT(-1))",
                 "The n-th weekday of the month of DateIn; #NUM! when the month has no such "
                 "occurrence.", True),
-        Compare("=KPR_Dates_LastWeekdayOfMonth(YEAR(DateIn),MONTH(DateIn),WdIndex,"
-                "WeekBaseMonday)", f"={LAST}",
-                "The last such weekday of the month of DateIn.", True),
     )),
     Section("Pillars", (
         Compare('=KPR_Dates_DateFromPillar(DateIn,"ON")', "=DateIn+1",
@@ -271,3 +304,63 @@ LIMITS = CaseTable("Array limits", (
     Case("2x1 and 1x3", '=KPR_Dates_AddDays({"2024-01-01";"2024-01-02"},{1,2,3})', VALUE,
          "Array arguments of different shapes give #VALUE!."),
 ))
+
+PLAYGROUND_TITLE = "Playground"
+PLAYGROUND_FORMULAS_TITLE = "KPR formulas (require VBA)"
+
+PLAYGROUND_INPUTS = (
+    PlayInput("DateIn", "Date", datetime.date(2024, 4, 30)),
+    PlayInput("Add # of Days", "Days", 10),
+    PlayInput("Add # of Weeks", "Weeks", 3),
+    PlayInput("Add # of Months", "Months", 3),
+    PlayInput("Add # of Years", "Years", 5),
+    PlayInput("Keep EOM", "KeepEOM", True, "bool"),
+    PlayInput("Weekday wanted (1..7)", "Weekday", 5, "weekday"),
+    PlayInput("n (occurrence)", "Occurrence", 3, "occurrence"),
+    PlayInput("WeekBase Monday (TRUE/FALSE)", "WeekBase", True, "bool"),
+    PlayInput("Pillar", "Pillar", "1Y6M"),
+)
+
+PLAYGROUND = (
+    PlayGroup("Day primitives", (
+        PlayRow("Days in Month:", "=KPR_Dates_DaysInMonth({Date})"),
+        PlayRow("Days in Year:", "=KPR_Dates_DaysInYear(YEAR({Date}))"),
+        PlayRow("Day of Week:", "=KPR_Dates_DayOfWeek({Date},{WeekBase})"),
+    )),
+    PlayGroup("Month primitives", (
+        PlayRow("Begin of Month:", "=KPR_Dates_BeginOfMonth({Date})", True),
+        PlayRow("End of Month:", "=KPR_Dates_EndOfMonth({Date})", True),
+        PlayRow("Is Month end:", "=KPR_Dates_IsMonthEnd({Date})"),
+        PlayRow("Begin of Quarter:", "=KPR_Dates_BeginOfQuarter({Date})", True),
+        PlayRow("End of Quarter:", "=KPR_Dates_EndOfQuarter({Date})", True),
+        PlayRow("Is Quarter end:", "=KPR_Dates_IsQuarterEnd({Date})"),
+    )),
+    PlayGroup("Year primitives", (
+        PlayRow("Is Leap Year:", "=KPR_Dates_IsLeapYear(YEAR({Date}))"),
+        PlayRow("Is Year end:", "=KPR_Dates_IsYearEnd({Date})"),
+        PlayRow("Begin of Year:", "=KPR_Dates_BeginOfYear({Date})", True),
+        PlayRow("End of Year:", "=KPR_Dates_EndOfYear({Date})", True),
+    )),
+    PlayGroup("Date arithmetic", (
+        PlayRow("Add Days:", "=KPR_Dates_AddDays({Date},{Days})", True),
+        PlayRow("Add Weeks:", "=KPR_Dates_AddWeeks({Date},{Weeks})", True),
+        PlayRow("Add Months:", "=KPR_Dates_AddMonths({Date},{Months},{KeepEOM})", True),
+        PlayRow("Add Years:", "=KPR_Dates_AddYears({Date},{Years},{KeepEOM})", True),
+    )),
+    PlayGroup("Weekday locators", (
+        PlayRow("LastWeekdayOfMonth:",
+                "=KPR_Dates_LastWeekdayOfMonth(YEAR({Date}),MONTH({Date}),{Weekday},{WeekBase})",
+                True),
+        PlayRow("NthWeekdayOfMonth:",
+                "=KPR_Dates_NthWeekdayOfMonth(YEAR({Date}),MONTH({Date}),{Weekday},{Occurrence},"
+                "{WeekBase})", True),
+    )),
+    PlayGroup("Pillars", (
+        PlayRow("Date from Pillar:", "=KPR_Dates_DateFromPillar({Date},{Pillar})", True),
+        PlayRow("Pillar from Dates:",
+                "=KPR_Dates_PillarFromDates({Date},KPR_Dates_DateFromPillar({Date},{Pillar}))"),
+    )),
+    PlayGroup("Host", (
+        PlayRow("Host date system:", "=KPR_Dates_HostDateSystem()"),
+    )),
+)

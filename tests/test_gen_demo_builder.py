@@ -27,7 +27,6 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools/devbuild"))
 
 import build_workbook  # noqa: E402
-import demo_dates  # noqa: E402
 import gen_date_case_suite  # noqa: E402
 import gen_demo_builder  # noqa: E402
 import gen_workbook_template  # noqa: E402
@@ -192,8 +191,38 @@ class GeneratedDemoBuilderTest(unittest.TestCase):
                 target = found.group(1)
             elif line.strip().startswith("ApplyFormat Target,") and line.endswith(", False"):
                 unlocked |= set(cells(target))
-        inputs = {f"D{row}" for row in range(5, 5 + len(demo_dates.INPUTS))}
+        layout = build_workbook.load_layout(ROOT)
+        inputs = {cell for item in gen_workbook_template.demo_inputs(layout)
+                  for cell in cells(item)}
         self.assertEqual(unlocked, inputs)
+        self.assertIn("D5", inputs)
+
+    def test_the_module_offers_the_template_lists_and_rules(self) -> None:
+        layout = build_workbook.load_layout(ROOT)
+        expected = []
+        for item in gen_workbook_template.demo_sheet(layout).validations:
+            cells_ = ",".join(item.cells)
+            expected.append(("List", cells_, f"={item.source}") if item.source
+                            else ("Prompt", cells_, item.message))
+        actual = []
+        for line in statements(module_text()):
+            found = re.match(r'^\s*Apply(List|Prompt) Sheet\.Range\("([^"]+)"\), (.*)$', line)
+            if not found:
+                continue
+            kind, target, rest = found.groups()
+            if kind == "List":
+                actual.append((kind, target, string_value(rest)))
+            else:
+                title, _, message = rest.partition(", ")
+                self.assertEqual(string_value(title), "Rule")
+                actual.append((kind, target, string_value(message)))
+        self.assertEqual(actual, expected)
+
+    def test_the_module_frames_the_template_boxes(self) -> None:
+        layout = build_workbook.load_layout(ROOT)
+        expected = [box.address for box in gen_workbook_template.demo_sheet(layout).boxes]
+        actual = re.findall(r'^\s*ApplyBox Sheet\.Range\("([^"]+)"\)', module_text(), re.M)
+        self.assertEqual(actual, expected)
 
     def test_the_statuses_constant_counts_the_template_statuses(self) -> None:
         layout = build_workbook.load_layout(ROOT)

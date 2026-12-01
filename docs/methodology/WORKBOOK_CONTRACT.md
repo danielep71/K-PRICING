@@ -120,19 +120,28 @@ appends blank to a development workbook, and **Dates Demo**, which has
 
 ### Dates Demo
 
-**Dates Demo** keeps the title band, frozen, with its bands across `B` to
-`M`, and the link back to Home in `D1`. Below it:
+**Dates Demo** follows the layout of the reference demo sheet, in Aptos: a
+black band with the workbook's name in `B1` and the link back to Home in
+`D1`, a navy band with the sheet's title, then tables framed in thin black
+lines with light grey lines inside, navy bands over them and grey headers.
+Rows 1 to 13 are frozen, the title band and the inputs. Below them:
 
-- **Main column, `C` to `G`:** first the inputs, one row each: the label in
-  `C`, the value in `D`, orange and the only unlocked cells, its note in `E`.
-  Each value cell carries a defined name, the argument name the formulas use.
-  Then one section per group of functions, each a band, a header and one row
-  per call: the formula as text in `C`, the same formula live in `D`, a
-  formula of Excel's own functions in `E`, the status in `F` and a note in
-  `G`. The 22 functions each appear at least once.
-- **Side panel, `I` to `M`:** the checks, which count the statuses under the
-  anchor `DatesDemo_Checks`; inputs that must give an Excel error value, each
-  with its result, the expected error value and a status; one formula
+- **Global inputs, `C4` to `D13`:** one row each, the label in `C` and the
+  value in `D`, in Excel's *Input* colours. Each value cell carries a defined
+  name, the argument name the formulas use.
+- **Sections, `C` to `G`:** Day, Month and Year primitives, Date arithmetic,
+  the EOM policy illustration, Weekday locators and Pillars, each a band, a
+  header and one row per call: the function's name in `C`, its formula live
+  in `D`, a formula of Excel's own functions in `E`, the status in `F` and a
+  note in `G`. The 22 functions each appear at least once. Two notes in
+  italics follow.
+- **Playground, `C` to `E`:** inputs of its own, in Excel's *Input*
+  colours, then every function on them, grouped as the sections are, its
+  result in Excel's *Output* colours and the text of its formula in `E`,
+  through `FORMULATEXT`. It has no status.
+- **Side panel, `I` to `L`:** the checks, which count the statuses under the
+  anchor `DatesDemo_Checks`; inputs that must give an Excel error value,
+  each with its result, the expected error value and a status; one formula
   spilled over 30 dates with three functions spilled beside it, each with a
   status; and the array limits.
 - **Status:** `OK` when the function's result equals the reference, or both
@@ -143,9 +152,14 @@ appends blank to a development workbook, and **Dates Demo**, which has
 - Every formula is a dynamic-array formula, and Excel calculates the sheet
   when it opens the workbook. The spill and the array limits need an Excel
   with dynamic arrays; elsewhere their statuses are `FAIL`.
-- Columns: `A` and `B` 4.625, `C` 44, `D` and `E` 15.6, `F` 10, `G` 56, `H`
-  2.6, `I` to `K` 15.6, `L` 10, `M` 48, `N` 4.625; the columns after `N` are
-  hidden.
+- **Lists and messages:** the Boolean inputs, the weekday indexes and the
+  occurrences offer a drop-down list of `TRUE` and `FALSE`, 1 to 7 or 1 to 5.
+  The choices are real Booleans and numbers in column `N`, which is hidden,
+  so that a choice is a Boolean or a number in any language of Excel.
+  Selecting the input of a case shows the rule that case illustrates.
+- Columns: `A` and `B` 3, `C` 38, `D` to `F` 17.86, `G` 80.71, `H` 3, `I`
+  14, `J` to `L` 17.86, `M` 3; the columns after `M` are hidden. Dates take
+  Excel's short date format, which follows the regional settings.
 
 **The demo in a new workbook.** The sheets of an add-in are hidden, so the
 **Build demo** button of the Ribbon's *Date functions* group, and **Build the
@@ -156,8 +170,8 @@ workbook of one sheet, `Dates Demo`, on the 1900 date system.
 `tools/gen_workbook_template.py` lays out from `tools/demo_dates.py`, so the
 two cannot drift; `tests/test_gen_demo_builder.py` compares the module with
 the committed template cell by cell. The built sheet has the template's
-names, column widths, row heights, formats, frozen title band, inputs and
-formulas, with two differences:
+names, column widths, row heights, formats, frames, frozen rows, lists,
+messages, inputs and formulas, with two differences:
 
 - `D1` keeps the black band without the link: the new workbook has no Home;
 - each formula calls the functions without a prefix when K-PRICING runs as an
@@ -165,8 +179,9 @@ formulas, with two differences:
   `M_Actions.FormulaQualifier` gives it. A workbook built from the `.xlsm`
   then links to it.
 
-The sheet is not protected, and its inputs are its only unlocked cells. The
-new workbook is not saved: the user saves it, or closes it.
+The sheet is not protected, and its inputs and the playground's are its only
+unlocked cells. The new workbook is not saved: the user saves it, or closes
+it.
 
 ## Navigation
 
@@ -391,15 +406,16 @@ records them. It reads:
     },
     "shDatesDemo": {
       "protection": {},
-      "input": ["D5:D13"],
-      "output": ["A1:N4", "A5:C13", "E5:N13", "A14:N72"]
+      "input": ["D5:D13", "D75:D84"],
+      "output": ["A1:N4", "A5:C13", "E5:N13", "A14:N74", "A75:C84", "E75:N84", "A85:N115"]
     }
   }
 }
 ```
 
 No sheet is protected unless a decision below says so, so neither sheet is
-protected. The demo's input cells are unlocked; every other cell keeps
+protected. The demo's input cells, the global inputs and the playground's,
+are unlocked; every other cell keeps
 Excel's default lock flag, which takes effect only
 if a later decision protects the sheet; the matrix still lists them as
 output, so that such a decision cannot leave a label or the stamp unlocked.

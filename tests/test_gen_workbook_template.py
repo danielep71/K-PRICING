@@ -185,16 +185,28 @@ class DemoSheetTest(unittest.TestCase):
                   for name in re.findall(r"\b(KPR_Dates_\w+)\(", formula)}
         self.assertEqual(called, functions)
 
-    def test_each_row_shows_the_formula_it_calculates(self) -> None:
+    def test_each_row_names_the_function_it_calculates(self) -> None:
         shown = [(number, cell.text) for number, cell in
                  ((int(ref[1:]), cell) for ref, cell in self.cells.items() if ref[0] == "C")
-                 if cell.style == gen_workbook_template.DEMO_FORMULA_TEXT]
+                 if cell.style == gen_workbook_template.DEMO_FUNCTION]
         self.assertEqual(len(shown), sum(len(item.rows) for item in demo_dates.SECTIONS))
         for number, text in shown:
             with self.subTest(row=number):
-                self.assertEqual(self.cells[f"D{number}"].formula, text)
+                self.assertTrue(self.cells[f"D{number}"].formula.startswith(f"={text}("))
                 self.assertNotIn("KPR_", self.cells[f"E{number}"].formula)
                 self.assertIn(f"D{number}", self.cells[f"F{number}"].formula)
+
+    def test_the_playground_calls_every_function_and_shows_its_formula(self) -> None:
+        outputs = {ref: cell for ref, cell in self.cells.items()
+                   if cell.style in (gen_workbook_template.DEMO_OUTPUT,
+                                     gen_workbook_template.DEMO_OUTPUT_DATE)}
+        called = {name for cell in outputs.values()
+                  for name in re.findall(r"\b(KPR_Dates_\w+)\(", cell.formula)}
+        self.assertEqual(len(called), 22)
+        for ref in outputs:
+            with self.subTest(cell=ref):
+                self.assertEqual(self.cells[f"E{ref[1:]}"].formula, f"=FORMULATEXT({ref})")
+        self.assertNotRegex(" ".join(cell.formula for cell in outputs.values()), r"\{\w+\}")
 
     def test_every_input_is_named_unlocked_and_used(self) -> None:
         names = {item.name: item.cell for item in LAYOUT.names if item.sheet == "shDatesDemo"}
@@ -202,8 +214,7 @@ class DemoSheetTest(unittest.TestCase):
         for item in demo_dates.INPUTS:
             with self.subTest(name=item.name):
                 cell = self.cells[names[item.name]]
-                self.assertIn(cell.style, (gen_workbook_template.DEMO_INPUT,
-                                           gen_workbook_template.DEMO_INPUT_DATE))
+                self.assertIn(cell.style, gen_workbook_template.DEMO_INPUT_FORMATS)
                 self.assertRegex(text, rf"\b{item.name}\b")
         self.assertNotRegex(text, r"\{IN\}|\{SRC\}")
 
@@ -260,11 +271,81 @@ class DemoSheetTest(unittest.TestCase):
         sheet = parts()["xl/worksheets/sheet2.xml"].decode()
         self.assertEqual(sheet.count("<f "), len(self.formulas()))
         self.assertEqual(sheet.count('cm="1"><f t="array"'), len(self.formulas()))
-        self.assertIn('<f t="array" ref="I35:I64">_xlfn.SEQUENCE(30,1,DateIn,25)</f>', sheet)
-        self.assertIn("KPR_Dates_DaysInMonth(_xlfn.ANCHORARRAY(I35))", sheet)
+        self.assertIn('<f t="array" ref="I38:I67">_xlfn.SEQUENCE(30,1,DateIn,25)</f>', sheet)
+        self.assertIn("KPR_Dates_DaysInMonth(_xlfn.ANCHORARRAY(I38))", sheet)
+        self.assertIn("_xlfn.FORMULATEXT(", sheet)
         self.assertIn('fullCalcOnLoad="1"', parts()["xl/workbook.xml"].decode())
         self.assertIn("XLDAPR", parts()["xl/metadata.xml"].decode())
         self.assertIn('<hyperlink ref="D1" location="Home!A1" display="Home"/>', sheet)
+
+    def test_the_demo_uses_aptos_and_freezes_its_inputs(self) -> None:
+        styles = parts()["xl/styles.xml"].decode()
+        self.assertNotIn("Calibri", styles)
+        self.assertEqual(set(re.findall(r'<name val="([^"]+)"/>', styles)), {"Aptos"})
+        sheet = parts()["xl/worksheets/sheet2.xml"].decode()
+        frozen = 4 + len(demo_dates.INPUTS)
+        self.assertIn(f'<pane ySplit="{frozen}" topLeftCell="A{frozen + 1}"', sheet)
+        self.assertIn(f'<col min="{len(gen_workbook_template.DEMO_WIDTHS) + 1}" max="16384"',
+                      sheet)
+
+    def test_each_box_frames_written_cells_in_black(self) -> None:
+        borders = gen_workbook_template.demo_borders(LAYOUT)
+        written = {(row.number, gen_workbook_template.column(cell.column))
+                   for row in self.rows for cell in row.cells}
+        self.assertLessEqual(set(borders), written)
+        for box in gen_workbook_template.demo_sheet(LAYOUT).boxes:
+            with self.subTest(box=box.address):
+                self.assertEqual(borders[(box.top, box.left)].left, "000000")
+                self.assertEqual(borders[(box.top, box.left)].top, "000000")
+                self.assertEqual(borders[(box.bottom, box.right)].right, "000000")
+                self.assertEqual(borders[(box.bottom, box.right)].bottom, "000000")
+
+    def test_a_box_over_an_unwritten_cell_is_refused(self) -> None:
+        sheet = gen_workbook_template.demo_sheet(LAYOUT)
+        sheet.box(200, "C", 200, "D")
+        with unittest.mock.patch.object(gen_workbook_template, "demo_sheet", return_value=sheet), \
+                self.assertRaisesRegex(build_workbook.BuildError, "C200, which holds no cell"):
+            gen_workbook_template.framed_rows(LAYOUT)
+
+    def test_the_lists_offer_real_choices_to_the_inputs_that_name_them(self) -> None:
+        sheet = gen_workbook_template.demo_sheet(LAYOUT)
+        lists = {item.source: item.cells for item in sheet.validations if item.source}
+        inputs = [(f"D{index}", item.choices) for index, item in enumerate(demo_dates.INPUTS, 5)]
+        expected_values: dict[str, list[demo_dates.Value]] = {
+            "bool": [True, False], "weekday": list(range(1, 8)),
+            "occurrence": list(range(1, 6))}
+        for cell, kind in inputs:
+            if not kind:
+                continue
+            with self.subTest(cell=cell):
+                source = next(source for source, cells in lists.items() if cell in cells)
+                first, last = (int(part.split("$")[-1]) for part in source.split(":"))
+                values = [self.cells[f"N{row}"].value for row in range(first, last + 1)]
+                self.assertEqual(values, expected_values[kind])
+                self.assertEqual([type(value) for value in values],
+                                 [type(value) for value in expected_values[kind]])
+        sheet_xml = parts()["xl/worksheets/sheet2.xml"].decode()
+        self.assertIn('<dataValidation type="list" allowBlank="1" showErrorMessage="1" '
+                      'sqref="D10 D13 D80 D83"><formula1>$N$5:$N$6</formula1>', sheet_xml)
+        self.assertLess(sheet_xml.index("<dataValidations"), sheet_xml.index("<hyperlinks"))
+
+    def test_each_case_input_shows_its_rule(self) -> None:
+        prompts = {item.cells[0]: item.message
+                   for item in gen_workbook_template.demo_sheet(LAYOUT).validations
+                   if not item.source}
+        rules = [case.rule for table in (demo_dates.CASES, demo_dates.LIMITS)
+                 for case in table.cases]
+        self.assertEqual(sorted(prompts.values()), sorted(rules))
+        for cell in prompts:
+            with self.subTest(cell=cell):
+                self.assertTrue(cell.startswith("I"))
+                self.assertLessEqual(len(prompts[cell]), gen_workbook_template.PROMPT_TEXT)
+
+    def test_dates_take_the_regional_short_date(self) -> None:
+        styles = parts()["xl/styles.xml"].decode()
+        self.assertNotIn("<numFmts", styles)
+        self.assertIn('numFmtId="14"', styles)
+        self.assertNotIn("yyyy-mm-dd", styles)
 
     def test_file_formulas(self) -> None:
         self.assertEqual(gen_workbook_template.file_formula("=ROWS(SEQUENCE(2))+ROWS(I36#)"),

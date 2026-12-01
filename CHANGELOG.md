@@ -342,6 +342,27 @@ Use only the categories an entry needs.
   Nothing was run in Excel in this change
   ([#59](https://github.com/danielep71/K-PRICING/issues/59)).
 
+- The Dates Demo sheet, in the template and as the Ribbon builds it, follows
+  the reference demo layout, in Aptos:
+  - black and navy title bands;
+  - tables framed in black with light lines inside, under navy bands and grey
+    headers;
+  - the inputs in Excel's *Input* colours, frozen with the title band;
+  - the sections in the order Day, Month and Year primitives, Date arithmetic,
+    EOM policy, Weekday locators and Pillars, each row naming its function;
+  - the side panel in `I` to `L`;
+  - a new Playground, which calls every function on inputs of its own and
+    shows each formula's text with `FORMULATEXT`;
+  - drop-down lists on the Boolean, weekday and occurrence inputs, whose
+    choices are real Booleans and numbers in a hidden column, so that they
+    work in any language of Excel;
+  - the rule of each error case, shown when its input is selected;
+  - dates in Excel's regional short date format.
+
+  The statuses, the checks and their count (57) are unchanged. Nothing was run
+  in Excel in this change
+  ([#59](https://github.com/danielep71/K-PRICING/issues/59)).
+
 ### Changed
 
 - The facade module of the 22 date functions is `KPR_DATES_DAYS`, no longer
