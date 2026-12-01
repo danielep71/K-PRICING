@@ -352,7 +352,12 @@ Use only the categories an entry needs.
     EOM policy, Weekday locators and Pillars, each row naming its function;
   - the side panel in `I` to `L`;
   - a new Playground, which calls every function on inputs of its own and
-    shows each formula's text with `FORMULATEXT`.
+    shows each formula's text with `FORMULATEXT`;
+  - drop-down lists on the Boolean, weekday and occurrence inputs, whose
+    choices are real Booleans and numbers in a hidden column, so that they
+    work in any language of Excel;
+  - the rule of each error case, shown when its input is selected;
+  - dates in Excel's regional short date format.
 
   The statuses, the checks and their count (57) are unchanged. Nothing was run
   in Excel in this change

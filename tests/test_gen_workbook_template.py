@@ -307,6 +307,46 @@ class DemoSheetTest(unittest.TestCase):
                 self.assertRaisesRegex(build_workbook.BuildError, "C200, which holds no cell"):
             gen_workbook_template.framed_rows(LAYOUT)
 
+    def test_the_lists_offer_real_choices_to_the_inputs_that_name_them(self) -> None:
+        sheet = gen_workbook_template.demo_sheet(LAYOUT)
+        lists = {item.source: item.cells for item in sheet.validations if item.source}
+        inputs = [(f"D{index}", item.choices) for index, item in enumerate(demo_dates.INPUTS, 5)]
+        expected_values: dict[str, list[demo_dates.Value]] = {
+            "bool": [True, False], "weekday": list(range(1, 8)),
+            "occurrence": list(range(1, 6))}
+        for cell, kind in inputs:
+            if not kind:
+                continue
+            with self.subTest(cell=cell):
+                source = next(source for source, cells in lists.items() if cell in cells)
+                first, last = (int(part.split("$")[-1]) for part in source.split(":"))
+                values = [self.cells[f"N{row}"].value for row in range(first, last + 1)]
+                self.assertEqual(values, expected_values[kind])
+                self.assertEqual([type(value) for value in values],
+                                 [type(value) for value in expected_values[kind]])
+        sheet_xml = parts()["xl/worksheets/sheet2.xml"].decode()
+        self.assertIn('<dataValidation type="list" allowBlank="1" showErrorMessage="1" '
+                      'sqref="D10 D13 D80 D83"><formula1>$N$5:$N$6</formula1>', sheet_xml)
+        self.assertLess(sheet_xml.index("<dataValidations"), sheet_xml.index("<hyperlinks"))
+
+    def test_each_case_input_shows_its_rule(self) -> None:
+        prompts = {item.cells[0]: item.message
+                   for item in gen_workbook_template.demo_sheet(LAYOUT).validations
+                   if not item.source}
+        rules = [case.rule for table in (demo_dates.CASES, demo_dates.LIMITS)
+                 for case in table.cases]
+        self.assertEqual(sorted(prompts.values()), sorted(rules))
+        for cell in prompts:
+            with self.subTest(cell=cell):
+                self.assertTrue(cell.startswith("I"))
+                self.assertLessEqual(len(prompts[cell]), gen_workbook_template.PROMPT_TEXT)
+
+    def test_dates_take_the_regional_short_date(self) -> None:
+        styles = parts()["xl/styles.xml"].decode()
+        self.assertNotIn("<numFmts", styles)
+        self.assertIn('numFmtId="14"', styles)
+        self.assertNotIn("yyyy-mm-dd", styles)
+
     def test_file_formulas(self) -> None:
         self.assertEqual(gen_workbook_template.file_formula("=ROWS(SEQUENCE(2))+ROWS(I36#)"),
                          "ROWS(_xlfn.SEQUENCE(2))+ROWS(_xlfn.ANCHORARRAY(I36))")

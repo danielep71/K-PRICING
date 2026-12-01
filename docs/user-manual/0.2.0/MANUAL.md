@@ -337,7 +337,8 @@ them. The demo shows each function at work on inputs you can change:
 
 - **Global inputs.** The orange cells at the top, one for each argument name,
   stay in view while you scroll. Change `DateIn`, `nDays` and the others and
-  the whole sheet follows.
+  the whole sheet follows. The Boolean inputs, the weekday index and the
+  occurrence offer a drop-down list.
 - **Sections.** Day, Month and Year primitives, Date arithmetic, the EOM
   policy, Weekday locators and Pillars. Each row names the function, shows its
   result, a formula of Excel's own functions that should give the same
@@ -348,13 +349,14 @@ them. The demo shows each function at work on inputs you can change:
   `FAIL`: anything else; none should appear.
 - **Side panel.** It counts the statuses, lists inputs that must give an error
   value with the error expected, spills one formula over 30 dates, and shows the
-  limits of arrays.
+  limits of arrays. Select the input of a case to read the rule it shows.
 - **Playground.** Below the sections, orange inputs of its own and every
   function on them, with the text of each formula beside its result. Use it to
   try values without touching the checks; it has no status.
 
-The spill and the array limits need an Excel with dynamic arrays; elsewhere
-their statuses are `FAIL`. The sheet calculates when the workbook opens, and a
+Dates show in the short date format of your regional settings. The spill and
+the array limits need an Excel with dynamic arrays; elsewhere their statuses
+are `FAIL`. The sheet calculates when the workbook opens, and a
 built demo is calculated as soon as it is written. The built demo has no link
 back to `Home`, and none of its sheets is protected.
 

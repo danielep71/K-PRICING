@@ -23,7 +23,9 @@ the link back to Home, then the inputs, frozen with the title band, one row
 per function call with the function's result beside a formula of Excel's own
 functions and a status, a playground that calls every function on inputs of
 its own, and a side panel of checks, cases, a spill and the array limits. Its
-tables are framed in black with light lines inside (Box). Its formulas are
+tables are framed in black with light lines inside (Box); its Boolean, weekday
+and occurrence inputs offer drop-down lists of choices held in a hidden column,
+and each case's input shows its rule when selected (Validation). Its formulas are
 live: Excel calculates them when it opens the workbook, as dynamic-array
 formulas. Only its input cells are unlocked.
 
@@ -121,7 +123,8 @@ DEMO_SHEET = "shDatesDemo"
 DEMO_CHECKS = "DatesDemo_Checks"
 # The demo's dates are serials of the 1900 date system, the system of the workbook.
 EPOCH = datetime.date(1899, 12, 30)
-DATE_FORMAT_ID, TEXT_FORMAT_ID = 164, 49
+# Dates take Excel's built-in short date (14), which follows the regional settings.
+DATE_FORMAT_ID, TEXT_FORMAT_ID = 14, 49
 # Excel calls the functions of Excel 2010 and later by a prefixed name in the file.
 FILE_NAMES = (("SEQUENCE(", "_xlfn.SEQUENCE("), ("FORMULATEXT(", "_xlfn.FORMULATEXT("))
 
@@ -326,15 +329,53 @@ class Border:
                 f"{side('top', self.top)}{side('bottom', self.bottom)}<diagonal/></border>")
 
 
+@dataclass(frozen=True)
+class Validation:
+    """A data validation: a drop-down list of the cells of ``source``, or, without a
+    source, a message shown when one of ``cells`` is selected."""
+
+    cells: tuple[str, ...]
+    source: str = ""
+    title: str = ""
+    message: str = ""
+
+    def xml(self) -> str:
+        sqref = " ".join(self.cells)
+        if self.source:
+            return (f'<dataValidation type="list" allowBlank="1" showErrorMessage="1" '
+                    f'sqref="{sqref}"><formula1>{escape(self.source)}</formula1>'
+                    "</dataValidation>")
+        return (f'<dataValidation allowBlank="1" showInputMessage="1" '
+                f"promptTitle={quoteattr(self.title)} prompt={quoteattr(self.message)} "
+                f'sqref="{sqref}"/>')
+
+
+# The column, hidden, that holds the choices of the demo's drop-down lists, and its
+# first row.
+CHOICES_COLUMN, CHOICES_ROW = "N", 5
+# Excel's limits on the title and the text of a data validation's message.
+PROMPT_TITLE, PROMPT_TEXT = 32, 255
+
+
 @dataclass
 class DemoSheet:
     """The demo's rows as they are written: cells by row, heights, the cells
-    every status is in, and the boxes that frame its tables."""
+    every status is in, the boxes that frame its tables, and its data validations."""
 
     cells: dict[int, list[Cell]]
     heights: dict[int, float]
     statuses: list[str]
     boxes: list[Box]
+    validations: list[Validation] = dataclasses.field(default_factory=list)
+    lists: dict[str, list[str]] = dataclasses.field(default_factory=dict)
+
+    def choose(self, kind: str, cell: str) -> None:
+        """Offers ``cell`` the drop-down list of ``kind``, one of demo_dates.LISTS."""
+        if kind:
+            if kind not in demo_dates.LISTS:
+                raise build_workbook.BuildError(f"tools/demo_dates.py: no list of choices "
+                                                f"named {kind!r}")
+            self.lists.setdefault(kind, []).append(cell)
 
     def put(self, row: int, *cells: Cell, height: float | None = None) -> None:
         self.cells.setdefault(row, []).extend(cells)
@@ -384,6 +425,7 @@ def write_inputs(sheet: DemoSheet, layout: build_workbook.Layout, row: int) -> i
         sheet.put(index, Cell("C", item.label, DEMO_LABEL),
                   Cell("D", "", value_style(item.value, DEMO_INPUT_DATE, DEMO_INPUT_TEXT,
                                             DEMO_INPUT), value=item.value))
+        sheet.choose(item.choices, f"D{index}")
     last = row + len(demo_dates.INPUTS)
     sheet.box(row + 1, "C", last, "C", MAIN_LINE)
     sheet.box(row + 1, "D", last, "D", INPUT_LINE)
@@ -430,6 +472,7 @@ def write_playground(sheet: DemoSheet, row: int) -> int:
         sheet.put(index, Cell("C", entry.label, DEMO_PLAY_LABEL),
                   Cell("D", "", value_style(entry.value, DEMO_INPUT_DATE, DEMO_INPUT_TEXT,
                                             DEMO_INPUT), value=entry.value))
+        sheet.choose(entry.choices, f"D{index}")
     last = row + len(demo_dates.PLAYGROUND_INPUTS)
     sheet.box(row + 1, "C", last, "C", MAIN_LINE)
     sheet.box(row + 1, "D", last, "D", INPUT_LINE)
@@ -472,6 +515,10 @@ def write_cases(sheet: DemoSheet, table: demo_dates.CaseTable, row: int) -> int:
                        formula=case.formula.replace("{IN}", f"I{row}")),
                   Cell("K", "", DEMO_VALUE, value=case.expected))
         sheet.status(row, "L", status_formula(f"J{row}", f"K{row}"))
+        if len(case.rule) > PROMPT_TEXT:
+            raise build_workbook.BuildError(f"tools/demo_dates.py: the rule {case.rule!r} is "
+                                            f"longer than Excel's {PROMPT_TEXT} characters")
+        sheet.validations.append(Validation((f"I{row}",), title="Rule", message=case.rule))
     sheet.box(first, SIDE_FIRST, row, SIDE_LAST, SIDE_LINE)
     return row
 
@@ -539,6 +586,21 @@ def write_checks(sheet: DemoSheet, layout: build_workbook.Layout, row: int) -> N
                                  "every status recalculates.", DEMO_ITALIC))
 
 
+def write_choices(sheet: DemoSheet) -> None:
+    """The choices of the drop-down lists in the hidden column CHOICES_COLUMN, and one
+    list validation per kind, over the inputs that offer it, before the messages."""
+    for index, value in enumerate(demo_dates.CHOICES, CHOICES_ROW):
+        sheet.put(index, Cell(CHOICES_COLUMN, "", CENTERED, value=value))
+    lists = []
+    for kind, (first, stop) in demo_dates.LISTS.items():
+        cells = sheet.lists.get(kind)
+        if cells:
+            source = (f"${CHOICES_COLUMN}${CHOICES_ROW + first}:"
+                      f"${CHOICES_COLUMN}${CHOICES_ROW + stop - 1}")
+            lists.append(Validation(tuple(cells), source))
+    sheet.validations[:0] = lists
+
+
 def demo_sheet(layout: build_workbook.Layout) -> DemoSheet:
     """The Dates Demo sheet: its cells, heights, statuses and boxes."""
     sheet = DemoSheet({}, {}, [], [])
@@ -558,6 +620,7 @@ def demo_sheet(layout: build_workbook.Layout) -> DemoSheet:
     write_cases(sheet, demo_dates.LIMITS, side + 2)
     # The checks count every status above, so they are written last, at the top.
     write_checks(sheet, layout, 4)
+    write_choices(sheet)
     return sheet
 
 
@@ -611,8 +674,9 @@ def demo_inputs(layout: build_workbook.Layout) -> list[str]:
 def demo_protection(layout: build_workbook.Layout) -> dict[str, list[str]]:
     """The demo's input and output ranges, as the protection matrix records them: the
     inputs, which are all in column D, and every other cell of the rows written."""
-    last = demo_rows(layout)[-1].number
-    edge = letter(len(DEMO_WIDTHS))
+    rows = demo_rows(layout)
+    last = rows[-1].number
+    edge = letter(max(column(cell.column) for row in rows for cell in row.cells))
     inputs = demo_inputs(layout)
     output, top = [], 1
     for item in inputs:
@@ -791,7 +855,7 @@ FILLS: tuple[str | None, ...] = (None, None, BLUE, BLACK, DEMO_NAVY, HEADER_GREY
 # follow them in the file, one per combination of lines its boxes give a cell.
 TABLE_BORDERS = 2 * len(POSITIONS)
 # The number formats the cell formats use, by id.
-NUMBER_FORMATS = {0: "General", DATE_FORMAT_ID: "yyyy-mm-dd", TEXT_FORMAT_ID: "@"}
+NUMBER_FORMATS = {0: "General", DATE_FORMAT_ID: "m/d/yyyy", TEXT_FORMAT_ID: "@"}
 
 
 def cell_formats() -> list[CellFormat]:
@@ -886,8 +950,6 @@ def styles(borders: Sequence[Border] = (), framed: Sequence[tuple[int, int]] = (
         cells += (f'<xf numFmtId="{item.number}" fontId="{item.font}" fillId="{item.fill}" '
                   f'borderId="{item.border}" xfId="0"{flags}{tail}')
     return xml(f'<styleSheet xmlns="{MAIN}">'
-               f'<numFmts count="1"><numFmt numFmtId="{DATE_FORMAT_ID}" '
-               f'formatCode="{NUMBER_FORMATS[DATE_FORMAT_ID]}"/></numFmts>'
                f'<fonts count="{len(FONTS)}">{"".join(font.xml() for font in FONTS)}</fonts>'
                f'<fills count="{len(FILLS)}">{fills}</fills>'
                f'<borders count="{len(parts_)}">{"".join(parts_)}</borders>'
@@ -968,7 +1030,8 @@ def cell_xml(reference: str, cell: Cell, row: int) -> str:
     return f"{head}/>"
 
 
-def sheet_xml(rows: Sequence[Row], layout: SheetLayout = HOME_LAYOUT) -> bytes:
+def sheet_xml(rows: Sequence[Row], layout: SheetLayout = HOME_LAYOUT,
+              validations: Sequence[Validation] = ()) -> bytes:
     body, links = [], []
     for row in rows:
         cells = ""
@@ -991,6 +1054,9 @@ def sheet_xml(rows: Sequence[Row], layout: SheetLayout = HOME_LAYOUT) -> bytes:
     options = "".join(f' {name}="1"' for name, value in PROTECTION.items() if value)
     protection = f"<sheetProtection{options}/>" if PROTECTION.get("sheet") else ""
     hyperlinks = f"<hyperlinks>{''.join(links)}</hyperlinks>" if links else ""
+    checks = (f'<dataValidations count="{len(validations)}">'
+              f"{''.join(item.xml() for item in validations)}</dataValidations>"
+              if validations else "")
     selected = ' tabSelected="1"' if layout.selected else ""
     active = layout.active_cell
     return xml(
@@ -1002,7 +1068,7 @@ def sheet_xml(rows: Sequence[Row], layout: SheetLayout = HOME_LAYOUT) -> bytes:
         f'state="frozen"/><selection pane="bottomLeft" activeCell="{active}" sqref="{active}"/>'
         '</sheetView></sheetViews><sheetFormatPr defaultColWidth="0" defaultRowHeight="15"/>'
         f'<cols>{columns}</cols><sheetData>{"".join(body)}</sheetData>'
-        f"{protection}{hyperlinks}"
+        f"{protection}{checks}{hyperlinks}"
         '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" '
         'footer="0.3"/><pageSetup orientation="landscape" fitToHeight="0"/></worksheet>')
 
@@ -1023,7 +1089,7 @@ def parts(layout: build_workbook.Layout) -> dict[str, bytes]:
     for index, sheet in enumerate(template_sheets(layout), 1):
         found[f"xl/worksheets/sheet{index}.xml"] = (
             sheet_xml(home_rows(layout)) if sheet.code_name == "shHome"
-            else sheet_xml(demo, DEMO_LAYOUT))
+            else sheet_xml(demo, DEMO_LAYOUT, demo_sheet(layout).validations))
     return found
 
 

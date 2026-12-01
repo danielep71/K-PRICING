@@ -152,9 +152,14 @@ Rows 1 to 13 are frozen, the title band and the inputs. Below them:
 - Every formula is a dynamic-array formula, and Excel calculates the sheet
   when it opens the workbook. The spill and the array limits need an Excel
   with dynamic arrays; elsewhere their statuses are `FAIL`.
+- **Lists and messages:** the Boolean inputs, the weekday indexes and the
+  occurrences offer a drop-down list of `TRUE` and `FALSE`, 1 to 7 or 1 to 5.
+  The choices are real Booleans and numbers in column `N`, which is hidden,
+  so that a choice is a Boolean or a number in any language of Excel.
+  Selecting the input of a case shows the rule that case illustrates.
 - Columns: `A` and `B` 3, `C` 38, `D` to `F` 17.86, `G` 80.71, `H` 3, `I`
-  14, `J` to `L` 17.86, `M` 3; the columns after `M` are hidden. Dates show
-  as `yyyy-mm-dd`.
+  14, `J` to `L` 17.86, `M` 3; the columns after `M` are hidden. Dates take
+  Excel's short date format, which follows the regional settings.
 
 **The demo in a new workbook.** The sheets of an add-in are hidden, so the
 **Build demo** button of the Ribbon's *Date functions* group, and **Build the
@@ -165,8 +170,8 @@ workbook of one sheet, `Dates Demo`, on the 1900 date system.
 `tools/gen_workbook_template.py` lays out from `tools/demo_dates.py`, so the
 two cannot drift; `tests/test_gen_demo_builder.py` compares the module with
 the committed template cell by cell. The built sheet has the template's
-names, column widths, row heights, formats, frames, frozen rows, inputs and
-formulas, with two differences:
+names, column widths, row heights, formats, frames, frozen rows, lists,
+messages, inputs and formulas, with two differences:
 
 - `D1` keeps the black band without the link: the new workbook has no Home;
 - each formula calls the functions without a prefix when K-PRICING runs as an
@@ -402,7 +407,7 @@ records them. It reads:
     "shDatesDemo": {
       "protection": {},
       "input": ["D5:D13", "D75:D84"],
-      "output": ["A1:M4", "A5:C13", "E5:M13", "A14:M74", "A75:C84", "E75:M84", "A85:M115"]
+      "output": ["A1:N4", "A5:C13", "E5:N13", "A14:N74", "A75:C84", "E75:N84", "A85:N115"]
     }
   }
 }

@@ -37,11 +37,20 @@ class ErrorValue:
 Value = float | int | bool | str | datetime.date | ErrorValue | None
 
 
+# The choices an input offers in a drop-down list, by kind: a Boolean, a weekday
+# index and an occurrence. CHOICES holds them in order; each kind takes the
+# first ones it needs, so that the list holds real Booleans and numbers in any
+# language of Excel.
+CHOICES: tuple[Value, ...] = (True, False, 1, 2, 3, 4, 5, 6, 7)
+LISTS = {"bool": (0, 2), "weekday": (2, 9), "occurrence": (2, 7)}
+
+
 @dataclass(frozen=True)
 class Input:
     label: str
     name: str
     value: Value
+    choices: str = ""
 
 
 @dataclass(frozen=True)
@@ -62,7 +71,7 @@ class Section:
 @dataclass(frozen=True)
 class Case:
     """A case: its input, the formula, the expected value, and the rule it shows, which
-    documents the case in this file; the sheet does not show it."""
+    the sheet shows when the case's input cell is selected."""
 
     value: Value
     formula: str
@@ -98,6 +107,7 @@ class PlayInput:
     label: str
     key: str
     value: Value
+    choices: str = ""
 
 
 @dataclass(frozen=True)
@@ -123,10 +133,10 @@ INPUTS = (
     Input("nWeeks", "nWeeks", 3),
     Input("nMonths", "nMonths", 1),
     Input("nYears", "nYears", 2),
-    Input("Keep EOM", "KeepEOM", True),
-    Input("Weekday index (1..7)", "WdIndex", 4),
-    Input("Occurrence n (1..5)", "nOccur", 2),
-    Input("WeekBase Monday (FALSE = Sunday)", "WeekBaseMonday", True),
+    Input("Keep EOM", "KeepEOM", True, "bool"),
+    Input("Weekday index (1..7)", "WdIndex", 4, "weekday"),
+    Input("Occurrence n (1..5)", "nOccur", 2, "occurrence"),
+    Input("WeekBase Monday (FALSE = Sunday)", "WeekBaseMonday", True, "bool"),
 )
 
 # Formula pieces the references share.
@@ -304,10 +314,10 @@ PLAYGROUND_INPUTS = (
     PlayInput("Add # of Weeks", "Weeks", 3),
     PlayInput("Add # of Months", "Months", 3),
     PlayInput("Add # of Years", "Years", 5),
-    PlayInput("Keep EOM", "KeepEOM", True),
-    PlayInput("Weekday wanted (1..7)", "Weekday", 5),
-    PlayInput("n (occurrence)", "Occurrence", 3),
-    PlayInput("WeekBase Monday (TRUE/FALSE)", "WeekBase", True),
+    PlayInput("Keep EOM", "KeepEOM", True, "bool"),
+    PlayInput("Weekday wanted (1..7)", "Weekday", 5, "weekday"),
+    PlayInput("n (occurrence)", "Occurrence", 3, "occurrence"),
+    PlayInput("WeekBase Monday (TRUE/FALSE)", "WeekBase", True, "bool"),
     PlayInput("Pillar", "Pillar", "1Y6M"),
 )
 

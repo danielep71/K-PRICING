@@ -206,6 +206,21 @@ def box_lines(layout: build_workbook.Layout) -> list[str]:
     return lines
 
 
+def validation_lines(layout: build_workbook.Layout) -> list[str]:
+    """One ApplyList or ApplyPrompt call per data validation of the demo, in its order."""
+    lines = []
+    for item in template.demo_sheet(layout).validations:
+        target = f'Sheet.Range("{",".join(item.cells)}")'
+        if item.source:
+            lines += [f"    'Offer the choices {item.source}",
+                      f'        ApplyList {target}, "={item.source}"']
+        else:
+            lines += [f"    'Explain the case of {item.cells[0]}",
+                      *statement(f"        ApplyPrompt {target}, {base.literal(item.title)}, ",
+                                 item.message)]
+    return lines
+
+
 def header(title: str, purpose: list[str], why: list[str], inputs: list[str],
            behavior: list[str], errors: list[str], dependencies: str) -> list[str]:
     return base.header(title, [("PURPOSE", purpose), ("WHY THIS EXISTS", why),
@@ -292,7 +307,7 @@ def module(root: Path) -> str:
 
     steps = ["DefineNames Sheet", "LayOut Sheet", "FormatCells Sheet",
              *(f"WritePart{index:02d} Sheet, Qualifier" for index in range(1, len(parts) + 1)),
-             "ShowDemo Sheet"]
+             "Validate Sheet", "ShowDemo Sheet"]
     lines += procedure(
         ["Public Sub WriteDemo(ByVal Sheet As Worksheet, ByVal Qualifier As String)"],
         header("WRITE THE DATE DEMO",
@@ -378,6 +393,19 @@ def module(root: Path) -> str:
                    ["Writes each text, value and formula of those rows."],
                    RAISES, "PutText, PutValue, PutFormula"),
             [*base.section("WRITE"), *content])
+
+    lines += procedure(
+        ["Private Sub Validate(ByVal Sheet As Worksheet)"],
+        header("OFFER THE LISTS AND THE RULES",
+               ["Gives the demo's inputs their drop-down lists and the inputs of its cases "
+                "the rule each", "illustrates."],
+               ["A list keeps a Boolean or an index valid, and a case explains itself when "
+                "it is selected."],
+               SHEET_INPUT,
+               ["Adds one list validation per kind of input, from the choices in the hidden "
+                "column, then", "one input message per case."],
+               RAISES, "ApplyList, ApplyPrompt"),
+        [*base.section("VALIDATE"), *validation_lines(layout)])
 
     start = template.DEMO_LAYOUT.active_cell
     lines += procedure(
@@ -475,6 +503,37 @@ def module(root: Path) -> str:
          "    'Frame the box in thin black lines",
          "        Target.BorderAround LineStyle:=xlContinuous, Weight:=xlThin, "
          "Color:=VBA.RGB(0, 0, 0)"])
+    lines += procedure(
+        ["Private Sub ApplyList(ByVal Target As Range, ByVal Source As String)"],
+        header("OFFER A DROP-DOWN LIST",
+               ["Lets the cells take only the values of a range, from a drop-down list."],
+               ["A list of cells holds real Booleans and numbers, which a list of texts "
+                "would not in every", "language of Excel."],
+               ["Target", "  The cells.", "", "Source",
+                "  The range of the choices, as a formula, such as \"=$N$5:$N$6\"."],
+               ["Replaces any validation of the cells; a blank stays allowed."],
+               RAISES, "Range.Validation"),
+        [*base.section("VALIDATE"), "    'Replace the validation with the list",
+         "        With Target.Validation", "            .Delete",
+         "            .Add Type:=xlValidateList, AlertStyle:=xlValidAlertStop, "
+         "Operator:=xlBetween, Formula1:=Source",
+         "            .IgnoreBlank = True", "            .InCellDropdown = True",
+         "        End With"])
+    lines += procedure(
+        ["Private Sub ApplyPrompt( _", "    ByVal Target As Range, _",
+         "    ByVal Title As String, _", "    ByVal Message As String)"],
+        header("SHOW A MESSAGE ON SELECTION",
+               ["Shows a message when one of the cells is selected, and accepts any value."],
+               ["Each case of the side panel explains the rule it illustrates."],
+               ["Target", "  The cells.", "", "Title", "  The message's title.", "",
+                "Message", "  The message, at most 255 characters."],
+               ["Replaces any validation of the cells with one that only shows the message."],
+               RAISES, "Range.Validation"),
+        [*base.section("VALIDATE"), "    'Replace the validation with a message",
+         "        With Target.Validation", "            .Delete",
+         "            .Add Type:=xlValidateInputOnly", "            .InputTitle = Title",
+         "            .InputMessage = Message", "            .ShowInput = True",
+         "        End With"])
     lines += procedure(
         ["Private Sub PutText(ByVal Cell As Range, ByVal Text As String)"],
         header("WRITE A TEXT",
