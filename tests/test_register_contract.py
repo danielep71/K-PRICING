@@ -36,10 +36,11 @@ def unquote(literal: str) -> str:
 
 
 def constants() -> dict[str, str]:
-    """The Private Const strings of M_Register, by name."""
+    """The Private Const strings of M_Register, by name: a literal on the declaration's
+    line or on its continuation line, before the declaration's trailing comment."""
     return {name: unquote(value) for name, value in
-            re.findall(r'^\s*Private Const (\w+)\s+As String = ("(?:[^"]|"")*")$',
-                       read(REGISTER), re.M)}
+            re.findall(r'^\s*Private Const (\w+)\s+As String = (?:_\n\s*)?'
+                       r'("(?:[^"]|"")*")(?:\s+\'[^\n]*)?$', read(REGISTER), re.M)}
 
 
 def registered() -> list[tuple[str, str, list[str]]]:

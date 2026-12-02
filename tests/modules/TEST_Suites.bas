@@ -60,7 +60,7 @@ Option Private Module
         "worksheet-cases=TEST_WorksheetCases.RunWorksheetCaseTests;" & _
         "excel-host=TEST_Host.RunHostTests;" & _
         "excel-oracle=TEST_ExcelOracle.RunExcelOracleTests;" & _
-        "ui=TEST_Ui.RunUiTests"
+        "ui=TEST_Ui.RunUiTests"    'Suite=runner pairs
 
     'The start of a passing RESULT record of the harness
     Private Const PASSED                As String = "RESULT=PASS"   'Passing record

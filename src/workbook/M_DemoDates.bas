@@ -58,7 +58,7 @@ Option Private Module
     Public Const DEMO_STATUSES          As Long = 57                        'Statuses on the sheet
 
     'The demo's input names, separated by ";", in the order of their cells
-    Public Const DEMO_INPUTS            As String = "DateIn;nDays;nWeeks;nMonths;nYears;KeepEOM;WdIndex;nOccur;WeekBaseMonday"
+    Public Const DEMO_INPUTS            As String = "DateIn;nDays;nWeeks;nMonths;nYears;KeepEOM;WdIndex;nOccur;WeekBaseMonday"    'Input names
 
 
 '
