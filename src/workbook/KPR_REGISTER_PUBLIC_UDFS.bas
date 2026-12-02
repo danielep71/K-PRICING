@@ -1,11 +1,11 @@
-Attribute VB_Name = "M_Register"
+Attribute VB_Name = "KPR_REGISTER_PUBLIC_UDFS"
 
 Option Explicit
 Option Private Module
 
 '
 '------------------------------------------------------------------------------
-' MODULE: M_Register
+' MODULE: KPR_REGISTER_PUBLIC_UDFS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The Excel adapter that registers the 22 KPR_Dates_* worksheet functions with the host: a
@@ -27,15 +27,18 @@ Option Private Module
 '     - RegisterFunctions        registers the 22 functions under the category CATEGORY_NAME
 '     - UnregisterFunctions      returns the 22 functions to the User Defined category with no
 '                                description
+'     - TryRegisterFunction      registers one function by its name
+'     - LastReport               the functions Excel refused at the last call, and why
 '     - RegisteredName           the name of one function, by its position
 '     - RegisteredArgumentCount  the number of arguments of one function, by its position
-'   Both are repeatable: every call sets the same options again, so no call adds an entry.
+'   Registration is repeatable: every call sets the same options again, so no call adds an
+'   entry.
 '   The descriptions are the purposes and the argument texts of the facade's documentation,
 '   which restate calculation contracts CALC-02 to CALC-10.
 '
 ' ERROR POLICY
-'   No member raises; a failure of one function is counted, never raised, and the others are
-'   still processed.
+'   No member raises; a failure of one function is counted and reported by LastReport, never
+'   raised, and the others are still processed.
 '
 ' DEPENDENCIES
 '   The Excel object model (Application.MacroOptions, ThisWorkbook.Name). Calculation
@@ -48,9 +51,11 @@ Option Private Module
 '     but cannot delete its name from the running session
 '   - Excel limits a description to 255 characters
 '   - Option Private Module keeps every member out of the Excel function list
+'   - The report of the last call is kept in the module, so a reset of the VBA project
+'     empties it
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-02
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -83,6 +88,12 @@ Option Private Module
     Private Const ARG_WEEKDAY           As String = _
         "A weekday number, 1 to 7, in the weekday base; a scalar, an array or a Range."    'Weekday
 
+'------------------------------------------------------------------------------
+' PRIVATE STATE
+'------------------------------------------------------------------------------
+    'What the last registration, unregistration or single registration was refused
+    Private mLastReport                 As String           'Refused functions and why
+
 
 '
 '------------------------------------------------------------------------------
@@ -113,39 +124,45 @@ Public Function RegisterFunctions() As Long
 '
 ' BEHAVIOR
 '   Describes each function in turn and gives MacroOptions its category, description and
-'   argument descriptions. A function that fails does not stop the others.
+'   argument descriptions. A function that fails does not stop the others; LastReport names
+'   it and the host's error.
 '
 ' ERROR POLICY
 '   Does not raise.
 '
 ' DEPENDENCIES
-'   Describe, ApplyOptions
+'   Describe, ApplyOptions, NoteRefusal
 '
 ' NOTES
 '   Repeatable: a second call sets the same options and changes nothing else
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-02
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Register.RegisterFunctions"
+    Const PROC_NAME     As String = "KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions"
 
     Dim Index           As Long         'Position of the function, 1 to FUNCTION_COUNT
     Dim FunctionName    As String       'Name of the function
     Dim Summary         As String       'Description of the function
     Dim ArgTexts        As Variant      'Argument descriptions, Empty for none
+    Dim Why             As String       'Why the host refused a function
 
 '------------------------------------------------------------------------------
 ' REGISTER
 '------------------------------------------------------------------------------
-    'Register every function, counting those the host accepted
+    'Start a new report
+        mLastReport = vbNullString
+    'Register every function, counting those the host accepted and reporting the others
         For Index = 1 To FUNCTION_COUNT
             Describe Index, FunctionName, Summary, ArgTexts
-            If ApplyOptions(FunctionName, Summary, CATEGORY_NAME, ArgTexts) Then
+            If ApplyOptions(FunctionName, Summary, CATEGORY_NAME, ArgTexts, Why) Then
                 RegisterFunctions = RegisterFunctions + 1
+            Else
+                NoteRefusal FunctionName, Why
             End If
         Next Index
 
@@ -174,36 +191,39 @@ Public Function UnregisterFunctions() As Long
 ' BEHAVIOR
 '   Describes each function in turn, replaces its category with the User Defined category,
 '   its description with an empty text and each argument description with an empty text. A
-'   function that fails does not stop the others.
+'   function that fails does not stop the others; LastReport names it and the host's error.
 '
 ' ERROR POLICY
 '   Does not raise.
 '
 ' DEPENDENCIES
-'   Describe, ApplyOptions
+'   Describe, ApplyOptions, NoteRefusal
 '
 ' NOTES
 '   Repeatable. The category name stays in the list until Excel closes
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-02
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Register.UnregisterFunctions"
+    Const PROC_NAME     As String = "KPR_REGISTER_PUBLIC_UDFS.UnregisterFunctions"
 
     Dim Index           As Long         'Position of the function, 1 to FUNCTION_COUNT
     Dim Position        As Long         'Position of an argument
     Dim FunctionName    As String       'Name of the function
     Dim Summary         As String       'Description of the function
     Dim ArgTexts        As Variant      'Argument descriptions, Empty for none
+    Dim Why             As String       'Why the host refused a function
 
 '------------------------------------------------------------------------------
 ' CLEAR
 '------------------------------------------------------------------------------
-    'Clear every function, counting those the host accepted
+    'Start a new report
+        mLastReport = vbNullString
+    'Clear every function, counting those the host accepted and reporting the others
         For Index = 1 To FUNCTION_COUNT
             Describe Index, FunctionName, Summary, ArgTexts
             If Not IsEmpty(ArgTexts) Then
@@ -211,10 +231,129 @@ Public Function UnregisterFunctions() As Long
                     ArgTexts(Position) = vbNullString
                 Next Position
             End If
-            If ApplyOptions(FunctionName, vbNullString, CATEGORY_USER_DEFINED, ArgTexts) Then
+            If ApplyOptions(FunctionName, vbNullString, CATEGORY_USER_DEFINED, ArgTexts, Why) Then
                 UnregisterFunctions = UnregisterFunctions + 1
+            Else
+                NoteRefusal FunctionName, Why
             End If
         Next Index
+
+End Function
+
+Public Function TryRegisterFunction(ByVal FunctionName As String) As Boolean
+
+'
+'------------------------------------------------------------------------------
+'                            REGISTER ONE FUNCTION
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Registers one function by its name and says whether the host accepted it.
+'
+' WHY THIS EXISTS
+'   A refusal of the host must be reported by name; a test reaches that path with a name the
+'   host cannot find, without a dialog.
+'
+' INPUTS
+'   FunctionName
+'     The name of a function; one of the 22 gets its description and argument descriptions,
+'     any other name only the category.
+'
+' RETURNS
+'   Boolean
+'     True when the host accepted the options; False otherwise, with LastReport naming the
+'     function and the host's error.
+'
+' BEHAVIOR
+'   Starts a new report, finds the function among the 22, ignoring case, and gives
+'   MacroOptions its category, description and argument descriptions, or the category alone
+'   for a name outside the 22.
+'
+' ERROR POLICY
+'   Does not raise.
+'
+' DEPENDENCIES
+'   Describe, ApplyOptions, NoteRefusal
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-02
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "KPR_REGISTER_PUBLIC_UDFS.TryRegisterFunction"
+
+    Dim Index           As Long         'Position of a function, 1 to FUNCTION_COUNT
+    Dim Known           As String       'Name of the function at that position
+    Dim Summary         As String       'Description of the function
+    Dim ArgTexts        As Variant      'Argument descriptions, Empty for none
+    Dim Why             As String       'Why the host refused the function
+
+'------------------------------------------------------------------------------
+' REGISTER
+'------------------------------------------------------------------------------
+    'Start a new report
+        mLastReport = vbNullString
+    'Describe one of the 22 functions; any other name keeps no description
+        For Index = 1 To FUNCTION_COUNT
+            Describe Index, Known, Summary, ArgTexts
+            If VBA.StrComp(Known, FunctionName, vbTextCompare) = 0 Then Exit For
+        Next Index
+        If Index > FUNCTION_COUNT Then
+            Summary = vbNullString
+            ArgTexts = Empty
+        End If
+    'Register it and report a refusal
+        TryRegisterFunction = ApplyOptions(FunctionName, Summary, CATEGORY_NAME, ArgTexts, Why)
+        If Not TryRegisterFunction Then NoteRefusal FunctionName, Why
+
+End Function
+
+Public Function LastReport() As String
+
+'
+'------------------------------------------------------------------------------
+'                      SAY WHAT THE LAST CALL WAS REFUSED
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the functions the host refused at the last registration, unregistration or
+'   single registration, each with the host's error.
+'
+' WHY THIS EXISTS
+'   A count tells that something was refused; the report tells what, and why.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   String
+'     "<name>: error <number> (<description>)" per refused function, separated by "; "; an
+'     empty text when the host accepted every function, or before any call.
+'
+' BEHAVIOR
+'   None
+'
+' ERROR POLICY
+'   Does not raise.
+'
+' DEPENDENCIES
+'   None
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-02
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Return the report of the last call
+        LastReport = mLastReport
 
 End Function
 
@@ -228,7 +367,7 @@ Public Function RegisteredName(ByVal Index As Long) As String
 '   Returns the name of the function at one position of the registration list.
 '
 ' WHY THIS EXISTS
-'   The menus of M_Actions list the functions this module registers, so the list is written
+'   The menus of KPR_UI_Actions list the functions this module registers, so the list is written
 '   once, in Describe.
 '
 ' INPUTS
@@ -259,7 +398,7 @@ Public Function RegisteredName(ByVal Index As Long) As String
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Register.RegisteredName"
+    Const PROC_NAME     As String = "KPR_REGISTER_PUBLIC_UDFS.RegisteredName"
 
     Dim Summary         As String       'Description of the function, not used
     Dim ArgTexts        As Variant      'Argument descriptions, not used
@@ -282,7 +421,7 @@ Public Function RegisteredArgumentCount(ByVal Index As Long) As Long
 '   Returns the number of arguments of the function at one position of the registration list.
 '
 ' WHY THIS EXISTS
-'   M_Actions opens the Function Arguments dialog only for a function that has arguments.
+'   KPR_UI_Actions opens the Function Arguments dialog only for a function that has arguments.
 '
 ' INPUTS
 '   Index
@@ -312,7 +451,7 @@ Public Function RegisteredArgumentCount(ByVal Index As Long) As Long
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Register.RegisteredArgumentCount"
+    Const PROC_NAME     As String = "KPR_REGISTER_PUBLIC_UDFS.RegisteredArgumentCount"
 
     Dim FunctionName    As String       'Name of the function, not used
     Dim Summary         As String       'Description of the function, not used
@@ -521,7 +660,8 @@ Private Function ApplyOptions( _
     ByVal FunctionName As String, _
     ByVal Summary As String, _
     ByVal Category As Variant, _
-    ByRef ArgTexts As Variant) As Boolean
+    ByRef ArgTexts As Variant, _
+    ByRef Why As String) As Boolean
 '
 '------------------------------------------------------------------------------
 '                        SET THE OPTIONS OF A FUNCTION
@@ -546,6 +686,10 @@ Private Function ApplyOptions( _
 '   ArgTexts
 '     One description per argument, or Empty for a function with no argument.
 '
+'   Why
+'     Receives why the options were refused: the host's error, or that the name is empty;
+'     an empty text when they were accepted.
+'
 ' RETURNS
 '   Boolean
 '     True when the host accepted the options; False when it refused them or the name is empty.
@@ -556,7 +700,8 @@ Private Function ApplyOptions( _
 '   function has some.
 '
 ' ERROR POLICY
-'   Does not raise. A host error is False, and Err is cleared.
+'   Does not raise. A host error is False, its number and description go to Why, and Err is
+'   cleared.
 '
 ' DEPENDENCIES
 '   Application.MacroOptions, ThisWorkbook.Name
@@ -571,7 +716,7 @@ Private Function ApplyOptions( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Register.ApplyOptions"
+    Const PROC_NAME     As String = "KPR_REGISTER_PUBLIC_UDFS.ApplyOptions"
 
     Dim Macro           As String       'Workbook-qualified name of the function
 
@@ -580,7 +725,11 @@ Private Function ApplyOptions( _
 '------------------------------------------------------------------------------
     'Refuse an empty name, and contain any host error
         ApplyOptions = False
-        If Len(FunctionName) = 0 Then Exit Function
+        Why = vbNullString
+        If Len(FunctionName) = 0 Then
+            Why = "no function name"
+            Exit Function
+        End If
         On Error GoTo Refused
 
 '------------------------------------------------------------------------------
@@ -608,8 +757,56 @@ Private Function ApplyOptions( _
 ' ERROR HANDLER
 '------------------------------------------------------------------------------
 Refused:
-    'The host refused the options
+    'The host refused the options: keep its error
+        Why = "error " & VBA.CStr(Err.Number) & " (" & Err.Description & ")"
         Err.Clear
         ApplyOptions = False
 
 End Function
+
+Private Sub NoteRefusal(ByVal FunctionName As String, ByVal Why As String)
+
+'
+'------------------------------------------------------------------------------
+'                         ADD A REFUSAL TO THE REPORT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Adds one refused function and why to the report of the current call.
+'
+' WHY THIS EXISTS
+'   Every call reports its refusals in the same form.
+'
+' INPUTS
+'   FunctionName
+'     The refused function.
+'
+'   Why
+'     Why it was refused, as ApplyOptions gives it.
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Appends "<name>: <why>" to the report, after "; " when it holds a refusal already.
+'
+' ERROR POLICY
+'   Does not raise.
+'
+' DEPENDENCIES
+'   None
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-02
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' REPORT
+'------------------------------------------------------------------------------
+    'Separate the refusals with "; "
+        If VBA.Len(mLastReport) > 0 Then mLastReport = mLastReport & "; "
+        mLastReport = mLastReport & FunctionName & ": " & Why
+
+End Sub

@@ -12,7 +12,7 @@ Option Private Module
 '   button of the menus, and tells the menus that the test modules are loaded
 '
 ' WHY THIS EXISTS
-'   M_Actions is production code: it reaches the test modules only by name, through
+'   KPR_UI_Actions is production code: it reaches the test modules only by name, through
 '   Application.Run, so a production build compiles without them. This module is the one name
 '   it needs
 '
@@ -81,7 +81,7 @@ Public Function SuitesLoaded() As Boolean
 '                        SAY THAT THE TESTS ARE LOADED
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Returns True, so that M_Actions can tell a development build from a production one
+'   Returns True, so that KPR_UI_Actions can tell a development build from a production one
 '
 ' WHY THIS EXISTS
 '   Application.Run raises when the procedure it names is absent: an answer means the test

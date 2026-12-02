@@ -9,7 +9,7 @@ Option Private Module
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Tests of the menus of the workbook: the list of functions both menus show, the action
-'   texts M_Actions runs, the cells InsertFunction refuses, the Functions menu of the Ribbon,
+'   texts KPR_UI_Actions runs, the cells InsertFunction refuses, the Functions menu of the Ribbon,
 '   the toolbar's lifecycle, the checks of the Dates Demo sheet and the date demo the Ribbon
 '   builds in a new workbook
 '
@@ -37,8 +37,9 @@ Option Private Module
 '   TEST_Harness.ERR_TEST_DIRTY_START
 '
 ' DEPENDENCIES
-'   M_Actions, M_Ribbon, M_CommandBars, M_Register, TEST_WorksheetSupport, TEST_Harness; the
-'   Excel object model and the Office CommandBars objects
+'   KPR_UI_Actions, KPR_UI_Ribbon, KPR_UI_CommandBars, KPR_UI_DemoDates,
+'   KPR_REGISTER_PUBLIC_UDFS, TEST_WorksheetSupport, TEST_Harness; the Excel object model and
+'   the Office CommandBars objects
 '
 ' NOTES
 '   In a development workbook holding the modules of src/ and tests/modules/, type
@@ -55,7 +56,7 @@ Option Private Module
     'A complete run starts every case and evaluates every assertion once
     Private Const SUITE_NAME            As String = "ui"            'Suite name in the run log
     Private Const EXPECTED_CASES        As Long = 7                 'Cases a complete run starts
-    Private Const EXPECTED_ASSERTIONS   As Long = 50                'Assertions a complete run evaluates
+    Private Const EXPECTED_ASSERTIONS   As Long = 53                'Assertions a complete run evaluates
 
     'The Office constant of a popup, written out because the objects are late bound
     Private Const MSO_CONTROL_POPUP     As Long = 10                'msoControlPopup
@@ -90,7 +91,7 @@ Public Sub RunUiTests()
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Run every case in a fixed order between BeginRun and EndRun. A passing run ends with
-'   RESULT=PASS; suite=ui; operation=PASS; completeness=COMPLETE; cases=7; assertions=50;
+'   RESULT=PASS; suite=ui; operation=PASS; completeness=COMPLETE; cases=7; assertions=53;
 '   failures=0; cleanup=PASS; recovery=NONE
 '
 ' WHY THIS EXISTS
@@ -255,10 +256,11 @@ Private Sub CaseFunctionList()
 '                         CHECK THE LIST OF FUNCTIONS
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   The menus list the 22 functions M_Register registers, in its order. 2 assertions.
+'   The menus list the 22 functions KPR_REGISTER_PUBLIC_UDFS registers, in its order, and
+'   their groups hold each of them exactly once. 3 assertions.
 '
 ' WHY THIS EXISTS
-'   Both menus read M_Actions.FunctionNames; a function missing there is missing from both
+'   Both menus read KPR_UI_Actions.FunctionNames; a function missing there is missing from both
 '
 ' INPUTS
 '   None
@@ -267,13 +269,13 @@ Private Sub CaseFunctionList()
 '   Nothing
 '
 ' BEHAVIOR
-'   Compares the list with M_Register.RegisteredName, position by position
+'   Compares the list with KPR_REGISTER_PUBLIC_UDFS.RegisteredName, position by position
 '
 ' ERROR POLICY
 '   An unexpected error is recorded against the case
 '
 ' DEPENDENCIES
-'   M_Actions.FunctionNames, M_Register.RegisteredName, TEST_Harness
+'   KPR_UI_Actions.FunctionNames, KPR_REGISTER_PUBLIC_UDFS.RegisteredName, TEST_Harness
 '
 ' NOTES
 '   None
@@ -287,9 +289,13 @@ Private Sub CaseFunctionList()
 '------------------------------------------------------------------------------
     Const PROC_NAME     As String = "TEST_Ui.CaseFunctionList"
 
-    Dim Names           As Variant      'M_Actions.FunctionNames
+    Dim Names           As Variant      'KPR_UI_Actions.FunctionNames
     Dim Index           As Long         'Position in the list
     Dim Differences     As String       'Positions whose name differs
+    Dim Grouped         As String       'The groups' names, each between ";"
+    Dim Group           As Variant      'Groups cursor
+    Dim Item            As Variant      'Names cursor
+    Dim Misplaced       As String       'Functions not in exactly one group
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -303,14 +309,30 @@ Private Sub CaseFunctionList()
 ' RUN CASE
 '------------------------------------------------------------------------------
     'The list holds the 22 functions, in registration order
-        Names = M_Actions.FunctionNames()
+        Names = KPR_UI_Actions.FunctionNames()
         TEST_Harness.AssertEqualDouble "count", FUNCTIONS, UBound(Names) - LBound(Names) + 1
         For Index = LBound(Names) To UBound(Names)
-            If Names(Index) <> M_Register.RegisteredName(Index - LBound(Names) + 1) Then
+            If Names(Index) <> KPR_REGISTER_PUBLIC_UDFS.RegisteredName(Index - LBound(Names) + 1) Then
                 Differences = Differences & " " & VBA.CStr(Index)
             End If
         Next Index
         TEST_Harness.AssertEqualText "registration-order", vbNullString, Differences
+    'Each function is in exactly one group, and the groups hold nothing else
+        Grouped = ";"
+        For Each Group In KPR_UI_Actions.FunctionGroups()
+            For Each Item In KPR_UI_Actions.GroupFunctions(VBA.CStr(Group))
+                Grouped = Grouped & VBA.CStr(Item) & ";"
+            Next Item
+        Next Group
+        For Index = LBound(Names) To UBound(Names)
+            If Occurrences(Grouped, ";" & Names(Index) & ";") <> 1 Then
+                Misplaced = Misplaced & " " & Names(Index)
+            End If
+        Next Index
+        If Occurrences(Grouped, ";") - 1 <> FUNCTIONS Then
+            Misplaced = Misplaced & " (" & VBA.CStr(Occurrences(Grouped, ";") - 1) & " grouped)"
+        End If
+        TEST_Harness.AssertEqualText "groups-cover", vbNullString, Misplaced
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -334,7 +356,7 @@ Private Sub CaseActions()
 '                            CHECK THE ACTION TEXTS
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   M_Actions knows the action of every function and of every fixed menu item, and refuses
+'   KPR_UI_Actions knows the action of every function and of every fixed menu item, and refuses
 '   malformed texts. 6 assertions.
 '
 ' WHY THIS EXISTS
@@ -354,7 +376,7 @@ Private Sub CaseActions()
 '   An unexpected error is recorded against the case
 '
 ' DEPENDENCIES
-'   M_Actions, TEST_Harness
+'   KPR_UI_Actions, TEST_Harness
 '
 ' NOTES
 '   This suite runs in a development build, where the test action is known
@@ -384,27 +406,27 @@ Private Sub CaseActions()
 ' RUN CASE
 '------------------------------------------------------------------------------
     'Every function has a known action; a name is matched in any case, as Excel does
-        For Each Item In M_Actions.FunctionNames()
-            If Not M_Actions.ActionKnown(M_Actions.ACTION_FUNCTION & VBA.CStr(Item)) Then
+        For Each Item In KPR_UI_Actions.FunctionNames()
+            If Not KPR_UI_Actions.ActionKnown(KPR_UI_Actions.ACTION_FUNCTION & VBA.CStr(Item)) Then
                 Unknown = Unknown & " " & VBA.CStr(Item)
             End If
         Next Item
         TEST_Harness.AssertEqualText "function-actions", vbNullString, Unknown
-        TEST_Harness.AssertTrue "name-case", M_Actions.ActionKnown("fn:kpr_dates_endofmonth"), _
+        TEST_Harness.AssertTrue "name-case", KPR_UI_Actions.ActionKnown("fn:kpr_dates_endofmonth"), _
             "a function name in lower case was refused"
     'The fixed items are known; the test action needs the test modules, which are loaded
-        TEST_Harness.AssertTrue "setup-actions", M_Actions.ActionKnown(M_Actions.ACTION_REGISTER) _
-            And M_Actions.ActionKnown(M_Actions.ACTION_CLEAR), "a setup action was refused"
-        TEST_Harness.AssertTrue "demo-action", M_Actions.ActionKnown(M_Actions.ACTION_DEMO), _
+        TEST_Harness.AssertTrue "setup-actions", KPR_UI_Actions.ActionKnown(KPR_UI_Actions.ACTION_REGISTER) _
+            And KPR_UI_Actions.ActionKnown(KPR_UI_Actions.ACTION_CLEAR), "a setup action was refused"
+        TEST_Harness.AssertTrue "demo-action", KPR_UI_Actions.ActionKnown(KPR_UI_Actions.ACTION_DEMO), _
             "the date demo's action was refused"
-        TEST_Harness.AssertTrue "test-action", M_Actions.ActionKnown(M_Actions.ACTION_TESTS), _
+        TEST_Harness.AssertTrue "test-action", KPR_UI_Actions.ActionKnown(KPR_UI_Actions.ACTION_TESTS), _
             "the test action was refused although the test modules are loaded"
     'Malformed and unknown texts are refused, the prefix and the fixed texts in their case
         For Each Item In VBA.Array("", "fn", "fn:", ":x", "fn:KPR_Dates_NoSuch", _
             "FN:KPR_Dates_EndOfMonth", "fn: KPR_Dates_EndOfMonth", "setup:delete", _
             "Setup:register", "setup:register ", "dates:Demo", "dates:demo ", "dev:all", _
             "dev:evidence", "other:x")
-            If M_Actions.ActionKnown(VBA.CStr(Item)) Then
+            If KPR_UI_Actions.ActionKnown(VBA.CStr(Item)) Then
                 Accepted = Accepted & " '" & VBA.CStr(Item) & "'"
             End If
         Next Item
@@ -447,13 +469,13 @@ Private Sub CaseInsertRefusal()
 '
 ' BEHAVIOR
 '   Builds a table of two rows with an empty column on a scratch workbook, asks
-'   M_Actions.InsertRefusal about its cells and a cell outside it, then closes the workbook
+'   KPR_UI_Actions.InsertRefusal about its cells and a cell outside it, then closes the workbook
 '
 ' ERROR POLICY
 '   An unexpected error is recorded against the case, once the scratch workbook is closed
 '
 ' DEPENDENCIES
-'   M_Actions.InsertRefusal, TEST_WorksheetSupport, TEST_Harness
+'   KPR_UI_Actions.InsertRefusal, TEST_WorksheetSupport, TEST_Harness
 '
 ' NOTES
 '   InsertRefusal shows no message, so the case needs no dialog
@@ -497,16 +519,16 @@ Private Sub CaseInsertRefusal()
             XlListObjectHasHeaders:=xlYes
     'A cell of the table is refused, a cell outside it is not
         TEST_Harness.AssertTrue "table-cell", _
-            VBA.Len(M_Actions.InsertRefusal("KPR_Dates_EndOfMonth", Sheet.Range("B2"))) > 0, _
+            VBA.Len(KPR_UI_Actions.InsertRefusal("KPR_Dates_EndOfMonth", Sheet.Range("B2"))) > 0, _
             "a cell of an empty table column was accepted"
         TEST_Harness.AssertEqualText "plain-cell", vbNullString, _
-            M_Actions.InsertRefusal("KPR_Dates_EndOfMonth", Sheet.Range("D5"))
+            KPR_UI_Actions.InsertRefusal("KPR_Dates_EndOfMonth", Sheet.Range("D5"))
     'An unknown name and no cell are refused
         TEST_Harness.AssertTrue "unknown-name", _
-            VBA.Len(M_Actions.InsertRefusal("KPR_Dates_NoSuch", Sheet.Range("D5"))) > 0, _
+            VBA.Len(KPR_UI_Actions.InsertRefusal("KPR_Dates_NoSuch", Sheet.Range("D5"))) > 0, _
             "an unknown function was accepted"
         TEST_Harness.AssertTrue "no-cell", _
-            VBA.Len(M_Actions.InsertRefusal("KPR_Dates_EndOfMonth", Nowhere)) > 0, _
+            VBA.Len(KPR_UI_Actions.InsertRefusal("KPR_Dates_EndOfMonth", Nowhere)) > 0, _
             "no cell was accepted"
     'Deciding wrote nothing
         TEST_Harness.AssertEqualDouble "nothing-written", 4, _
@@ -555,7 +577,9 @@ Private Sub CaseRibbonMenu()
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The Functions menu of the Ribbon is a customUI menu with one button per function, each
-'   carrying the function's action and the module's onAction callback. 4 assertions.
+'   carrying the function's action and the module's onAction callback, under one submenu per
+'   group of functions; redrawing the tab does not raise, whether or not Excel loaded it.
+'   6 assertions.
 '
 ' WHY THIS EXISTS
 '   Excel rejects a menu it cannot read and shows it empty, with no error
@@ -567,14 +591,14 @@ Private Sub CaseRibbonMenu()
 '   Nothing
 '
 ' BEHAVIOR
-'   Builds the menu with M_Ribbon.BuildFunctionMenu and checks its root, its number of
+'   Builds the menu with KPR_UI_Ribbon.BuildFunctionMenu and checks its root, its number of
 '   buttons and callbacks, and the tag of every function
 '
 ' ERROR POLICY
 '   An unexpected error is recorded against the case
 '
 ' DEPENDENCIES
-'   M_Ribbon.BuildFunctionMenu, M_Actions, TEST_Harness
+'   KPR_UI_Ribbon.BuildFunctionMenu, KPR_UI_Actions, TEST_Harness
 '
 ' NOTES
 '   tools/check_ribbon.py checks the static XML; this case checks what VBA builds
@@ -591,6 +615,7 @@ Private Sub CaseRibbonMenu()
     Dim Xml             As String       'The menu XML
     Dim Item            As Variant      'Function names cursor
     Dim Missing         As String       'Functions without their button
+    Dim Refreshed       As Boolean      'RefreshRibbon invalidated the tab
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -604,21 +629,26 @@ Private Sub CaseRibbonMenu()
 ' RUN CASE
 '------------------------------------------------------------------------------
     'The menu is a customUI menu element
-        M_Ribbon.BuildFunctionMenu Xml
+        KPR_UI_Ribbon.BuildFunctionMenu Xml
         TEST_Harness.AssertTrue "root", VBA.InStr(1, Xml, _
             "<menu xmlns=""http://schemas.microsoft.com/office/2009/07/customui"">", _
             vbBinaryCompare) = 1 And VBA.Right$(Xml, 7) = "</menu>", "the menu root is " & _
             VBA.Left$(Xml, 80)
-    'One button per function, each with the module's callback
+    'One submenu per group, one button per function, each with the module's callback
+        TEST_Harness.AssertEqualDouble "groups", UBound(KPR_UI_Actions.FunctionGroups()) + 1, _
+            Occurrences(Xml, "<menu id=""KPR_Grp_")
         TEST_Harness.AssertEqualDouble "buttons", FUNCTIONS, Occurrences(Xml, "<button ")
         TEST_Harness.AssertEqualDouble "callbacks", FUNCTIONS, _
             Occurrences(Xml, " onAction=""RibbonOnAction""/>")
     'Each function's button carries its action text
-        For Each Item In M_Actions.FunctionNames()
-            If Occurrences(Xml, " tag=""" & M_Actions.ACTION_FUNCTION & VBA.CStr(Item) & _
+        For Each Item In KPR_UI_Actions.FunctionNames()
+            If Occurrences(Xml, " tag=""" & KPR_UI_Actions.ACTION_FUNCTION & VBA.CStr(Item) & _
                 """ ") <> 1 Then Missing = Missing & " " & VBA.CStr(Item)
         Next Item
         TEST_Harness.AssertEqualText "tags", vbNullString, Missing
+    'Redrawing the tab returns, whether or not Excel loaded it; an error would end the case
+        KPR_UI_Ribbon.RefreshRibbon Refreshed
+        TEST_Harness.AssertTrue "refresh-returns", True, "RefreshRibbon raised"
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -664,7 +694,7 @@ Private Sub CaseToolbar()
 '   was, when that is possible
 '
 ' DEPENDENCIES
-'   M_CommandBars, M_Actions, TEST_Harness; Application.CommandBars
+'   KPR_UI_CommandBars, KPR_UI_Actions, TEST_Harness; Application.CommandBars
 '
 ' NOTES
 '   None
@@ -684,7 +714,7 @@ Private Sub CaseToolbar()
     Dim First           As Long         'What the first install owns
     Dim Actions         As Collection   'Action texts of the toolbar's buttons
     Dim Item            As Variant      'Actions cursor
-    Dim Unknown         As String       'Actions M_Actions does not know
+    Dim Unknown         As String       'Actions KPR_UI_Actions does not know
     Dim BookName        As String       'Active workbook before the case
     Dim SheetName       As String       'Active sheet before the case
     Dim Selected        As String       'Selection before the case
@@ -706,31 +736,31 @@ Private Sub CaseToolbar()
         SheetName = ActiveSheet.Name
         Selected = SelectionText()
     'Start with no toolbar
-        M_CommandBars.TryRemoveToolbar Done
+        KPR_UI_CommandBars.TryRemoveToolbar Done
         TEST_Harness.AssertTrue "clean-start", Done And OwnedCount() = 0, _
             VBA.CStr(OwnedCount()) & " owned bar(s) or control(s) left"
     'The first install builds a visible toolbar whose every button has a known action
-        M_CommandBars.TryInstallToolbar Done, Report
+        KPR_UI_CommandBars.TryInstallToolbar Done, Report
         TEST_Harness.AssertTrue "install", Done, Report
         TEST_Harness.AssertTrue "visible", ToolbarVisible(), "the toolbar is hidden or absent"
         First = OwnedCount()
         Set Actions = ToolbarActions()
         TEST_Harness.AssertEqualDouble "buttons", TOOLBAR_BUTTONS, Actions.Count
         For Each Item In Actions
-            If Not M_Actions.ActionKnown(VBA.CStr(Item)) Then
+            If Not KPR_UI_Actions.ActionKnown(VBA.CStr(Item)) Then
                 Unknown = Unknown & " '" & VBA.CStr(Item) & "'"
             End If
         Next Item
         TEST_Harness.AssertEqualText "actions-known", vbNullString, Unknown
     'A second install replaces the first and adds nothing
-        M_CommandBars.TryInstallToolbar Done, Report
+        KPR_UI_CommandBars.TryInstallToolbar Done, Report
         TEST_Harness.AssertTrue "repeat-install", Done, Report
         TEST_Harness.AssertEqualDouble "repeat-adds-nothing", First, OwnedCount()
     'Removal leaves nothing, and a second removal is not an error
-        M_CommandBars.TryRemoveToolbar Done
+        KPR_UI_CommandBars.TryRemoveToolbar Done
         TEST_Harness.AssertTrue "remove", Done, "TryRemoveToolbar reported a control left"
         TEST_Harness.AssertEqualDouble "nothing-left", 0, OwnedCount()
-        M_CommandBars.TryRemoveToolbar Done
+        KPR_UI_CommandBars.TryRemoveToolbar Done
         TEST_Harness.AssertTrue "repeat-remove", Done And OwnedCount() = 0, _
             "the second removal failed or left something"
     'No step moved the user
@@ -738,7 +768,7 @@ Private Sub CaseToolbar()
         TEST_Harness.AssertEqualText "active-sheet", SheetName, ActiveSheet.Name
         TEST_Harness.AssertEqualText "selection", Selected, SelectionText()
     'Give back a toolbar the user had installed
-        If HadToolbar Then M_CommandBars.TryInstallToolbar Done, Report
+        If HadToolbar Then KPR_UI_CommandBars.TryInstallToolbar Done, Report
         TEST_Harness.AssertTrue "given-back", (OwnedCount() > 0) = HadToolbar, _
             "the toolbar was not left as the case found it"
 
@@ -756,9 +786,9 @@ CaseFailed:
         TEST_Harness.RecordCaseError
         On Error Resume Next
         If HadToolbar Then
-            M_CommandBars.TryInstallToolbar Done, Report
+            KPR_UI_CommandBars.TryInstallToolbar Done, Report
         Else
-            M_CommandBars.TryRemoveToolbar Done
+            KPR_UI_CommandBars.TryRemoveToolbar Done
         End If
         Err.Clear
         On Error GoTo 0
@@ -918,8 +948,8 @@ Private Sub CaseDemoBuild()
 '   Nothing
 '
 ' BEHAVIOR
-'   Builds the demo with M_Actions.TryBuildDemo and the qualifier BuildDemo uses, reads the
-'   four counts below the anchor M_DemoDates.DEMO_CHECKS of the new workbook, the lock flag
+'   Builds the demo with KPR_UI_Actions.TryBuildDemo and the qualifier BuildDemo uses, reads the
+'   four counts below the anchor KPR_UI_DemoDates.DEMO_CHECKS of the new workbook, the lock flag
 '   of its inputs and the first formula of its column D, then closes it. Then builds with a
 '   qualifier no formula accepts. The workbook that was active is activated again
 '
@@ -927,7 +957,7 @@ Private Sub CaseDemoBuild()
 '   An unexpected error is recorded against the case, once the new workbook is closed
 '
 ' DEPENDENCIES
-'   M_Actions.TryBuildDemo, M_Actions.FormulaQualifier, M_DemoDates, TEST_Harness
+'   KPR_UI_Actions.TryBuildDemo, KPR_UI_Actions.FormulaQualifier, KPR_UI_DemoDates, TEST_Harness
 '
 ' NOTES
 '   The spill and the array limits of the demo need an Excel with dynamic arrays
@@ -977,24 +1007,24 @@ Private Sub CaseDemoBuild()
         Updating = Application.ScreenUpdating
         Events = Application.EnableEvents
     'Build the demo as the Ribbon does
-        Built = M_Actions.TryBuildDemo(M_Actions.FormulaQualifier(Nothing), Book, Report)
+        Built = KPR_UI_Actions.TryBuildDemo(KPR_UI_Actions.FormulaQualifier(Nothing), Book, Report)
         TEST_Harness.AssertTrue "built", Built, Report
         TEST_Harness.AssertTrue "new-workbook", Built And Application.Workbooks.Count = _
             Before + 1, "the build did not add exactly one workbook"
     'Every status is counted, none fails, and only the documented one differs
-        Set Anchor = Book.Names(M_DemoDates.DEMO_CHECKS).RefersToRange
-        TEST_Harness.AssertEqualDouble "checks", M_DemoDates.DEMO_STATUSES, _
+        Set Anchor = Book.Names(KPR_UI_DemoDates.DEMO_CHECKS).RefersToRange
+        TEST_Harness.AssertEqualDouble "checks", KPR_UI_DemoDates.DEMO_STATUSES, _
             Anchor.Offset(4, 1).Value2
         TEST_Harness.AssertEqualDouble "fails", 0, Anchor.Offset(3, 1).Value2
         TEST_Harness.AssertEqualDouble "differs", DEMO_DIFFERS, Anchor.Offset(2, 1).Value2
-        TEST_Harness.AssertEqualDouble "ok", M_DemoDates.DEMO_STATUSES - DEMO_DIFFERS, _
+        TEST_Harness.AssertEqualDouble "ok", KPR_UI_DemoDates.DEMO_STATUSES - DEMO_DIFFERS, _
             Anchor.Offset(1, 1).Value2
     'The inputs are the only unlocked cells the checks rely on
-        For Each Item In VBA.Split(M_DemoDates.DEMO_INPUTS, ";")
+        For Each Item In VBA.Split(KPR_UI_DemoDates.DEMO_INPUTS, ";")
             If Not Book.Names(VBA.CStr(Item)).RefersToRange.Locked Then Unlocked = Unlocked + 1
         Next Item
         TEST_Harness.AssertTrue "inputs-unlocked", Unlocked = _
-            UBound(VBA.Split(M_DemoDates.DEMO_INPUTS, ";")) + 1 And Anchor.Locked, _
+            UBound(VBA.Split(KPR_UI_DemoDates.DEMO_INPUTS, ";")) + 1 And Anchor.Locked, _
             VBA.CStr(Unlocked) & " input cells are unlocked, or the checks are not locked"
     'A formula names this workbook unless this workbook is an add-in
         Set FirstCall = Anchor.Worksheet.Columns(4).Find(What:="KPR_Dates_", _
@@ -1012,7 +1042,7 @@ Private Sub CaseDemoBuild()
         Set Book = Nothing
         TEST_Harness.AssertEqualDouble "closed", Before, Application.Workbooks.Count
     'A formula the build cannot write fails the build, which closes its workbook
-        Built = M_Actions.TryBuildDemo("#", Book, Report)
+        Built = KPR_UI_Actions.TryBuildDemo("#", Book, Report)
         TEST_Harness.AssertTrue "failure-reported", Not Built And VBA.Len(Report) > 0, _
             "a build with an invalid qualifier was not reported"
         TEST_Harness.AssertTrue "failure-closed", Book Is Nothing And _
@@ -1387,14 +1417,14 @@ Private Function OwnedCount() As Long
 '     The count.
 '
 ' BEHAVIOR
-'   Counts the bars by M_CommandBars.TOOLBAR_NAME, then the controls by
-'   M_CommandBars.TOOLBAR_TAG
+'   Counts the bars by KPR_UI_CommandBars.TOOLBAR_NAME, then the controls by
+'   KPR_UI_CommandBars.TOOLBAR_TAG
 '
 ' ERROR POLICY
 '   Raises what Office raises; the case records it
 '
 ' DEPENDENCIES
-'   Application.CommandBars, M_CommandBars
+'   Application.CommandBars, KPR_UI_CommandBars
 '
 ' NOTES
 '   None
@@ -1416,11 +1446,11 @@ Private Function OwnedCount() As Long
 '------------------------------------------------------------------------------
     'Count by name, then by tag
         For Each Bar In Application.CommandBars
-            If VBA.StrComp(Bar.Name, M_CommandBars.TOOLBAR_NAME, vbTextCompare) = 0 Then
+            If VBA.StrComp(Bar.Name, KPR_UI_CommandBars.TOOLBAR_NAME, vbTextCompare) = 0 Then
                 OwnedCount = OwnedCount + 1
             End If
         Next Bar
-        Set Found = Application.CommandBars.FindControls(Tag:=M_CommandBars.TOOLBAR_TAG)
+        Set Found = Application.CommandBars.FindControls(Tag:=KPR_UI_CommandBars.TOOLBAR_TAG)
         If Not Found Is Nothing Then OwnedCount = OwnedCount + Found.Count
         Set Found = Nothing
 
@@ -1452,7 +1482,7 @@ Private Function ToolbarVisible() As Boolean
 '   Does not raise
 '
 ' DEPENDENCIES
-'   Application.CommandBars, M_CommandBars.TOOLBAR_NAME
+'   Application.CommandBars, KPR_UI_CommandBars.TOOLBAR_NAME
 '
 ' NOTES
 '   None
@@ -1466,7 +1496,7 @@ Private Function ToolbarVisible() As Boolean
 '------------------------------------------------------------------------------
     'An absent bar raises; that is False
         On Error Resume Next
-        ToolbarVisible = Application.CommandBars(M_CommandBars.TOOLBAR_NAME).Visible
+        ToolbarVisible = Application.CommandBars(KPR_UI_CommandBars.TOOLBAR_NAME).Visible
         Err.Clear
         On Error GoTo 0
 
@@ -1482,7 +1512,7 @@ Private Function ToolbarActions() As Collection
 '   Returns the Parameter of every button of the toolbar, menus searched in order.
 '
 ' WHY THIS EXISTS
-'   The toolbar case checks that every button runs an action M_Actions knows
+'   The toolbar case checks that every button runs an action KPR_UI_Actions knows
 '
 ' INPUTS
 '   None
@@ -1492,16 +1522,16 @@ Private Function ToolbarActions() As Collection
 '     The action texts; empty when the toolbar is absent.
 '
 ' BEHAVIOR
-'   Reads the bar's menus and their buttons
+'   Reads the bar's menus, their submenus and their buttons, through CollectButtons
 '
 ' ERROR POLICY
 '   Raises what Office raises; the case records it
 '
 ' DEPENDENCIES
-'   Application.CommandBars, M_CommandBars.TOOLBAR_NAME
+'   Application.CommandBars, KPR_UI_CommandBars.TOOLBAR_NAME, CollectButtons
 '
 ' NOTES
-'   The toolbar's menus hold buttons only, one level deep
+'   The Functions menu holds one submenu per group of functions
 '
 ' UPDATED
 '   2026-11-27
@@ -1515,7 +1545,6 @@ Private Function ToolbarActions() As Collection
     Dim Found           As Collection   'The action texts
     Dim Bar             As Object       'The toolbar
     Dim Menu            As Object       'Menu cursor
-    Dim Button          As Object       'Button cursor
 
 '------------------------------------------------------------------------------
 ' COLLECT
@@ -1524,21 +1553,76 @@ Private Function ToolbarActions() As Collection
         Set Found = New Collection
         Set ToolbarActions = Found
         On Error Resume Next
-        Set Bar = Application.CommandBars(M_CommandBars.TOOLBAR_NAME)
+        Set Bar = Application.CommandBars(KPR_UI_CommandBars.TOOLBAR_NAME)
         Err.Clear
         On Error GoTo 0
         If Bar Is Nothing Then Exit Function
-    'Read each button of each menu
+    'Read each button of each menu, submenus included
         For Each Menu In Bar.Controls
-            If Menu.Type = MSO_CONTROL_POPUP Then
-                For Each Button In Menu.Controls
-                    Found.Add VBA.CStr(Button.Parameter)
-                Next Button
-            End If
+            If Menu.Type = MSO_CONTROL_POPUP Then CollectButtons Menu.Controls, Found
         Next Menu
         Set Bar = Nothing
 
 End Function
+
+Private Sub CollectButtons(ByVal Controls As Object, ByVal Found As Collection)
+
+'
+'------------------------------------------------------------------------------
+'                COLLECT THE BUTTONS OF A MENU AND ITS SUBMENUS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Adds the Parameter of every button of a menu, and of its submenus, to a collection.
+'
+' WHY THIS EXISTS
+'   The Functions menu of the toolbar nests its buttons one level deeper than the others
+'
+' INPUTS
+'   Controls
+'     The controls of a menu.
+'
+'   Found
+'     The collection that receives the action texts.
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Adds a button's Parameter, and reads a submenu's controls the same way
+'
+' ERROR POLICY
+'   Raises what Office raises; the case records it
+'
+' DEPENDENCIES
+'   None
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-02
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Ui.CollectButtons"
+
+    Dim Control         As Object       'Controls cursor
+
+'------------------------------------------------------------------------------
+' COLLECT
+'------------------------------------------------------------------------------
+    'Keep each button's action text, and read each submenu
+        For Each Control In Controls
+            If Control.Type = MSO_CONTROL_POPUP Then
+                CollectButtons Control.Controls, Found
+            Else
+                Found.Add VBA.CStr(Control.Parameter)
+            End If
+        Next Control
+
+End Sub
 
 Private Function SelectionText() As String
 

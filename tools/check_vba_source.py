@@ -42,7 +42,10 @@ NAMING: dict[tuple[str, str], tuple[str, re.Pattern[str]]] = {
     ("src/classes/", ".cls"): ("C<Noun>", re.compile(r"C[A-Z][A-Za-z0-9]*")),
     ("src/workbook/", ".cls"): ("ThisWorkbook or sh<Noun>",
                                 re.compile(r"ThisWorkbook|sh[A-Z][A-Za-z0-9]*")),
-    ("src/workbook/", ".bas"): ("M_<Subject>", re.compile(r"M_[A-Z][A-Za-z0-9_]*")),
+    # An Excel adapter, a menu module (KPR_UI_) or the registration module (KPR_REGISTER_).
+    ("src/workbook/", ".bas"): ("M_<Subject>, KPR_UI_<Subject> or KPR_REGISTER_<SUBJECT>",
+                                re.compile(r"M_[A-Z][A-Za-z0-9_]*|KPR_UI_[A-Z][A-Za-z0-9]*|"
+                                           r"KPR_REGISTER_[A-Z][A-Z0-9_]*")),
     ("src/forms/", ".frm"): ("frm<Noun>", re.compile(r"frm[A-Z][A-Za-z0-9]*")),
     ("tests/modules/", ".bas"): ("TEST_<Subject>", re.compile(r"TEST_[A-Z][A-Za-z0-9_]*")),
     ("examples/modules/", ".bas"): ("EX_<Subject>", re.compile(r"EX_[A-Z][A-Za-z0-9_]*")),

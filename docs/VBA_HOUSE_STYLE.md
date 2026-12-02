@@ -14,7 +14,7 @@ examples below name no component other than the harness's.
 
 The project's short name is `KPR`. The [static checks](#static-checks)
 read the facade prefix, `KPR_`, from this table; the reserved prefixes
-are `CORE_`, `TEST_`, `EX_` and `M_`. An example in the facade row made of the
+are `CORE_`, `TEST_`, `EX_`, `M_`, `KPR_UI_` and `KPR_REGISTER_`. An example in the facade row made of the
 prefix and two or more upper-case words, such as `KPR_DATES_DAYS`, makes that
 form the rule for every facade module.
 
@@ -24,6 +24,8 @@ form the rule for every facade module.
 | Public facade module | `KPR_` plus the layer and the subject, upper case, words separated by underscores | `KPR_DATES_DAYS` |
 | Host-independent class | `C` plus noun | `CCalculationResult` |
 | Excel adapter module | `M_` plus subject | `M_Run` |
+| Menu module, in `src/workbook/` | `KPR_UI_` plus subject | `KPR_UI_Ribbon` |
+| Function registration module, in `src/workbook/` | `KPR_REGISTER_` plus the subject, upper case | `KPR_REGISTER_PUBLIC_UDFS` |
 | Document module | `ThisWorkbook`, or `sh` plus the tab name in PascalCase | `shInputs` |
 | UserForm | `frm` plus role | `frmRunOptions` |
 | Test module | `TEST_` plus subject | `TEST_Harness` |

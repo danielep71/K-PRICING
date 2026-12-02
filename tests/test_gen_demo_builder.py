@@ -1,4 +1,4 @@
-"""src/workbook/M_DemoDates.bas writes the workbook template's Dates Demo into a new workbook.
+"""src/workbook/KPR_UI_DemoDates.bas writes the workbook template's Dates Demo into a new workbook.
 
 tools/gen_demo_builder.py generates the module from the rows that
 tools/gen_workbook_template.py lays out from tools/demo_dates.py. These tests

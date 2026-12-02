@@ -1,10 +1,10 @@
-Attribute VB_Name = "M_CommandBars"
+Attribute VB_Name = "KPR_UI_CommandBars"
 
 Option Explicit
 
 '
 '------------------------------------------------------------------------------
-' MODULE: M_CommandBars
+' MODULE: KPR_UI_CommandBars
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The workbook's toolbar, "KPR Dates", for an Excel where the Ribbon tab is not available.
@@ -13,7 +13,7 @@ Option Explicit
 ' WHY THIS EXISTS
 '   An Excel that does not load the workbook's Ribbon, such as one whose policy turns custom
 '   tabs off, still shows a toolbar built from VBA. It offers the actions of the Ribbon tab,
-'   through M_Actions.
+'   through KPR_UI_Actions.
 '
 ' INPUTS
 '   None at module level
@@ -28,16 +28,17 @@ Option Explicit
 '     - ToolbarClick       the OnAction of every button: runs the button's action
 '     - TryInstallToolbar  install the toolbar and return the outcome, with no message
 '     - TryRemoveToolbar   remove it and return the outcome, with no message
-'   The toolbar has three menus: Functions, one button per function and one that builds the
-'   date demo in a new workbook; Setup, which registers or clears the help of the functions;
-'   and Development, which runs the project suites and shows only in a development build.
-'   Each button stores its action text in its Parameter.
+'   The toolbar has three menus: Functions, one submenu per group of functions with one
+'   button per function, and one button that builds the date demo in a new workbook; Setup,
+'   which registers or clears the help of the functions; and Development, which runs the
+'   project suites and shows only in a development build. Each button stores its action text
+'   in its Parameter.
 '
 ' ERROR POLICY
 '   No member raises. A failed install removes what it built and reports why.
 '
 ' DEPENDENCIES
-'   M_Actions; the Office CommandBars objects, late bound
+'   KPR_UI_Actions; the Office CommandBars objects, late bound
 '
 ' NOTES
 '   - Install first removes the bar named TOOLBAR_NAME and every control tagged TOOLBAR_TAG,
@@ -49,7 +50,7 @@ Option Explicit
 '     arguments, so they show in neither the macro list nor the function list
 '
 ' UPDATED
-'   2026-11-30
+'   2026-12-02
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -105,7 +106,7 @@ Public Sub InstallToolbar()
 '   Does not raise.
 '
 ' DEPENDENCIES
-'   TryInstallToolbar, M_Actions.UI_TITLE
+'   TryInstallToolbar, KPR_UI_Actions.UI_TITLE
 '
 ' NOTES
 '   None
@@ -117,7 +118,7 @@ Public Sub InstallToolbar()
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_CommandBars.InstallToolbar"
+    Const PROC_NAME     As String = "KPR_UI_CommandBars.InstallToolbar"
 
     Dim Installed       As Boolean      'The toolbar is installed
     Dim Report          As String       'Why it was not
@@ -129,7 +130,7 @@ Public Sub InstallToolbar()
         TryInstallToolbar Installed, Report
         If Not Installed Then
             MsgBox "The " & TOOLBAR_NAME & " toolbar was not installed. " & Report, _
-                vbExclamation, M_Actions.UI_TITLE
+                vbExclamation, KPR_UI_Actions.UI_TITLE
         End If
 
 End Sub
@@ -159,7 +160,7 @@ Public Sub RemoveToolbar()
 '   Does not raise.
 '
 ' DEPENDENCIES
-'   TryRemoveToolbar, M_Actions.UI_TITLE
+'   TryRemoveToolbar, KPR_UI_Actions.UI_TITLE
 '
 ' NOTES
 '   None
@@ -171,7 +172,7 @@ Public Sub RemoveToolbar()
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_CommandBars.RemoveToolbar"
+    Const PROC_NAME     As String = "KPR_UI_CommandBars.RemoveToolbar"
 
     Dim Removed         As Boolean      'Nothing of the toolbar remains
 
@@ -182,7 +183,7 @@ Public Sub RemoveToolbar()
         TryRemoveToolbar Removed
         If Not Removed Then
             MsgBox "Some controls of the " & TOOLBAR_NAME & " toolbar could not be removed.", _
-                vbExclamation, M_Actions.UI_TITLE
+                vbExclamation, KPR_UI_Actions.UI_TITLE
         End If
 
 End Sub
@@ -206,14 +207,14 @@ Public Sub ToolbarClick()
 '   Nothing
 '
 ' BEHAVIOR
-'   Reads the Parameter of CommandBars.ActionControl and hands it to M_Actions.RunAction.
+'   Reads the Parameter of CommandBars.ActionControl and hands it to KPR_UI_Actions.RunAction.
 '   Outside a click there is no ActionControl, and nothing runs.
 '
 ' ERROR POLICY
-'   Does not raise: M_Actions.RunAction reports every failure itself.
+'   Does not raise: KPR_UI_Actions.RunAction reports every failure itself.
 '
 ' DEPENDENCIES
-'   M_Actions.RunAction; Application.CommandBars.ActionControl
+'   KPR_UI_Actions.RunAction; Application.CommandBars.ActionControl
 '
 ' NOTES
 '   None
@@ -225,7 +226,7 @@ Public Sub ToolbarClick()
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_CommandBars.ToolbarClick"
+    Const PROC_NAME     As String = "KPR_UI_CommandBars.ToolbarClick"
 
     Dim Clicked         As Object       'The clicked control, or Nothing outside a click
     Dim Action          As String       'Its Parameter
@@ -243,7 +244,7 @@ Public Sub ToolbarClick()
 ' RUN
 '------------------------------------------------------------------------------
     'Run the stored action text
-        If VBA.Len(Action) > 0 Then M_Actions.RunAction Action
+        If VBA.Len(Action) > 0 Then KPR_UI_Actions.RunAction Action
 
 End Sub
 
@@ -270,31 +271,33 @@ Public Sub TryInstallToolbar(ByRef Installed As Boolean, ByRef Report As String)
 '   Nothing
 '
 ' BEHAVIOR
-'   Removes every control the toolbar owns, adds the bar, its Functions menu with the date
-'   demo's button, its Setup menu and, when the test modules are part of this build, its
-'   Development menu, then shows it.
+'   Removes every control the toolbar owns, adds the bar, its Functions menu with one submenu
+'   per group of functions and the date demo's button, its Setup menu and, when the test
+'   modules are part of this build, its Development menu, then shows it.
 '
 ' ERROR POLICY
 '   Does not raise. A failure removes what was built, and Report names the step that failed
 '   and its error.
 '
 ' DEPENDENCIES
-'   TryRemoveToolbar, AddPopup, AddButton, M_Actions; Application.CommandBars
+'   TryRemoveToolbar, AddPopup, AddButton, KPR_UI_Actions; Application.CommandBars
 '
 ' NOTES
 '   None
 '
 ' UPDATED
-'   2026-11-30
+'   2026-12-02
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_CommandBars.TryInstallToolbar"
+    Const PROC_NAME     As String = "KPR_UI_CommandBars.TryInstallToolbar"
 
     Dim Bar             As Object       'The new toolbar
     Dim Menu            As Object       'The menu being filled
+    Dim Submenu         As Object       'The submenu of a group of functions
+    Dim Group           As Variant      'Groups cursor
     Dim Item            As Variant      'Function names cursor
     Dim Stage           As String       'The step in progress, for the report
     Dim Removed         As Boolean      'Outcome of a removal
@@ -322,24 +325,29 @@ Public Sub TryInstallToolbar(ByRef Installed As Boolean, ByRef Report As String)
         Stage = "create the toolbar"
         Set Bar = Application.CommandBars.Add(Name:=TOOLBAR_NAME, Position:=MSO_BAR_TOP, _
             Temporary:=True)
-    'Add the Functions menu, one button per function
+    'Add the Functions menu, one submenu per group of functions and one button per function
         Stage = "add the Functions menu"
         Set Menu = AddPopup(Bar.Controls, "&Functions")
-        For Each Item In M_Actions.FunctionNames()
-            AddButton Menu.Controls, VBA.CStr(Item), M_Actions.ACTION_FUNCTION & VBA.CStr(Item)
-        Next Item
+        For Each Group In KPR_UI_Actions.FunctionGroups()
+            Set Submenu = AddPopup(Menu.Controls, VBA.CStr(Group))
+            For Each Item In KPR_UI_Actions.GroupFunctions(VBA.CStr(Group))
+                AddButton Submenu.Controls, VBA.CStr(Item), _
+                    KPR_UI_Actions.ACTION_FUNCTION & VBA.CStr(Item)
+            Next Item
+        Next Group
+        Set Submenu = Nothing
     'Add the action that builds the date demo, after the functions
-        AddButton Menu.Controls, "Build the date demo", M_Actions.ACTION_DEMO
+        AddButton Menu.Controls, "Build the date demo", KPR_UI_Actions.ACTION_DEMO
     'Add the Setup menu
         Stage = "add the Setup menu"
         Set Menu = AddPopup(Bar.Controls, "&Setup")
-        AddButton Menu.Controls, "Register function help", M_Actions.ACTION_REGISTER
-        AddButton Menu.Controls, "Clear function help", M_Actions.ACTION_CLEAR
+        AddButton Menu.Controls, "Register function help", KPR_UI_Actions.ACTION_REGISTER
+        AddButton Menu.Controls, "Clear function help", KPR_UI_Actions.ACTION_CLEAR
     'Add the Development menu only when the test modules are part of this build
-        If M_Actions.TestsAvailable() Then
+        If KPR_UI_Actions.TestsAvailable() Then
             Stage = "add the Development menu"
             Set Menu = AddPopup(Bar.Controls, "De&velopment")
-            AddButton Menu.Controls, "Run the project suites", M_Actions.ACTION_TESTS
+            AddButton Menu.Controls, "Run the project suites", KPR_UI_Actions.ACTION_TESTS
         End If
     'Show the toolbar
         Stage = "show the toolbar"
@@ -414,7 +422,7 @@ Public Sub TryRemoveToolbar(ByRef Removed As Boolean)
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_CommandBars.TryRemoveToolbar"
+    Const PROC_NAME     As String = "KPR_UI_CommandBars.TryRemoveToolbar"
 
     Dim Owned           As Object       'A bar or a control of the toolbar
     Dim Guard           As Long         'Loop bound
@@ -490,7 +498,7 @@ Private Function AddPopup(ByVal Controls As Object, ByVal Caption As String) As 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_CommandBars.AddPopup"
+    Const PROC_NAME     As String = "KPR_UI_CommandBars.AddPopup"
 
     Dim Popup           As Object       'The new popup
 
@@ -552,7 +560,7 @@ Private Sub AddButton(ByVal Controls As Object, ByVal Caption As String, ByVal A
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_CommandBars.AddButton"
+    Const PROC_NAME     As String = "KPR_UI_CommandBars.AddButton"
 
     Dim Button          As Object       'The new button
 
@@ -701,7 +709,7 @@ Private Function TryDelete(ByVal Owned As Object) As Boolean
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_CommandBars.TryDelete"
+    Const PROC_NAME     As String = "KPR_UI_CommandBars.TryDelete"
 
     Dim ErrNumber       As Long         'Error of the deletion; 0 for none
 
@@ -756,7 +764,7 @@ Private Function OwnedCount() As Long
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_CommandBars.OwnedCount"
+    Const PROC_NAME     As String = "KPR_UI_CommandBars.OwnedCount"
 
     Dim Bar             As Object       'CommandBars cursor
     Dim Found           As Object       'FindControls result, Nothing when none

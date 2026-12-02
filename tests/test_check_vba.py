@@ -267,7 +267,10 @@ class SourceTest(unittest.TestCase):
             "src/modules/Functions.bas": "<REGIME>_<Subject>",
             "src/classes/CalculationResult.cls": "C<Noun>",
             "src/workbook/Inputs.cls": "ThisWorkbook or sh<Noun>",
-            "src/workbook/Main.bas": "M_<Subject>",
+            "src/workbook/Main.bas": "M_<Subject>, KPR_UI_<Subject> or KPR_REGISTER_<SUBJECT>",
+            "src/workbook/KPR_UI_.bas": "M_<Subject>, KPR_UI_<Subject> or KPR_REGISTER_<SUBJECT>",
+            "src/workbook/KPR_REGISTER_Udfs.bas":
+                "M_<Subject>, KPR_UI_<Subject> or KPR_REGISTER_<SUBJECT>",
             "tests/modules/Harness.bas": "TEST_<Subject>",
             "examples/modules/Inputs.bas": "EX_<Subject>",
         }
@@ -275,6 +278,13 @@ class SourceTest(unittest.TestCase):
             with self.subTest(path=path):
                 source = CORE.replace("CORE_Validation", Path(path).stem)
                 self.assertFinding({path: source}, f"is named {rule}")
+
+    def test_the_menu_and_registration_modules_of_the_workbook(self) -> None:
+        for name in ("M_Run", "KPR_UI_Actions", "KPR_REGISTER_PUBLIC_UDFS"):
+            with self.subTest(name=name):
+                source = CORE.replace("CORE_Validation", name)
+                self.assertNotIn("is named", " ".join(
+                    self.findings({f"src/workbook/{name}.bas": source})))
 
     def test_an_upper_case_facade_example_sets_the_rule(self) -> None:
         style = ("| Public facade module | `DEMO_` plus the layer and the subject, upper case |"

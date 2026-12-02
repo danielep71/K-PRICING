@@ -307,14 +307,15 @@ The **K-PRICING** tab appears while the add-in is loaded, or the workbook is ope
 
 | Control | What it does |
 | --- | --- |
-| **Functions** (*Date functions* group) | A menu of the 22 functions. Choosing one puts `=<function>()` in the active cell, in any open workbook, and opens Excel's **Function Arguments** dialog for it. Cancelling the dialog gives the cell back its content. It refuses a cell inside an Excel table, where Excel would copy the formula to the whole column, and a locked cell on a protected sheet |
+| **Functions** (*Date functions* group) | A menu of the 22 functions, in submenus: Day, Month and Year primitives, Date arithmetic, Weekday locators, Pillars and Host. Choosing one puts `=<function>()` in the active cell, in any open workbook, and opens Excel's **Function Arguments** dialog for it. Cancelling the dialog gives the cell back its content. It refuses a cell inside an Excel table, where Excel would copy the formula to the whole column, and a locked cell on a protected sheet |
 | **Build demo** (*Date functions* group) | Writes the [date demo](#the-dates-demo-sheet) into a new workbook and tells you its name. No open workbook changes. The new workbook is not saved: save it or close it. It needs an Excel with dynamic arrays |
-| **Register function help** (*Setup* group) | Shows the 22 functions in the **Insert Function** dialog under the *KPR Dates* category, with a description of each argument. Excel keeps this until it closes |
+| **Register function help** (*Setup* group) | Shows the 22 functions in the **Insert Function** dialog under the *KPR Dates* category, with a description of each argument. Excel keeps this until it closes. If Excel refuses a function, the message names it with Excel's error |
 | **Clear function help** (*Setup* group) | Returns the 22 functions to the *User Defined* category with no description. They stay callable |
 | **Run tests** (*Development* group) | Only in a development build: runs the project's test suites. It is not an evidence run |
 
-A temporary **KPR Dates** toolbar offers the same actions; **Build the date
-demo** is at the end of its *Functions* menu. Press **Alt+F8**,
+A temporary **KPR Dates** toolbar offers the same actions, with the functions
+in the same submenus; **Build the date demo** is at the end of its *Functions*
+menu. Press **Alt+F8**,
 select `InstallToolbar` and choose **Run** to show it, and `RemoveToolbar` to
 hide it. Excel discards the toolbar when it closes.
 

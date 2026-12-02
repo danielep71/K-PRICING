@@ -1,18 +1,18 @@
-Attribute VB_Name = "M_Actions"
+Attribute VB_Name = "KPR_UI_Actions"
 
 Option Explicit
 Option Private Module
 
 '
 '------------------------------------------------------------------------------
-' MODULE: M_Actions
+' MODULE: KPR_UI_Actions
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The Excel adapter behind every menu of the workbook: insert one of the 22 KPR_Dates_*
 '   functions, build the date demo in a new workbook, register or clear their help in the
 '   Insert Function dialog, and, in a development build, run the project's test suites. The
-'   Ribbon (M_Ribbon) and the toolbar (M_CommandBars) both call these procedures, so the two
-'   surfaces offer the same actions with the same behavior.
+'   Ribbon (KPR_UI_Ribbon) and the toolbar (KPR_UI_CommandBars) both call these procedures,
+'   so the two surfaces offer the same actions with the same behavior.
 '
 ' WHY THIS EXISTS
 '   A menu callback stays thin: it hands the action text of the clicked control to RunAction.
@@ -28,13 +28,15 @@ Option Private Module
 ' BEHAVIOR
 '   Actions, each telling the user its outcome in a message box:
 '     - InsertFunction   put one function in the active cell and open Function Arguments
-'     - BuildDemo        build the date demo in a new workbook (M_DemoDates)
-'     - RegisterHelp     register the help of the 22 functions (M_Register)
+'     - BuildDemo        build the date demo in a new workbook (KPR_UI_DemoDates)
+'     - RegisterHelp     register the help of the 22 functions (KPR_REGISTER_PUBLIC_UDFS)
 '     - ClearHelp        clear that help; the functions stay callable
 '     - RunTests         development build: run the project suites and show their results
 '     - RunAction        run the action an action text names
 '   Menu content, with no message and no change to Excel:
 '     - FunctionNames    the 22 function names, in registration order
+'     - FunctionGroups   the groups of the Functions menus, in menu order
+'     - GroupFunctions   the function names of one group, in menu order
 '     - InsertRefusal    why InsertFunction would refuse a function and a cell
 '     - ActionKnown      whether an action text names an action this build can run
 '     - TestsAvailable   whether the test modules are part of this build
@@ -49,14 +51,15 @@ Option Private Module
 '   the settings it changes and closes the new workbook when the build fails or is cancelled.
 '
 ' DEPENDENCIES
-'   M_Register, M_DemoDates; the Excel object model (Selection, ActiveCell, Range.FunctionWizard,
-'   Application.Run, MsgBox). The test modules only through Application.Run, by name
+'   KPR_REGISTER_PUBLIC_UDFS, KPR_UI_DemoDates; the Excel object model (Selection,
+'   ActiveCell, Range.FunctionWizard, Application.Run, MsgBox). The test modules only through
+'   Application.Run, by name
 '
 ' NOTES
 '   - An action text is ACTION_FUNCTION and a function name, or one of ACTION_DEMO,
-'     ACTION_REGISTER, ACTION_CLEAR and ACTION_TESTS. The Ribbon stores it in a control's tag, the toolbar in a
-'     button's Parameter; tools/check_ribbon.py keeps the Ribbon's tags equal to these
-'     constants
+'     ACTION_REGISTER, ACTION_CLEAR and ACTION_TESTS. The Ribbon stores it in a control's
+'     tag, the toolbar in a button's Parameter; tools/check_ribbon.py keeps the Ribbon's tags
+'     equal to these constants
 '   - The test modules are part of the development build only. This module never names their
 '     procedures in code: it reaches TEST_Suites through Application.Run, so a production
 '     build compiles without them
@@ -86,6 +89,19 @@ Option Private Module
 
     'The first line of a passing report of TESTS_RUNNER
     Private Const TESTS_PASSED          As String = "RESULT=PASS"                   'Pass line
+
+    'The groups of the Functions menus, "<group>=<name>,<name>...", separated by ";"; each name
+    'follows FUNCTION_PREFIX, and each of the 22 functions is in one group
+    Private Const FUNCTION_PREFIX       As String = "KPR_Dates_"                    'Name prefix
+    Private Const FUNCTION_GROUPS       As String = _
+        "Day primitives=DaysInMonth,DaysInYear,DayOfWeek;" & _
+        "Month primitives=BeginOfMonth,EndOfMonth,IsMonthEnd,BeginOfQuarter,EndOfQuarter," & _
+        "IsQuarterEnd;" & _
+        "Year primitives=IsLeapYear,IsYearEnd,BeginOfYear,EndOfYear;" & _
+        "Date arithmetic=AddDays,AddWeeks,AddMonths,AddYears;" & _
+        "Weekday locators=LastWeekdayOfMonth,NthWeekdayOfMonth;" & _
+        "Pillars=DateFromPillar,PillarFromDates;" & _
+        "Host=HostDateSystem"    'Group=functions
 
 '------------------------------------------------------------------------------
 ' PUBLIC CONSTANTS
@@ -144,7 +160,7 @@ Public Sub InsertFunction(ByVal Chosen As String)
 '   whether that restoration succeeded.
 '
 ' DEPENDENCIES
-'   InsertRefusal, FunctionIndex, M_Register, SaveCell, WriteFormula, TryRestoreCell,
+'   InsertRefusal, FunctionIndex, KPR_REGISTER_PUBLIC_UDFS, SaveCell, WriteFormula, TryRestoreCell,
 '   FormulaQualifier, Notify; Range.FunctionWizard
 '
 ' NOTES
@@ -157,7 +173,7 @@ Public Sub InsertFunction(ByVal Chosen As String)
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Actions.InsertFunction"
+    Const PROC_NAME     As String = "KPR_UI_Actions.InsertFunction"
 
     Dim Refusal         As String       'Why the action cannot run, or an empty text
     Dim Index           As Long         'Position of the function in the registration list
@@ -194,9 +210,9 @@ Public Sub InsertFunction(ByVal Chosen As String)
         SaveCell Target, Saved
         Written = True
         WriteFormula Target, "=" & FormulaQualifier(Target.Worksheet.Parent) & _
-            M_Register.RegisteredName(Index) & "()"
+            KPR_REGISTER_PUBLIC_UDFS.RegisteredName(Index) & "()"
     'A function with no argument needs no dialog
-        If M_Register.RegisteredArgumentCount(Index) = 0 Then Exit Sub
+        If KPR_REGISTER_PUBLIC_UDFS.RegisteredArgumentCount(Index) = 0 Then Exit Sub
 
     'A cancel leaves Excel's spelling of the formula unchanged; OK adds the arguments
         Inserted = VBA.CStr(Target.Formula)
@@ -273,7 +289,7 @@ Public Sub BuildDemo()
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Actions.BuildDemo"
+    Const PROC_NAME     As String = "KPR_UI_Actions.BuildDemo"
 
     Dim Book            As Workbook     'The new workbook
     Dim Report          As String       'Why the build failed
@@ -322,7 +338,7 @@ Public Function TryBuildDemo( _
 '
 ' BEHAVIOR
 '   Adds a workbook of one sheet on the 1900 date system, then writes the demo with
-'   M_DemoDates.WriteDemo without redrawing the screen, running event code or recalculating,
+'   KPR_UI_DemoDates.WriteDemo without redrawing the screen, running event code or recalculating,
 '   and calculates the sheet. Esc stops the build. The screen, the events, the calculation
 '   mode and the Esc key are given back on every path. A failed or cancelled build closes
 '   the new workbook without saving it. No open workbook is changed.
@@ -332,7 +348,7 @@ Public Function TryBuildDemo( _
 '   could be closed.
 '
 ' DEPENDENCIES
-'   M_DemoDates.WriteDemo; Application.Workbooks, Application.Calculation
+'   KPR_UI_DemoDates.WriteDemo; Application.Workbooks, Application.Calculation
 '
 ' NOTES
 '   The settings are read once the new workbook exists: Excel refuses to read the calculation
@@ -345,7 +361,7 @@ Public Function TryBuildDemo( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Actions.TryBuildDemo"
+    Const PROC_NAME     As String = "KPR_UI_Actions.TryBuildDemo"
     Const ERR_CANCELLED As Long = 18                    'Esc stopped the code
 
     Dim Calculation     As XlCalculation                'Calculation mode on entry
@@ -383,7 +399,7 @@ Public Function TryBuildDemo( _
         Application.Calculation = xlCalculationManual
         Application.EnableCancelKey = xlErrorHandler
     'Write the demo and calculate it
-        M_DemoDates.WriteDemo Book.Worksheets(1), Qualifier
+        KPR_UI_DemoDates.WriteDemo Book.Worksheets(1), Qualifier
         Book.Worksheets(1).Calculate
         TryBuildDemo = True
 
@@ -443,7 +459,7 @@ Public Sub RegisterHelp()
 '   Registers the 22 functions in the Insert Function dialog and says how many Excel accepted.
 '
 ' WHY THIS EXISTS
-'   M_Register returns a count and shows nothing; the menu tells the user the outcome.
+'   KPR_REGISTER_PUBLIC_UDFS returns a count and shows nothing; the menu tells the user the outcome.
 '
 ' INPUTS
 '   None
@@ -452,13 +468,13 @@ Public Sub RegisterHelp()
 '   Nothing
 '
 ' BEHAVIOR
-'   Calls M_Register.RegisterFunctions and reports its count.
+'   Calls KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions and reports its count.
 '
 ' ERROR POLICY
-'   Does not raise: M_Register counts a refused function instead of raising.
+'   Does not raise: KPR_REGISTER_PUBLIC_UDFS counts a refused function instead of raising.
 '
 ' DEPENDENCIES
-'   M_Register, ReportHelp
+'   KPR_REGISTER_PUBLIC_UDFS, ReportHelp
 '
 ' NOTES
 '   None
@@ -471,7 +487,7 @@ Public Sub RegisterHelp()
 ' REGISTER
 '------------------------------------------------------------------------------
     'Register every function and report the count
-        ReportHelp M_Register.RegisterFunctions(), "registered in the category ""KPR Dates"""
+        ReportHelp KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions(), "registered in the category ""KPR Dates"""
 
 End Sub
 
@@ -486,7 +502,7 @@ Public Sub ClearHelp()
 '   many Excel accepted. The functions stay callable.
 '
 ' WHY THIS EXISTS
-'   M_Register returns a count and shows nothing; the menu tells the user the outcome.
+'   KPR_REGISTER_PUBLIC_UDFS returns a count and shows nothing; the menu tells the user the outcome.
 '
 ' INPUTS
 '   None
@@ -495,13 +511,13 @@ Public Sub ClearHelp()
 '   Nothing
 '
 ' BEHAVIOR
-'   Calls M_Register.UnregisterFunctions and reports its count.
+'   Calls KPR_REGISTER_PUBLIC_UDFS.UnregisterFunctions and reports its count.
 '
 ' ERROR POLICY
-'   Does not raise: M_Register counts a refused function instead of raising.
+'   Does not raise: KPR_REGISTER_PUBLIC_UDFS counts a refused function instead of raising.
 '
 ' DEPENDENCIES
-'   M_Register, ReportHelp
+'   KPR_REGISTER_PUBLIC_UDFS, ReportHelp
 '
 ' NOTES
 '   None
@@ -514,7 +530,7 @@ Public Sub ClearHelp()
 ' CLEAR
 '------------------------------------------------------------------------------
     'Clear every function and report the count
-        ReportHelp M_Register.UnregisterFunctions(), "moved back to ""User Defined"""
+        ReportHelp KPR_REGISTER_PUBLIC_UDFS.UnregisterFunctions(), "moved back to ""User Defined"""
 
 End Sub
 
@@ -558,7 +574,7 @@ Public Sub RunTests()
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Actions.RunTests"
+    Const PROC_NAME     As String = "KPR_UI_Actions.RunTests"
 
     Dim Report          As String       'What the runner returned
     Dim ErrNumber       As Long         'Number of the error that escaped the runner
@@ -684,23 +700,23 @@ Public Function FunctionNames() As Variant
 '   Returns the names of the 22 functions, in registration order, for a Functions menu.
 '
 ' WHY THIS EXISTS
-'   M_Register holds the one list of the functions; both menus read it through here.
+'   KPR_REGISTER_PUBLIC_UDFS holds the one list of the functions; both menus read it through here.
 '
 ' INPUTS
 '   None
 '
 ' RETURNS
 '   Variant
-'     A zero-based array of M_Register.FUNCTION_COUNT names.
+'     A zero-based array of KPR_REGISTER_PUBLIC_UDFS.FUNCTION_COUNT names.
 '
 ' BEHAVIOR
-'   Reads each name from M_Register.RegisteredName.
+'   Reads each name from KPR_REGISTER_PUBLIC_UDFS.RegisteredName.
 '
 ' ERROR POLICY
 '   Does not raise.
 '
 ' DEPENDENCIES
-'   M_Register
+'   KPR_REGISTER_PUBLIC_UDFS
 '
 ' NOTES
 '   None
@@ -712,7 +728,7 @@ Public Function FunctionNames() As Variant
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Actions.FunctionNames"
+    Const PROC_NAME     As String = "KPR_UI_Actions.FunctionNames"
 
     Dim Names()         As String       'The names
     Dim Index           As Long         'Position in the registration list
@@ -721,11 +737,135 @@ Public Function FunctionNames() As Variant
 ' LIST
 '------------------------------------------------------------------------------
     'Read every name in registration order
-        ReDim Names(0 To M_Register.FUNCTION_COUNT - 1)
-        For Index = 1 To M_Register.FUNCTION_COUNT
-            Names(Index - 1) = M_Register.RegisteredName(Index)
+        ReDim Names(0 To KPR_REGISTER_PUBLIC_UDFS.FUNCTION_COUNT - 1)
+        For Index = 1 To KPR_REGISTER_PUBLIC_UDFS.FUNCTION_COUNT
+            Names(Index - 1) = KPR_REGISTER_PUBLIC_UDFS.RegisteredName(Index)
         Next Index
         FunctionNames = Names
+
+End Function
+
+Public Function FunctionGroups() As Variant
+
+'
+'------------------------------------------------------------------------------
+'                         LIST THE GROUPS OF FUNCTIONS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the groups of the Functions menus, in the order the menus show them.
+'
+' WHY THIS EXISTS
+'   The Ribbon and the toolbar group the 22 functions the same way, from one list.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Variant
+'     A zero-based array of group names, such as "Day primitives".
+'
+' BEHAVIOR
+'   Reads the group names of FUNCTION_GROUPS.
+'
+' ERROR POLICY
+'   Does not raise.
+'
+' DEPENDENCIES
+'   None
+'
+' NOTES
+'   tests/test_register_contract.py keeps every one of the 22 functions in exactly one group
+'
+' UPDATED
+'   2026-12-02
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "KPR_UI_Actions.FunctionGroups"
+
+    Dim Entries         As Variant      'The "<group>=<names>" entries
+    Dim Groups()        As String       'The group names
+    Dim Index           As Long         'Entries cursor
+
+'------------------------------------------------------------------------------
+' LIST
+'------------------------------------------------------------------------------
+    'Keep the text before "=" of each entry
+        Entries = VBA.Split(FUNCTION_GROUPS, ";")
+        ReDim Groups(0 To UBound(Entries))
+        For Index = 0 To UBound(Entries)
+            Groups(Index) = VBA.Split(Entries(Index), "=")(0)
+        Next Index
+        FunctionGroups = Groups
+
+End Function
+
+Public Function GroupFunctions(ByVal Group As String) As Variant
+
+'
+'------------------------------------------------------------------------------
+'                       LIST THE FUNCTIONS OF ONE GROUP
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the function names of one group of the Functions menus, in menu order.
+'
+' WHY THIS EXISTS
+'   Both menus build one submenu per group from the same list.
+'
+' INPUTS
+'   Group
+'     A name that FunctionGroups returns; the case does not matter.
+'
+' RETURNS
+'   Variant
+'     A zero-based array of function names, such as KPR_Dates_DaysInMonth; an empty array
+'     (UBound -1) for an unknown group.
+'
+' BEHAVIOR
+'   Finds the group's entry of FUNCTION_GROUPS and puts FUNCTION_PREFIX before each name.
+'
+' ERROR POLICY
+'   Does not raise.
+'
+' DEPENDENCIES
+'   None
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-02
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "KPR_UI_Actions.GroupFunctions"
+
+    Dim Entry           As Variant      'Entries cursor
+    Dim Parts           As Variant      'The group and its names
+    Dim Names           As Variant      'The names, without the prefix
+    Dim Index           As Long         'Names cursor
+
+'------------------------------------------------------------------------------
+' LIST
+'------------------------------------------------------------------------------
+    'An unknown group has no function
+        GroupFunctions = VBA.Array()
+    'Find the group, then prefix each of its names
+        For Each Entry In VBA.Split(FUNCTION_GROUPS, ";")
+            Parts = VBA.Split(Entry, "=")
+            If VBA.StrComp(Parts(0), Group, vbTextCompare) = 0 Then
+                Names = VBA.Split(Parts(1), ",")
+                For Index = 0 To UBound(Names)
+                    Names(Index) = FUNCTION_PREFIX & Names(Index)
+                Next Index
+                GroupFunctions = Names
+                Exit Function
+            End If
+        Next Entry
 
 End Function
 
@@ -776,7 +916,7 @@ Public Function InsertRefusal(ByVal Chosen As String, ByVal Target As Range) As 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Actions.InsertRefusal"
+    Const PROC_NAME     As String = "KPR_UI_Actions.InsertRefusal"
 
 '------------------------------------------------------------------------------
 ' VALIDATE INPUTS
@@ -894,7 +1034,7 @@ Public Function TestsAvailable() As Boolean
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Actions.TestsAvailable"
+    Const PROC_NAME     As String = "KPR_UI_Actions.TestsAvailable"
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -1047,8 +1187,8 @@ Private Function FunctionIndex(ByVal Chosen As String) As Long
 '
 ' RETURNS
 '   Long
-'     The position, 1 to M_Register.FUNCTION_COUNT; 0 for any other name, the empty one
-'     included.
+'     The position, 1 to KPR_REGISTER_PUBLIC_UDFS.FUNCTION_COUNT; 0 for any other name, the
+'     empty one included.
 '
 ' BEHAVIOR
 '   Compares the name with each registered name.
@@ -1057,7 +1197,7 @@ Private Function FunctionIndex(ByVal Chosen As String) As Long
 '   Does not raise.
 '
 ' DEPENDENCIES
-'   M_Register
+'   KPR_REGISTER_PUBLIC_UDFS
 '
 ' NOTES
 '   None
@@ -1069,7 +1209,7 @@ Private Function FunctionIndex(ByVal Chosen As String) As Long
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Actions.FunctionIndex"
+    Const PROC_NAME     As String = "KPR_UI_Actions.FunctionIndex"
 
     Dim Index           As Long         'Position in the registration list
 
@@ -1078,8 +1218,8 @@ Private Function FunctionIndex(ByVal Chosen As String) As Long
 '------------------------------------------------------------------------------
     'Return the first position whose name matches
         If VBA.Len(Chosen) = 0 Then Exit Function
-        For Index = 1 To M_Register.FUNCTION_COUNT
-            If VBA.StrComp(M_Register.RegisteredName(Index), Chosen, vbTextCompare) = 0 Then
+        For Index = 1 To KPR_REGISTER_PUBLIC_UDFS.FUNCTION_COUNT
+            If VBA.StrComp(KPR_REGISTER_PUBLIC_UDFS.RegisteredName(Index), Chosen, vbTextCompare) = 0 Then
                 FunctionIndex = Index
                 Exit Function
             End If
@@ -1173,7 +1313,7 @@ Private Sub SaveCell(ByVal Cell As Range, ByRef Saved As CellContent)
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Actions.SaveCell"
+    Const PROC_NAME     As String = "KPR_UI_Actions.SaveCell"
 
     Dim Probe           As Object       'The cell, late bound, for Formula2
     Dim ErrNumber       As Long         'Error of the Formula2 read; 0 for none
@@ -1240,7 +1380,7 @@ Private Sub WriteFormula(ByVal Cell As Range, ByVal Formula As String)
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Actions.WriteFormula"
+    Const PROC_NAME     As String = "KPR_UI_Actions.WriteFormula"
 
     Dim Probe           As Object       'The cell, late bound, for Formula2
     Dim ErrNumber       As Long         'Error of the Formula2 write; 0 for none
@@ -1303,7 +1443,7 @@ Private Function TryRestoreCell(ByVal Cell As Range, ByRef Saved As CellContent)
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Actions.TryRestoreCell"
+    Const PROC_NAME     As String = "KPR_UI_Actions.TryRestoreCell"
 
     Dim Probe           As Object       'The cell, late bound, for Formula2
 
@@ -1391,7 +1531,7 @@ Private Function TryCloseBook(ByVal Book As Workbook) As Boolean
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Actions.TryCloseBook"
+    Const PROC_NAME     As String = "KPR_UI_Actions.TryCloseBook"
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -1436,7 +1576,7 @@ Private Sub ReportHelp(ByVal Accepted As Long, ByVal Outcome As String)
 '
 ' INPUTS
 '   Accepted
-'     The count M_Register returned.
+'     The count KPR_REGISTER_PUBLIC_UDFS returned.
 '
 '   Outcome
 '     What happened to the accepted functions, such as "registered in the category ...".
@@ -1445,30 +1585,32 @@ Private Sub ReportHelp(ByVal Accepted As Long, ByVal Outcome As String)
 '   Nothing
 '
 ' BEHAVIOR
-'   An information message when Excel accepted every function; a warning otherwise.
+'   An information message when Excel accepted every function; otherwise a warning that names
+'   each refused function and Excel's error, from KPR_REGISTER_PUBLIC_UDFS.LastReport.
 '
 ' ERROR POLICY
 '   Does not raise.
 '
 ' DEPENDENCIES
-'   M_Register.FUNCTION_COUNT, Notify
+'   KPR_REGISTER_PUBLIC_UDFS.FUNCTION_COUNT, KPR_REGISTER_PUBLIC_UDFS.LastReport, Notify
 '
 ' NOTES
 '   None
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-02
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' REPORT
 '------------------------------------------------------------------------------
     'Say how many functions Excel accepted
-        If Accepted = M_Register.FUNCTION_COUNT Then
+        If Accepted = KPR_REGISTER_PUBLIC_UDFS.FUNCTION_COUNT Then
             Notify VBA.CStr(Accepted) & " K-PRICING functions " & Outcome & ".", vbInformation
         Else
-            Notify VBA.CStr(Accepted) & " of " & VBA.CStr(M_Register.FUNCTION_COUNT) & _
-                " K-PRICING functions " & Outcome & "; Excel refused the others.", vbExclamation
+            Notify VBA.CStr(Accepted) & " of " & VBA.CStr(KPR_REGISTER_PUBLIC_UDFS.FUNCTION_COUNT) & _
+                " K-PRICING functions " & Outcome & "; Excel refused the others: " & _
+                KPR_REGISTER_PUBLIC_UDFS.LastReport() & ".", vbExclamation
         End If
 
 End Sub

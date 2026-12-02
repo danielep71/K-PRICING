@@ -3,10 +3,10 @@
   The workbook's Ribbon tab, for Office 2010 and later (customUI/2009/07).
   tools/devbuild/build_workbook.py writes it into every build as
   customUI/customUI14.xml. Every callback is a Public Sub of
-  src/workbook/M_Ribbon.bas; every tag is an action text of
-  src/workbook/M_Actions.bas. tools/check_ribbon.py checks both.
+  src/workbook/KPR_UI_Ribbon.bas; every tag is an action text of
+  src/workbook/KPR_UI_Actions.bas. tools/check_ribbon.py checks both.
 -->
-<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui">
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="RibbonOnLoad">
   <ribbon>
     <tabs>
       <tab id="KPR_Tab" label="K-PRICING" keytip="KP">
