@@ -36,18 +36,19 @@ These defaults hold unless a decision below replaces one:
   conditional formats and charts may read written values. The one exception
   is **Dates Demo**, whose purpose is to show the worksheet functions as a
   user calls them ([decisions](#decisions)).
-- **Adapters own the sheets.** Only the Excel adapters (`M_` modules) and the
+- **Adapters own the sheets.** Only the Excel adapters (`M_` modules, the
+  menu modules `KPR_UI_` and the registration module `KPR_REGISTER_PUBLIC_UDFS`) and the
   document modules in `src/workbook/` read or write a worksheet. They address
   a sheet by its code name and a range by its defined name, never by tab name
   or a hard-coded address. `M_Ranges` reads only the Range objects that a
   worksheet function receives as arguments, and `M_Host` only
   `Application.Caller` and the `Date1904` of the caller's own workbook;
-  `M_Register` only gives the 22 functions of its own workbook their
+  `KPR_REGISTER_PUBLIC_UDFS` only gives the 22 functions of its own workbook their
   Insert Function descriptions (`Application.MacroOptions`); none addresses a
-  sheet. `M_Actions` writes only the cell the user made active, one formula
-  at a time, and, through `M_DemoDates`, the one sheet of the new workbook it
-  creates for the date demo ([operations](#operations)); `M_CommandBars` only
-  its own toolbar and `M_Ribbon` nothing. Core, classes and the facade never touch a
+  sheet. `KPR_UI_Actions` writes only the cell the user made active, one formula
+  at a time, and, through `KPR_UI_DemoDates`, the one sheet of the new workbook it
+  creates for the date demo ([operations](#operations)); `KPR_UI_CommandBars` only
+  its own toolbar and `KPR_UI_Ribbon` nothing. Core, classes and the facade never touch a
   workbook object: the facade passes a Range argument to `M_Ranges` unread,
   and its one call to the Excel object model is `Application.Volatile` in
   `KPR_Dates_HostDateSystem`.
@@ -166,7 +167,7 @@ Rows 1 to 13 are frozen, the title band and the inputs. Below them:
 date demo** in the toolbar's *Functions* menu, write the same demo into a new
 workbook of one sheet, `Dates Demo`, on the 1900 date system.
 `tools/gen_demo_builder.py` generates the VBA that writes it,
-`src/workbook/M_DemoDates.bas`, from the rows that
+`src/workbook/KPR_UI_DemoDates.bas`, from the rows that
 `tools/gen_workbook_template.py` lays out from `tools/demo_dates.py`, so the
 two cannot drift; `tests/test_gen_demo_builder.py` compares the module with
 the committed template cell by cell. The built sheet has the template's
@@ -176,7 +177,7 @@ messages, inputs and formulas, with two differences:
 - `D1` keeps the black band without the link: the new workbook has no Home;
 - each formula calls the functions without a prefix when K-PRICING runs as an
   add-in, and through this workbook's quoted name otherwise, as
-  `M_Actions.FormulaQualifier` gives it. A workbook built from the `.xlsm`
+  `KPR_UI_Actions.FormulaQualifier` gives it. A workbook built from the `.xlsm`
   then links to it.
 
 The sheet is not protected, and its inputs and the playground's are its only
@@ -269,17 +270,21 @@ its number of rows varies.
 
 The worksheet functions are evaluated by Excel and write no sheet. The
 operations are the actions of the menus: the **K-PRICING** Ribbon tab and the
-**KPR Dates** toolbar call the same entry points of `M_Actions`, with the
-action text that each control stores.
+**KPR Dates** toolbar call the same entry points of `KPR_UI_Actions`, with the
+action text that each control stores. Their **Functions** menus group the 22
+functions in the same submenus, which `KPR_UI_Actions.FunctionGroups` and
+`GroupFunctions` list: Day, Month and Year primitives, Date arithmetic, Weekday
+locators, Pillars and Host.
 
 | Entry point | Reads | Writes | Requires |
 | --- | --- | --- | --- |
-| `M_Actions.InsertFunction` | The active cell | One formula in the active cell, `=<function>()`, through the Function Arguments dialog; a cancelled dialog gives the cell back its content | A cell selected, outside a table, where Excel would copy the formula to the whole column, and not locked on a protected sheet |
-| `M_Actions.BuildDemo` | Nothing | A new workbook holding the [date demo](#dates-demo), calculated and not saved; no open workbook changes | An Excel with dynamic arrays, for `Formula2` and the demo's spill |
-| `M_Actions.RegisterHelp` | Nothing | The category, description and argument descriptions that Excel keeps for the 22 functions until it closes | Nothing |
-| `M_Actions.ClearHelp` | Nothing | The same options, returned to the User Defined category with no description | Nothing |
-| `M_Actions.RunTests` | The project suites | Scratch workbooks that each suite closes, and each suite's log in the Immediate window | A development build |
-| `M_CommandBars.InstallToolbar`, `RemoveToolbar` | Nothing | The **KPR Dates** toolbar, temporary: Excel discards it when it closes | Nothing |
+| `KPR_UI_Actions.InsertFunction` | The active cell | One formula in the active cell, `=<function>()`, through the Function Arguments dialog; a cancelled dialog gives the cell back its content | A cell selected, outside a table, where Excel would copy the formula to the whole column, and not locked on a protected sheet |
+| `KPR_UI_Actions.BuildDemo` | Nothing | A new workbook holding the [date demo](#dates-demo), calculated and not saved; no open workbook changes | An Excel with dynamic arrays, for `Formula2` and the demo's spill |
+| `KPR_UI_Actions.RegisterHelp` | Nothing | The category, description and argument descriptions that Excel keeps for the 22 functions until it closes; a function Excel refuses is named in the message with Excel's error, from `KPR_REGISTER_PUBLIC_UDFS.LastReport` | Nothing |
+| `KPR_UI_Actions.ClearHelp` | Nothing | The same options, returned to the User Defined category with no description | Nothing |
+| `KPR_UI_Actions.RunTests` | The project suites | Scratch workbooks that each suite closes, and each suite's log in the Immediate window | A development build |
+| `KPR_UI_CommandBars.InstallToolbar`, `RemoveToolbar` | Nothing | The **KPR Dates** toolbar, temporary: Excel discards it when it closes | Nothing |
+| `KPR_UI_Ribbon.RefreshRibbon` | The Ribbon object that `RibbonOnLoad` kept | Nothing: Excel redraws the tab and asks again for its dynamic content and visibility | The tab loaded in this session; otherwise it does nothing |
 
 
 - Each entry point is an Excel adapter procedure that calls the facade; it
@@ -454,6 +459,7 @@ compares neither the password nor protection that VBA sets at run time with
 | 2026-11-27 | `tools/gen_workbook_template.py` generates `src/workbook/Template.xlsx`; it is never saved from Excel | The same source always gives the same bytes, a change is reviewed as a diff of the script, and no personal document metadata can enter it | [#16](https://github.com/danielep71/K-PRICING/issues/16) |
 | 2026-11-27 | Navigation is by cell hyperlinks: Home lists every sheet, and every other sheet links back to Home from `D1` | Cell links work on a protected sheet and need no shape, macro or drawing part, and the template's source states every link | [#16](https://github.com/danielep71/K-PRICING/issues/16) |
 | 2026-11-27 | The date demo is a sheet of the template, **Dates Demo**, that `tools/gen_workbook_template.py` generates from `tools/demo_dates.py`; it is not a VBA builder, and it holds live formulas | Every build carries it, users of the production workbook see it without a macro, its source is reviewed as a diff, and the certification run reads its checks in Excel. A demo shows the functions as a user calls them, so it is the one sheet with formulas | [#18](https://github.com/danielep71/K-PRICING/issues/18) |
-| 2026-11-27 | The menus are a Ribbon tab and a toolbar that run the same actions of `M_Actions`; the toolbar is installed from the macro list, never on open | The tab needs Office 2010 or later and a policy that allows custom tabs; the toolbar covers the rest, and installing it on open would show the same buttons twice where the tab works | [#17](https://github.com/danielep71/K-PRICING/issues/17) |
+| 2026-11-27 | The menus are a Ribbon tab and a toolbar that run the same actions of `KPR_UI_Actions`; the toolbar is installed from the macro list, never on open | The tab needs Office 2010 or later and a policy that allows custom tabs; the toolbar covers the rest, and installing it on open would show the same buttons twice where the tab works | [#17](https://github.com/danielep71/K-PRICING/issues/17) |
 | 2026-11-27 | No sheet is protected unless a decision here says so | Protection is a choice I make per sheet, with its reason; by default users may type anywhere, including the functions on Home | [#16](https://github.com/danielep71/K-PRICING/issues/16) |
 | 2026-11-30 | The Ribbon and the toolbar build the date demo in a new workbook, with VBA that `tools/gen_demo_builder.py` generates from the rows of the template's demo | An add-in's sheets are hidden, and K-PRICING is distributed mainly as an add-in; generating the writer from the template's rows keeps one source, where copying the hidden sheet would carry its Home link and leave the formulas' prefix to Excel | [#59](https://github.com/danielep71/K-PRICING/issues/59) |
+| 2026-12-02 | The menu modules are `KPR_UI_Actions`, `KPR_UI_Ribbon`, `KPR_UI_CommandBars` and `KPR_UI_DemoDates`, and the registration module is `KPR_REGISTER_PUBLIC_UDFS`, all in `src/workbook/`, outside the supported API | They keep the names I use for this layer; `src/modules/` stays the supported facade alone | [#68](https://github.com/danielep71/K-PRICING/issues/68) |

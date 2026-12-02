@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate src/workbook/M_DemoDates.bas, the VBA that writes the date demo into a sheet.
+"""Generate src/workbook/KPR_UI_DemoDates.bas, the VBA that writes the date demo into a sheet.
 
 The workbook template's Dates Demo sheet is invisible to someone who installs the add-in,
 so the Ribbon and the toolbar build the same demo in a new workbook (#59). This
@@ -42,7 +42,7 @@ import gen_date_case_suite as base  # noqa: E402
 import gen_workbook_template as template  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULE = Path("src/workbook/M_DemoDates.bas")
+MODULE = Path("src/workbook/KPR_UI_DemoDates.bas")
 UPDATED = "2026-11-30"
 FUNCTION_PREFIX = "KPR_Dates_"
 # Cells per procedure that writes content: a VBA procedure is limited in size.
@@ -267,7 +267,7 @@ def module(root: Path) -> str:
                       "through the qualifier",
                       "its caller passes. The input cells are unlocked; the sheet is not "
                       "protected"]),
-        ("ERROR POLICY", ["Raises what Excel raises: M_Actions.TryBuildDemo closes the "
+        ("ERROR POLICY", ["Raises what Excel raises: KPR_UI_Actions.TryBuildDemo closes the "
                           "half-built workbook and",
                           "reports it"]),
         ("DEPENDENCIES", ["The Excel object model"]),

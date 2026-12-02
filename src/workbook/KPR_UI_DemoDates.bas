@@ -1,11 +1,11 @@
-Attribute VB_Name = "M_DemoDates"
+Attribute VB_Name = "KPR_UI_DemoDates"
 
 Option Explicit
 Option Private Module
 
 '
 '------------------------------------------------------------------------------
-' MODULE: M_DemoDates
+' MODULE: KPR_UI_DemoDates
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Writes the date demo, the content of the workbook template's Dates Demo sheet, into a sheet of a
@@ -26,7 +26,7 @@ Option Private Module
 '   its caller passes. The input cells are unlocked; the sheet is not protected
 '
 ' ERROR POLICY
-'   Raises what Excel raises: M_Actions.TryBuildDemo closes the half-built workbook and
+'   Raises what Excel raises: KPR_UI_Actions.TryBuildDemo closes the half-built workbook and
 '   reports it
 '
 ' DEPENDENCIES
@@ -361,7 +361,7 @@ Private Sub FormatCells(ByVal Sheet As Worksheet)
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_DemoDates.FormatCells"
+    Const PROC_NAME     As String = "KPR_UI_DemoDates.FormatCells"
 
     Dim Target          As Range        'The cells of one format
 
@@ -2057,7 +2057,7 @@ Private Sub ShowDemo(ByVal Sheet As Worksheet)
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_DemoDates.ShowDemo"
+    Const PROC_NAME     As String = "KPR_UI_DemoDates.ShowDemo"
 
     Dim View            As Window       'The first window of the sheet's workbook
 
@@ -2540,7 +2540,7 @@ Private Sub PutFormula( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_DemoDates.PutFormula"
+    Const PROC_NAME     As String = "KPR_UI_DemoDates.PutFormula"
 
     Dim Probe           As Object       'The cell, late bound, for Formula2
 

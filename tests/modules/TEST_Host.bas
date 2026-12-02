@@ -35,7 +35,7 @@ Option Private Module
 '   TEST_Harness.ERR_TEST_DIRTY_START
 '
 ' DEPENDENCIES
-'   KPR_DATES_DAYS, M_Ranges, M_Register, CORE_Array, CORE_Err, TEST_WorksheetSupport,
+'   KPR_DATES_DAYS, M_Ranges, KPR_REGISTER_PUBLIC_UDFS, CORE_Array, CORE_Err, TEST_WorksheetSupport,
 '   TEST_DateCaseSupport, TEST_Harness; the Excel object model
 '
 ' NOTES
@@ -54,7 +54,7 @@ Option Private Module
     'A complete run starts every case and evaluates every assertion once
     Private Const SUITE_NAME            As String = "excel-host"        'Suite name in the run log
     Private Const EXPECTED_CASES        As Long = 4                     'Cases a complete run starts
-    Private Const EXPECTED_ASSERTIONS   As Long = 41                    'Assertions a complete run evaluates
+    Private Const EXPECTED_ASSERTIONS   As Long = 43                    'Assertions a complete run evaluates
 
 
 '
@@ -74,7 +74,7 @@ Public Sub RunHostTests()
 ' PURPOSE
 '   Run every case in a fixed order between BeginRun and EndRun. A passing run ends with
 '   RESULT=PASS; suite=excel-host; operation=PASS; completeness=COMPLETE; cases=4;
-'   assertions=41; failures=0; cleanup=PASS; recovery=NONE
+'   assertions=43; failures=0; cleanup=PASS; recovery=NONE
 '
 ' WHY THIS EXISTS
 '   One entry point runs the suite and reports it through the harness, so that a run is
@@ -619,8 +619,9 @@ Private Sub CaseRegistration()
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Registering twice, unregistering twice and registering again each reach the 22 functions,
-'   and leave the workbook's saved state, the application settings, the active workbook and
-'   sheet and the selection as they were. 13 assertions.
+'   with nothing to report, and leave the workbook's saved state, the application settings,
+'   the active workbook and sheet and the selection as they were. A name the host cannot find
+'   is refused, and the report names it with the host's error. 15 assertions.
 '
 ' WHY THIS EXISTS
 '   Registration runs when the add-in opens and may run again; each call must be complete and
@@ -633,20 +634,22 @@ Private Sub CaseRegistration()
 '   Nothing
 '
 ' BEHAVIOR
-'   Captures the state, makes the five calls, asserts each count, then compares the state
+'   Captures the state, makes the five calls, asserts each count and the empty report,
+'   registers a name that does not exist, then compares the state
 '
 ' ERROR POLICY
 '   An unexpected error is recorded against the case by TEST_Harness.RecordCaseError and does
 '   not stop the run
 '
 ' DEPENDENCIES
-'   M_Register, SelectionText, TEST_Harness
+'   KPR_REGISTER_PUBLIC_UDFS, SelectionText, TEST_Harness
 '
 ' NOTES
-'   The last call registers, so the functions stay registered after the run
+'   The last of the five calls registers, so the functions stay registered after the run; the
+'   refused name leaves no option behind
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-02
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -684,11 +687,17 @@ Private Sub CaseRegistration()
         SheetName = ActiveSheet.Name
         Selected = SelectionText()
     'Each call reaches every function, whatever came before
-        TEST_Harness.AssertEqualDouble "register-1", 22, M_Register.RegisterFunctions()
-        TEST_Harness.AssertEqualDouble "register-2", 22, M_Register.RegisterFunctions()
-        TEST_Harness.AssertEqualDouble "unregister-1", 22, M_Register.UnregisterFunctions()
-        TEST_Harness.AssertEqualDouble "unregister-2", 22, M_Register.UnregisterFunctions()
-        TEST_Harness.AssertEqualDouble "register-3", 22, M_Register.RegisterFunctions()
+        TEST_Harness.AssertEqualDouble "register-1", 22, KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions()
+        TEST_Harness.AssertEqualDouble "register-2", 22, KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions()
+        TEST_Harness.AssertEqualDouble "unregister-1", 22, KPR_REGISTER_PUBLIC_UDFS.UnregisterFunctions()
+        TEST_Harness.AssertEqualDouble "unregister-2", 22, KPR_REGISTER_PUBLIC_UDFS.UnregisterFunctions()
+        TEST_Harness.AssertEqualDouble "register-3", 22, KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions()
+        TEST_Harness.AssertEqualText "report-empty", vbNullString, KPR_REGISTER_PUBLIC_UDFS.LastReport()
+    'A name the host cannot find is refused and reported with the host's error
+        TEST_Harness.AssertTrue "refusal-reported", _
+            Not KPR_REGISTER_PUBLIC_UDFS.TryRegisterFunction("KPR_Dates_NoSuchFunction") And _
+            VBA.InStr(1, KPR_REGISTER_PUBLIC_UDFS.LastReport(), "KPR_Dates_NoSuchFunction: error ", _
+            vbBinaryCompare) = 1, "report: " & KPR_REGISTER_PUBLIC_UDFS.LastReport()
     'The session is as it was
         TEST_Harness.AssertTrue "saved-state", ThisWorkbook.Saved = WasSaved, "ThisWorkbook.Saved changed"
         TEST_Harness.AssertTrue "calculation", Application.Calculation = SavedCalculation, "the calculation mode changed"

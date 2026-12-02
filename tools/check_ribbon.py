@@ -12,13 +12,13 @@ just does nothing. This check reads the XML and the VBA without Excel:
   and is used once; a control has no custom image (image, loadImage), only a
   built-in imageMso icon;
 - every callback the XML names (onLoad, onAction, onChange and every get...
-  attribute) is a Public Sub of src/workbook/M_Ribbon.bas with the parameters
+  attribute) is a Public Sub of src/workbook/KPR_UI_Ribbon.bas with the parameters
   Office passes, and every Public Sub of that module with a Ribbon parameter
-  is named by the XML; the onAction that M_Ribbon writes into the menus it
+  is named by the XML; the onAction that KPR_UI_Ribbon writes into the menus it
   builds, its Private Const ON_ACTION, is one of those Subs too;
 - every control with an onAction has a tag, and the tag is the value of a
-  Public Const ACTION_ of src/workbook/M_Actions.bas, the texts that
-  M_Actions.RunAction runs. ACTION_FUNCTION, a prefix that the menu built at
+  Public Const ACTION_ of src/workbook/KPR_UI_Actions.bas, the texts that
+  KPR_UI_Actions.RunAction runs. ACTION_FUNCTION, a prefix that the menu built at
   run time completes, is not a whole action.
 
 Without src/workbook/customUI14.xml the check passes and says so. It never
@@ -39,8 +39,8 @@ from vba_lexer import Finding, logical_units, report
 
 ROOT = Path(__file__).resolve().parents[1]
 CUSTOM_UI = "src/workbook/customUI14.xml"
-CALLBACKS = "src/workbook/M_Ribbon.bas"
-ACTIONS = "src/workbook/M_Actions.bas"
+CALLBACKS = "src/workbook/KPR_UI_Ribbon.bas"
+ACTIONS = "src/workbook/KPR_UI_Actions.bas"
 GATE = "ribbon"
 
 NAMESPACE = "http://schemas.microsoft.com/office/2009/07/customui"
@@ -338,7 +338,7 @@ def check(root: Path) -> tuple[list[Finding], str]:
             return [*findings, Finding(path, None, "is missing")], "callbacks not read"
     ribbon = (root / CALLBACKS).read_bytes().decode("ascii", errors="replace")
     declared = procedures(ribbon)
-    # The menus that M_Ribbon builds at run time name their onAction through ON_ACTION.
+    # The menus that KPR_UI_Ribbon builds at run time name their onAction through ON_ACTION.
     built = constants(ribbon).get("ON_ACTION")
     menu_uses = [Use(built[1], "onAction", "button", None)] if built else []
     findings += callback_findings([*uses, *menu_uses], declared)

@@ -488,7 +488,7 @@ class HostAuthorityTest(unittest.TestCase):
 
     def test_registration_may_name_its_own_workbook(self) -> None:
         self.assertEqual(messages(real()), [])
-        self.assertIn("ThisWorkbook", real()["src/workbook/M_Register.bas"])
+        self.assertIn("ThisWorkbook", real()["src/workbook/KPR_REGISTER_PUBLIC_UDFS.bas"])
 
 
 class LocaleTest(unittest.TestCase):

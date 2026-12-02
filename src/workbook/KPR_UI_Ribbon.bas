@@ -1,10 +1,10 @@
-Attribute VB_Name = "M_Ribbon"
+Attribute VB_Name = "KPR_UI_Ribbon"
 
 Option Explicit
 
 '
 '------------------------------------------------------------------------------
-' MODULE: M_Ribbon
+' MODULE: KPR_UI_Ribbon
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The callbacks of the workbook's Ribbon tab, src/workbook/customUI14.xml, and the menu of
@@ -12,7 +12,7 @@ Option Explicit
 '
 ' WHY THIS EXISTS
 '   Excel calls a Ribbon callback by its name. Each callback hands the clicked control's tag to
-'   M_Actions or builds a menu from its lists; none holds an action of its own.
+'   KPR_UI_Actions or builds a menu from its lists; none holds an action of its own.
 '
 ' INPUTS
 '   None at module level
@@ -22,10 +22,13 @@ Option Explicit
 '
 ' BEHAVIOR
 '   Callbacks the XML names:
+'     - RibbonOnLoad                 onLoad of the tab: keeps the Ribbon object
 '     - RibbonOnAction               onAction of every button: runs the tag's action
 '     - RibbonGetFunctions           getContent of the Functions menu
 '     - RibbonGetDevelopmentVisible  getVisible of the Development group
-'   Other entry point:
+'   Other entry points:
+'     - RefreshRibbon                invalidates the tab, so that Excel asks again for its
+'                                    dynamic content and visibility
 '     - BuildFunctionMenu            the menu XML of the Functions button, for the callback
 '                                    and the tests
 '
@@ -34,7 +37,7 @@ Option Explicit
 '   built shows one disabled item, and a group whose visibility cannot be read stays hidden.
 '
 ' DEPENDENCIES
-'   M_Actions; the Office library types IRibbonControl
+'   KPR_UI_Actions; the Office library types IRibbonControl and IRibbonUI
 '
 ' NOTES
 '   - The Ribbon is Office 2010's, schema customUI/2009/07. Control ids start with KPR_ and
@@ -42,12 +45,14 @@ Option Explicit
 '     and that every callback it names is a Public Sub of this module with the signature
 '     Office calls
 '   - The Functions menu is a dynamicMenu with invalidateContentOnDrop, so Excel asks for its
-'     content each time it opens: no Ribbon object is kept and nothing invalidates the tab
+'     content each time it opens. RibbonOnLoad keeps the Ribbon object so that
+'     RefreshRibbon can redraw the rest of the tab, such as the Development group, after a
+'     change; a reset of the VBA project loses it, and RefreshRibbon then does nothing
 '   - No Option Private Module: Excel finds the callbacks by name. Every public member is a
 '     Sub with arguments, so none shows in the macro list or the function list
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-02
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -62,6 +67,15 @@ Option Explicit
     'The id prefix of a function's button in the Functions menu
     Private Const FUNCTION_ID           As String = "KPR_Fn_"           'Followed by the name
 
+    'The id prefix of a group's submenu in the Functions menu
+    Private Const GROUP_ID              As String = "KPR_Grp_"          'Followed by its number
+
+'------------------------------------------------------------------------------
+' PRIVATE STATE
+'------------------------------------------------------------------------------
+    'The Ribbon object Excel passes to RibbonOnLoad
+    Private mRibbon                     As IRibbonUI        'Nothing until the tab loads
+
 
 '
 '------------------------------------------------------------------------------
@@ -70,6 +84,124 @@ Option Explicit
 '
 '------------------------------------------------------------------------------
 '
+
+Public Sub RibbonOnLoad(ByVal Ribbon As IRibbonUI)
+
+'
+'------------------------------------------------------------------------------
+'                            KEEP THE RIBBON OBJECT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Keeps the Ribbon object that Excel passes when it loads the tab.
+'
+' WHY THIS EXISTS
+'   Only that object can invalidate the tab, which RefreshRibbon does.
+'
+' INPUTS
+'   Ribbon
+'     The tab's Ribbon object, from Excel.
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Stores the object in mRibbon.
+'
+' ERROR POLICY
+'   Does not raise.
+'
+' DEPENDENCIES
+'   None
+'
+' NOTES
+'   The onLoad callback of the customUI element of src/workbook/customUI14.xml
+'
+' UPDATED
+'   2026-12-02
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' STORE REFERENCES
+'------------------------------------------------------------------------------
+    'Keep the Ribbon object for RefreshRibbon
+        Set mRibbon = Ribbon
+
+End Sub
+
+Public Sub RefreshRibbon(ByRef Refreshed As Boolean)
+
+'
+'------------------------------------------------------------------------------
+'                                REDRAW THE TAB
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Invalidates the tab, so that Excel asks again for its dynamic content and visibility.
+'
+' WHY THIS EXISTS
+'   A change after the tab loaded, such as the test modules being loaded into a running
+'   workbook, shows only once Excel redraws the tab.
+'
+' INPUTS
+'   Refreshed (ByRef, output)
+'     Receives True when the tab was invalidated; False when the Ribbon object was never
+'     kept, or was lost, or Excel refused.
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Calls Invalidate on the Ribbon object that RibbonOnLoad kept; does nothing without one.
+'
+' ERROR POLICY
+'   Does not raise. An error of Invalidate is False, and Err is cleared.
+'
+' DEPENDENCIES
+'   IRibbonUI.Invalidate
+'
+' NOTES
+'   A Sub with an output argument, so that it shows in neither the macro list nor the
+'   function list
+'
+' UPDATED
+'   2026-12-02
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "KPR_UI_Ribbon.RefreshRibbon"
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Nothing is redrawn until Excel accepts, and an error of Excel is False
+        Refreshed = False
+        On Error GoTo Refused
+
+'------------------------------------------------------------------------------
+' REFRESH
+'------------------------------------------------------------------------------
+    'Without the Ribbon object there is nothing to invalidate
+        If mRibbon Is Nothing Then Exit Sub
+    'Ask Excel to redraw the tab
+        mRibbon.Invalidate
+        Refreshed = True
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Exit before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+Refused:
+    'Excel refused: the tab stays as it is
+        Err.Clear
+        Refreshed = False
+
+End Sub
 
 Public Sub RibbonOnAction(ByVal Control As IRibbonControl)
 
@@ -92,13 +224,13 @@ Public Sub RibbonOnAction(ByVal Control As IRibbonControl)
 '   Nothing
 '
 ' BEHAVIOR
-'   Hands the tag to M_Actions.RunAction.
+'   Hands the tag to KPR_UI_Actions.RunAction.
 '
 ' ERROR POLICY
-'   Does not raise: M_Actions.RunAction reports every failure itself.
+'   Does not raise: KPR_UI_Actions.RunAction reports every failure itself.
 '
 ' DEPENDENCIES
-'   M_Actions.RunAction
+'   KPR_UI_Actions.RunAction
 '
 ' NOTES
 '   None
@@ -111,7 +243,7 @@ Public Sub RibbonOnAction(ByVal Control As IRibbonControl)
 ' RUN
 '------------------------------------------------------------------------------
     'Run the action text held in the tag
-        M_Actions.RunAction Control.Tag
+        KPR_UI_Actions.RunAction Control.Tag
 
 End Sub
 
@@ -125,7 +257,7 @@ Public Sub RibbonGetFunctions(ByVal Control As IRibbonControl, ByRef Content As 
 '   Returns the content of the Functions menu: one button per function.
 '
 ' WHY THIS EXISTS
-'   The menu is built from M_Actions.FunctionNames, the list the toolbar reads, so the two
+'   The menu is built from KPR_UI_Actions.FunctionNames, the list the toolbar reads, so the two
 '   surfaces list the same functions.
 '
 ' INPUTS
@@ -157,7 +289,7 @@ Public Sub RibbonGetFunctions(ByVal Control As IRibbonControl, ByRef Content As 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Ribbon.RibbonGetFunctions"
+    Const PROC_NAME     As String = "KPR_UI_Ribbon.RibbonGetFunctions"
 
     Dim Xml             As String       'The menu XML
 
@@ -193,13 +325,13 @@ Public Sub RibbonGetDevelopmentVisible(ByVal Control As IRibbonControl, ByRef Vi
 '   Nothing
 '
 ' BEHAVIOR
-'   Returns M_Actions.TestsAvailable.
+'   Returns KPR_UI_Actions.TestsAvailable.
 '
 ' ERROR POLICY
-'   Does not raise: M_Actions.TestsAvailable is False when it cannot tell.
+'   Does not raise: KPR_UI_Actions.TestsAvailable is False when it cannot tell.
 '
 ' DEPENDENCIES
-'   M_Actions.TestsAvailable
+'   KPR_UI_Actions.TestsAvailable
 '
 ' NOTES
 '   Excel asks once, when it loads the tab
@@ -212,7 +344,7 @@ Public Sub RibbonGetDevelopmentVisible(ByVal Control As IRibbonControl, ByRef Vi
 ' ANSWER
 '------------------------------------------------------------------------------
     'Show the group when the test modules are loaded
-        Visible = M_Actions.TestsAvailable()
+        Visible = KPR_UI_Actions.TestsAvailable()
 
 End Sub
 
@@ -231,7 +363,8 @@ Public Sub BuildFunctionMenu(ByRef Xml As String)
 '                         WRITE THE FUNCTIONS MENU XML
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Returns the XML of the Functions menu: one button per function, in registration order.
+'   Returns the XML of the Functions menu: one submenu per group of functions, with one
+'   button per function, in menu order.
 '
 ' WHY THIS EXISTS
 '   RibbonGetFunctions returns it to Excel, and the tests read it without a Ribbon.
@@ -244,32 +377,37 @@ Public Sub BuildFunctionMenu(ByRef Xml As String)
 '   Nothing
 '
 ' BEHAVIOR
-'   Each button has the id FUNCTION_ID and the function name, the name as its label, the
-'   action text M_Actions.ACTION_FUNCTION and the name as its tag, and RibbonOnAction as its
-'   onAction. When the list cannot be read, the menu holds one disabled button.
+'   Each group of KPR_UI_Actions.FunctionGroups is a menu element with the id GROUP_ID and its
+'   number, and the group as its label. Each button has the id FUNCTION_ID and the function
+'   name, the name as its label, the action text KPR_UI_Actions.ACTION_FUNCTION and the name
+'   as its tag, and RibbonOnAction as its onAction. When the groups cannot be read, the menu
+'   holds one disabled button.
 '
 ' ERROR POLICY
 '   Does not raise. A failure gives the menu with the disabled button, and Err is cleared.
 '
 ' DEPENDENCIES
-'   M_Actions.FunctionNames, M_Actions.ACTION_FUNCTION, MenuButton
+'   KPR_UI_Actions.FunctionGroups, KPR_UI_Actions.GroupFunctions,
+'   KPR_UI_Actions.ACTION_FUNCTION, MenuButton, XmlText
 '
 ' NOTES
 '   A Sub with an output argument, not a Function, so that it does not show in Excel's
 '   function list
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-02
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "M_Ribbon.BuildFunctionMenu"
+    Const PROC_NAME     As String = "KPR_UI_Ribbon.BuildFunctionMenu"
 
-    Dim Names           As Variant      'The function names
+    Dim Groups          As Variant      'The groups of functions
+    Dim Index           As Long         'Groups cursor
     Dim Item            As Variant      'Names cursor
-    Dim Body            As String       'The buttons
+    Dim Buttons         As String       'The buttons of one group
+    Dim Body            As String       'The submenus
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -280,12 +418,17 @@ Public Sub BuildFunctionMenu(ByRef Xml As String)
 '------------------------------------------------------------------------------
 ' BUILD
 '------------------------------------------------------------------------------
-    'One button per function, from the list the toolbar reads
-        Names = M_Actions.FunctionNames()
-        For Each Item In Names
-            Body = Body & MenuButton(FUNCTION_ID & VBA.CStr(Item), VBA.CStr(Item), _
-                M_Actions.ACTION_FUNCTION & VBA.CStr(Item))
-        Next Item
+    'One submenu per group, one button per function, from the lists the toolbar reads
+        Groups = KPR_UI_Actions.FunctionGroups()
+        For Index = LBound(Groups) To UBound(Groups)
+            Buttons = vbNullString
+            For Each Item In KPR_UI_Actions.GroupFunctions(VBA.CStr(Groups(Index)))
+                Buttons = Buttons & MenuButton(FUNCTION_ID & VBA.CStr(Item), VBA.CStr(Item), _
+                    KPR_UI_Actions.ACTION_FUNCTION & VBA.CStr(Item))
+            Next Item
+            Body = Body & "<menu id=""" & GROUP_ID & VBA.CStr(Index + 1) & """ label=""" & _
+                XmlText(VBA.CStr(Groups(Index))) & """>" & Buttons & "</menu>"
+        Next Index
         If VBA.Len(Body) = 0 Then GoTo Unavailable
         Xml = "<menu xmlns=""" & CUSTOMUI_NS & """>" & Body & "</menu>"
 

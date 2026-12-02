@@ -55,7 +55,8 @@ class RepositoryTest(unittest.TestCase):
         _, uses, tags = check_ribbon.xml_findings(check_ribbon.load_xml(ROOT)[0])  # type: ignore[arg-type]
         self.assertEqual(sorted(tags), ["dates:demo", "dev:tests", "setup:clear", "setup:register"])
         self.assertEqual({use.name for use in uses},
-                         {"RibbonGetFunctions", "RibbonOnAction", "RibbonGetDevelopmentVisible"})
+                         {"RibbonOnLoad", "RibbonGetFunctions", "RibbonOnAction",
+                          "RibbonGetDevelopmentVisible"})
 
     def test_no_ribbon_passes_and_says_so(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

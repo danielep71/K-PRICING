@@ -49,7 +49,7 @@ class ExcelOracleSuiteTest(unittest.TestCase):
     def test_the_module_names_no_procedure_of_the_date_layer(self) -> None:
         text = module_text()
         self.assertNotIn("KPR_", text)
-        self.assertIsNone(re.search(r"\b(CORE_|M_Ranges|M_Host|M_Register)", text))
+        self.assertIsNone(re.search(r"\b(CORE_|M_Ranges|M_Host|KPR_REGISTER_PUBLIC_UDFS)", text))
 
     def test_every_case_is_covered_or_excluded_once(self) -> None:
         coverage = gen_excel_oracle_suite.coverage(ROOT)

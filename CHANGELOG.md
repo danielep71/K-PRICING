@@ -365,6 +365,28 @@ Use only the categories an entry needs.
 
 ### Changed
 
+- The menu and registration modules take the names I use for this layer, in
+  `src/workbook/`:
+  - `M_Actions` is `KPR_UI_Actions`, `M_Ribbon` is `KPR_UI_Ribbon`,
+    `M_CommandBars` is `KPR_UI_CommandBars` and `M_DemoDates` is
+    `KPR_UI_DemoDates`;
+  - `M_Register` is `KPR_REGISTER_PUBLIC_UDFS`.
+
+  They stay outside the supported API. The macro list shows `InstallToolbar`
+  and `RemoveToolbar` under the new module name
+  ([#68](https://github.com/danielep71/K-PRICING/issues/68)).
+- The **Functions** menu, on the Ribbon and on the toolbar, groups the 22
+  functions in submenus: Day, Month and Year primitives, Date arithmetic,
+  Weekday locators, Pillars and Host.
+  - **Register function help** and **Clear function help** name each function
+    Excel refuses, with Excel's error.
+  - The Ribbon keeps its object from `onLoad`, and `RefreshRibbon` redraws the
+    tab.
+
+  The `host` suite counts 43 assertions and the `ui` suite 53. Nothing was run
+  in Excel in this change
+  ([#68](https://github.com/danielep71/K-PRICING/issues/68)).
+
 - The facade module of the 22 date functions is `KPR_DATES_DAYS`, no longer
   `KPR_Dates`, so that the planned `KPR_DATES_BUSINESS_DAYS` and
   `KPR_DATES_CALENDARS` sit beside it. The worksheet functions keep their

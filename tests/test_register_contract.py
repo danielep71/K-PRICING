@@ -1,6 +1,6 @@
-"""Tests that src/workbook/M_Register.bas registers what the facade documents.
+"""Tests that src/workbook/KPR_REGISTER_PUBLIC_UDFS.bas registers what the facade documents.
 
-M_Register hands Excel a description for each of the 22 KPR_Dates_* functions and one
+KPR_REGISTER_PUBLIC_UDFS hands Excel a description for each of the 22 KPR_Dates_* functions and one
 description per argument. Nothing compares them with the facade, because the VBA runs only
 in Excel, so these tests read the VBA source and fail when the texts, the names, the order or
 the number of arguments differ from docs/PUBLIC_API.txt and KPR_DATES_DAYS.bas.
@@ -13,9 +13,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REGISTER = ROOT / "src/workbook/M_Register.bas"
+REGISTER = ROOT / "src/workbook/KPR_REGISTER_PUBLIC_UDFS.bas"
 FACADE = ROOT / "src/modules/KPR_DATES_DAYS.bas"
 API = ROOT / "docs/PUBLIC_API.txt"
+ACTIONS = ROOT / "src/workbook/KPR_UI_Actions.bas"
 
 HOST_LIMIT = 255
 
@@ -36,7 +37,7 @@ def unquote(literal: str) -> str:
 
 
 def constants() -> dict[str, str]:
-    """The Private Const strings of M_Register, by name: a literal on the declaration's
+    """The Private Const strings of KPR_REGISTER_PUBLIC_UDFS, by name: a literal on the declaration's
     line or on its continuation line, before the declaration's trailing comment."""
     return {name: unquote(value) for name, value in
             re.findall(r'^\s*Private Const (\w+)\s+As String = (?:_\n\s*)?'
@@ -88,7 +89,28 @@ def facade() -> dict[str, tuple[str, list[tuple[str, str]]]]:
     return found
 
 
+def menu_groups() -> list[tuple[str, list[str]]]:
+    """The groups of the Functions menus in KPR_UI_Actions, each with its function names."""
+    source = read(ACTIONS)
+    prefix = need(re.search(r'Private Const FUNCTION_PREFIX\s+As String = "(\w+)"', source),
+                  "FUNCTION_PREFIX").group(1)
+    body = need(re.search(r"Private Const FUNCTION_GROUPS\s+As String = _\n(.*?)'", source, re.S),
+                "FUNCTION_GROUPS").group(1)
+    text = "".join(re.findall(r'"([^"]*)"', body))
+    return [(group, [prefix + name for name in names.split(",")])
+            for group, _, names in (entry.partition("=") for entry in text.split(";"))]
+
+
 class RegisterContractTest(unittest.TestCase):
+    def test_the_menu_groups_hold_each_function_once(self) -> None:
+        groups = menu_groups()
+        names = [name for _, members in groups for name in members]
+        self.assertEqual(sorted(names), sorted(name for name, _ in supported()))
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual([group for group, _ in groups],
+                         ["Day primitives", "Month primitives", "Year primitives",
+                          "Date arithmetic", "Weekday locators", "Pillars", "Host"])
+
     def test_every_supported_function_is_registered_once_in_order(self) -> None:
         self.assertEqual([name for name, _, _ in registered()],
                          [name for name, _ in supported()])
