@@ -198,7 +198,7 @@ removed. The run inputs are:
   accuracy check reads it from the commit to certify;
 - every `.gitattributes` file, at the root or in any directory, because each
   one can change the bytes Git checks these files out with;
-- `tools/devbuild/workbook.json`, `src/workbook/Template.xlsx`,
+- `tools/devbuild/workbook.json`, `src/workbook/KPR_Template.xlsx`,
   `.github/excel-evidence-policy.json`, and the build tools
   `tools/devbuild/build_workbook.py` and `tools/devbuild/vba_project.py`.
 

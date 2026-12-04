@@ -692,7 +692,7 @@ class OverrideBuild(unittest.TestCase):
 
 
 class TemplateBuild(unittest.TestCase):
-    """Builds that start from src/workbook/Template.xlsx."""
+    """Builds that start from src/workbook/KPR_Template.xlsx."""
 
     # The parts that a build from the template rewrites; it copies every other one.
     edited = {"[Content_Types].xml", "xl/workbook.xml", "xl/_rels/workbook.xml.rels",
@@ -711,7 +711,7 @@ class TemplateBuild(unittest.TestCase):
 
     def test_the_fixture_is_a_clean_committable_template(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            path = Path(temporary) / "Template.xlsx"
+            path = Path(temporary) / "KPR_Template.xlsx"
             path.write_bytes(workbook_template.template())
             self.assertEqual(check_binaries.package_problems(path), [])
 

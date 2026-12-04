@@ -2,7 +2,7 @@
 """Check the protection of the layout template against its protection matrix.
 
 The protection matrix, docs/methodology/workbook-protection.json, states for
-each sheet of src/workbook/Template.xlsx, by the code name that
+each sheet of src/workbook/KPR_Template.xlsx, by the code name that
 tools/devbuild/workbook.json gives it:
 
 - protection: the options of the sheet's protection, named as the attributes

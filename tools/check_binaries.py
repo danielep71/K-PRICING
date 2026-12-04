@@ -11,7 +11,7 @@ bytes, which are all that Git inspects. A binary file passes only if it is:
 - in a variant directory of a file-based test case,
   tests/fixtures/<case-id>/<variant>/, where tools/check_test_cases.py admits
   only the files the data contract names;
-- src/workbook/Template.xlsx, the macro-free workbook template;
+- src/workbook/KPR_Template.xlsx, the macro-free workbook template;
 - a UserForm .frx with its .frm beside it; or
 - listed in .github/binary-allowlist.json with its current SHA-256.
 
@@ -53,7 +53,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ALLOWLIST = Path(".github/binary-allowlist.json")
 # fnmatch's * also matches "/": the second pattern needs a variant directory.
 APPROVED_PATHS = ("docs/methodology/sources/*", "tests/fixtures/*/*/*",
-                  "src/workbook/Template.xlsx")
+                  "src/workbook/KPR_Template.xlsx")
 # Read in chunks: Git looks at the first 8000 bytes only, so a NUL byte later in
 # the file would otherwise stay unseen.
 CHUNK_BYTES = 1 << 16

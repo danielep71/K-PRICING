@@ -117,7 +117,7 @@ revisions.
 
 ## ⬇️ Importing VBA into Excel
 
-1. **Workbook.** Create a blank workbook, or copy `src/workbook/Template.xlsx`
+1. **Workbook.** Create a blank workbook, or copy `src/workbook/KPR_Template.xlsx`
    if the project has one. Save it as `.xlsm` outside the checkout or under
    `test-results/`, which Git ignores.
 2. **Project.** Open the VBE (**Alt+F11**) and select that workbook's
@@ -193,7 +193,7 @@ stamp as its description, which Excel's **Add-ins** dialog shows. Both hold:
 - the sheets, code names and defined names of the
   [workbook contract](docs/methodology/WORKBOOK_CONTRACT.md), read from
   `tools/devbuild/workbook.json`;
-- the layout of `src/workbook/Template.xlsx`, when the project has one: the
+- the layout of `src/workbook/KPR_Template.xlsx`, when the project has one: the
   build starts from a copy of it and keeps its formats and protection
   ([build](docs/methodology/WORKBOOK_CONTRACT.md#build)). Without it, the
   sheets are blank;
@@ -422,6 +422,40 @@ by hand instead of building it has no build stamp, so the check fails while
 the commit holds accuracy contracts. A run can also count for a later commit
 that changes none of its inputs
 ([a run for another commit](docs/repo_governance/EXCEL_RUN.md#a-run-for-another-commit)).
+
+### Windows launchers
+
+Three launchers in `tools\` do the same with a double click from the
+checkout, and keep their window open until you press a key, so the result
+stays on screen. They need Python 3.11 or later on `PATH`, and no
+administrator rights, no *Trust access to the VBA project object model* and
+no change to the PowerShell execution policy. Each calls one subcommand of
+`tools/devbuild/launcher.py`, which calls the tools above.
+
+| Launcher | Runs | Does |
+| --- | --- | --- |
+| `Build-KPR-Workbook.cmd` | `python tools/devbuild/launcher.py build` | Builds the development workbook and add-in into `test-results\build`, with no Excel, then opens `test-results\build\Workbook-development.xlsm`. Close that workbook and the add-in before you build again: a build over an open file is refused |
+| `Build-KPR-Workbook.cmd`, with a folder dropped on it | `python tools/devbuild/launcher.py build --override <folder>` | Builds them with the folder's `.bas` and `.cls` files in place of the repository's modules of the same name, for example modules downloaded for a review. The build is marked *NOT evidence-grade*, and the repository's files are not changed |
+| `Run-KPR.cmd` | `python tools/devbuild/launcher.py run` | Records the run of the checked-out commit as a workbook and then as an add-in, as [One command](#one-command) describes. Each form has its own folder, `test-results\excel-run-workbook\` and `test-results\excel-run-add-in\`, and its own report beside it |
+| `Verify-KPR-Branch.cmd [branch]` | `python tools/devbuild/launcher.py verify <branch>` | Fetches the branch from `origin` and checks it out, creating a local branch that tracks it or fast-forwarding the local one; then does what `Run-KPR.cmd` does, in a new Python process, so that the build and the check use the tools of the checked-out revision. Without a branch it asks for one, and Enter keeps the branch checked out now |
+
+`Run-KPR.cmd` and `Verify-KPR-Branch.cmd` stop before they build when the
+checkout has changes, or when Excel is not registered on this Windows.
+`Verify-KPR-Branch.cmd` also refuses a local branch with commits that `origin`
+lacks, and changes nothing then.
+
+Both end with one line per form and a verdict, which they also save as
+`test-results\verify-summary.txt`:
+
+```text
+workbook: PASS (Outcome PASS; Binding VERIFIED (...); excel-run PASS (...))
+add-in: PASS (Outcome PASS; Binding VERIFIED (...); excel-run PASS (...))
+VERDICT: PASS <commit>
+```
+
+The verdict is PASS only when both reports name the checked-out commit, with
+`Outcome: PASS`, `Binding: VERIFIED` and `excel-run: PASS`. A form whose run
+stopped before its check has no report, and fails.
 
 ## 🔄 Upgrading to a new revision
 
