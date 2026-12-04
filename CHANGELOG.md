@@ -365,7 +365,7 @@ Use only the categories an entry needs.
 
 - Three Windows launchers in `tools\`, started with a double click from the
   checkout:
-  - `Build-KPR_Template.cmd` builds the development workbook and add-in, or, given a
+  - `Build-KPR-Workbook.cmd` builds the development workbook and add-in, or, given a
     folder, builds them with its modules, marked not evidence-grade;
   - `Run-KPR.cmd` records and checks the Excel run of both forms;
   - `Verify-KPR-Branch.cmd` checks out a branch by fast-forward, then does what

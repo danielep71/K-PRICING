@@ -1,6 +1,6 @@
 """Tests of tools/devbuild/launcher.py and of the Windows launchers that call it.
 
-The launchers tools/Build-KPR_Template.cmd, Run-KPR.cmd and Verify-KPR-Branch.cmd run only
+The launchers tools/Build-KPR-Workbook.cmd, Run-KPR.cmd and Verify-KPR-Branch.cmd run only
 on Windows. These tests check, without Excel, what the shared entry point
 decides: the prerequisites it refuses, the branch it checks out, the two builds
 it asks for, the verdict it draws from the saved reports; and that each
@@ -30,7 +30,7 @@ import gitfixture  # noqa: E402
 import launcher  # noqa: E402
 
 SHA = "0123456789abcdef0123456789abcdef01234567"
-LAUNCHERS = ("tools/Build-KPR_Template.cmd", "tools/Run-KPR.cmd", "tools/Verify-KPR-Branch.cmd")
+LAUNCHERS = ("tools/Build-KPR-Workbook.cmd", "tools/Run-KPR.cmd", "tools/Verify-KPR-Branch.cmd")
 CALL = re.compile(r"python tools\\devbuild\\launcher\.py (\w+)((?: --[\w-]+)*)")
 
 
@@ -97,6 +97,20 @@ class RepositoryTest(unittest.TestCase):
         self.assertEqual(gitfixture.head(self.work), gitfixture.head(self.other))
         self.assertEqual(gitfixture.git(self.work, "rev-parse", "--abbrev-ref",
                                         "feature@{upstream}").strip(), "origin/feature")
+
+    def test_a_branch_is_checked_out_from_a_single_branch_clone(self) -> None:
+        single = Path(self.folder.name) / "single"
+        gitfixture.git(Path(self.folder.name), "clone", "--quiet", "--single-branch",
+                       "--branch", "main", str(self.origin), str(single))
+        self.assertEqual(launcher.checkout(single, "feature"), "feature")
+        self.assertEqual(gitfixture.head(single), gitfixture.head(self.other))
+        self.assertEqual(gitfixture.git(single, "config", "branch.feature.merge").strip(),
+                         "refs/heads/feature")
+        (self.other / "e.txt").write_text("e\n", encoding="utf-8")
+        gitfixture.commit(self.other)
+        gitfixture.git(self.other, "push", "--quiet", "origin", "feature")
+        launcher.checkout(single, "feature")
+        self.assertEqual(gitfixture.head(single), gitfixture.head(self.other))
 
     def test_a_local_branch_behind_origin_is_fast_forwarded(self) -> None:
         launcher.checkout(self.work, "feature")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The shared entry point of the Windows launchers in tools/.
 
-tools/Build-KPR_Template.cmd, tools/Run-KPR.cmd and tools/Verify-KPR-Branch.cmd are
+tools/Build-KPR-Workbook.cmd, tools/Run-KPR.cmd and tools/Verify-KPR-Branch.cmd are
 started with a double click from the checkout. Each calls one subcommand of
 this script, which checks the prerequisites and then calls the existing tools;
 it reimplements none of them:
@@ -129,8 +129,10 @@ def checkout(root: Path, branch: str | None) -> str:
     target = branch or current
     if target == "HEAD":
         raise LaunchError("no branch is checked out: name the branch to verify")
-    git(root, "fetch", "origin", target)
     remote = f"origin/{target}"
+    # An explicit destination, so that origin/<target> is written even when the clone's
+    # fetch mapping lists only some branches (a single-branch clone).
+    git(root, "fetch", "origin", f"+refs/heads/{target}:refs/remotes/{remote}")
     local = git(root, "branch", "--list", target)
     if local:
         ahead = int(git(root, "rev-list", "--count", f"{remote}..{target}"))
@@ -141,7 +143,11 @@ def checkout(root: Path, branch: str | None) -> str:
             git(root, "checkout", "--quiet", target)
         git(root, "merge", "--ff-only", "--quiet", remote)
     else:
-        git(root, "checkout", "--quiet", "--track", "-b", target, remote)
+        # --track refuses a start point outside the fetch mapping, so the upstream is set
+        # by hand: the local branch follows origin's whatever the clone fetches by default.
+        git(root, "checkout", "--quiet", "--no-track", "-b", target, remote)
+        git(root, "config", f"branch.{target}.remote", "origin")
+        git(root, "config", f"branch.{target}.merge", f"refs/heads/{target}")
     return target
 
 
