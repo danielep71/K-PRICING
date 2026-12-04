@@ -93,6 +93,9 @@ WINDOWS_11_BUILD = 22000
 # before its process is ended; then seconds to wait for it to end.
 QUIT_WAIT = 30
 STOP_WAIT = 10
+# At most this many workbooks a suite left open are closed before Quit, so that a
+# workbook that refuses to close cannot hold the run in a loop.
+LEFT_OPEN_LIMIT = 50
 # How the Excel instance the run started ended, as the script prints it
 # (EXCEL-QUIT=): what the command then tells you.
 QUIT_RESULTS = {
@@ -300,7 +303,9 @@ def powershell_script(workbook: Path, folder: Path, fixtures: Path,
     changes a macro setting: when the workbook opens with macros disabled (HB-02), a
     person enables them with Enable Content, without reopening it (HB-04). Once Excel
     has started it prints its version, build, folder and AutomationSecurity, which it
-    only reads, for the host record. It records the process id of that instance, from
+    only reads, for the host record. Every COM object it creates is held in a variable
+    and released before it waits for Excel to exit; a workbook a suite left open is
+    closed without saving first, and their number is printed as EXCEL-LEFT-OPEN=. It records the process id of that instance, from
     its window, and the process start time. After Quit it waits up to ``quit_wait``
     seconds for that process to exit, then ends it, but only while its name is EXCEL
     and its start time is the one recorded, so that a process that reuses the id is
@@ -319,6 +324,7 @@ $workbookPath = {quoted(str(workbook))}
 $evidence = {quoted(str(folder))}
 $fixtures = {quoted(str(fixtures))}
 $excel = $null
+$workbooks = $null
 $book = $null
 $session = $null
 $failure = $null
@@ -358,13 +364,16 @@ public static class ExcelRunWindow {{
     Write-Output ("EXCEL-AUTOMATION-SECURITY=" + [int]$excel.AutomationSecurity)
     $excel.Visible = $true
     $excel.DisplayAlerts = $false
+    # Every COM object the script creates is held in a variable and released in the
+    # finally block: a reference left to the collection keeps Excel alive after Quit.
+    $workbooks = $excel.Workbooks
     # UpdateLinks 0, ReadOnly: the workbook on disk stays the build.
-    $book = $excel.Workbooks.Open($workbookPath, 0, $true)
+    $book = $workbooks.Open($workbookPath, 0, $true)
     # An add-in has no window to activate and its sheets stay hidden: a blank
     # workbook, closed without saving, gives the suites the active workbook that a
     # user of the add-in has.
     if ($book.IsAddin) {{
-        $session = $excel.Workbooks.Add()
+        $session = $workbooks.Add()
     }} else {{
         [void]$book.Activate()
     }}
@@ -404,7 +413,27 @@ public static class ExcelRunWindow {{
             [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($book)
             $book = $null
         }}
+        if ($null -ne $workbooks) {{
+            # A workbook still open here was left by a suite: it is counted, then
+            # closed without saving, so that none keeps Excel from exiting. An add-in
+            # is not in the collection, and Excel started by automation opens no
+            # startup workbook. A failed close does not stop the run from quitting.
+            $left = 0
+            while ($workbooks.Count -gt 0 -and $left -lt {LEFT_OPEN_LIMIT}) {{
+                $item = $workbooks.Item(1)
+                $left = $left + 1
+                try {{ $item.Close($false) }} catch {{ }} finally {{
+                    [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($item)
+                    $item = $null
+                }}
+            }}
+            Write-Output ("EXCEL-LEFT-OPEN=" + $left)
+            [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($workbooks)
+            $workbooks = $null
+        }}
         if ($null -ne $excel) {{
+            # A suite may have changed it; Quit must not stop on a prompt.
+            $excel.DisplayAlerts = $false
             $excel.Quit()
             [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($excel)
             $excel = $null
