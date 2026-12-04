@@ -1,6 +1,7 @@
 @echo off
 setlocal EnableExtensions
-rem Build the development workbook and add-in of the checked-out commit.
+rem Build the development workbook and add-in of the checked-out commit, then open the
+rem workbook in Excel.
 rem Runs tools\devbuild\launcher.py build from the checkout this file sits in. It needs
 rem Python 3.11 or later on PATH, and no administrator rights, no Trust access to the VBA
 rem project object model and no change to the PowerShell execution policy.
@@ -34,6 +35,7 @@ set "RC=%ERRORLEVEL%"
 echo.
 if "%RC%"=="0" (
     echo DONE: the workbook and the add-in are in test-results\build.
+    echo Opening test-results\build\Workbook-development.xlsm in Excel.
 ) else if "%RC%"=="2" (
     echo SKIPPED: this needs Windows with Excel.
 ) else (
@@ -41,4 +43,6 @@ if "%RC%"=="0" (
 )
 echo.
 pause
+rem Last: open the built workbook, only after a build that passed.
+if "%RC%"=="0" start "" "test-results\build\Workbook-development.xlsm"
 exit /b %RC%

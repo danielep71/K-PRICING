@@ -365,8 +365,9 @@ Use only the categories an entry needs.
 
 - Three Windows launchers in `tools\`, started with a double click from the
   checkout:
-  - `Build-KPR-Workbook.cmd` builds the development workbook and add-in, or, given a
-    folder, builds them with its modules, marked not evidence-grade;
+  - `Build-KPR-Workbook.cmd` builds the development workbook and add-in, or, given
+    a folder, builds them with its modules, marked not evidence-grade; then it
+    opens the workbook, and it refuses to build over an open one;
   - `Run-KPR.cmd` records and checks the Excel run of both forms;
   - `Verify-KPR-Branch.cmd` checks out a branch by fast-forward, then does what
     `Run-KPR.cmd` does in a new Python process, with the tools of that branch.

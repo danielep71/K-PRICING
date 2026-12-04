@@ -10,7 +10,9 @@ it reimplements none of them:
   development add-in of the checked-out commit with
   tools/devbuild/build_workbook.py, with no Excel. With ``--override`` the
   modules of DIR replace the repository's, and the build is marked NOT
-  evidence-grade; the repository's files are not changed.
+  evidence-grade; the repository's files are not changed. It refuses to build
+  over a workbook or add-in that is open. Build-KPR-Workbook.cmd then opens the
+  built workbook.
 - ``run`` records the Excel run of the checked-out commit with
   tools/devbuild/excel_run.py, as a workbook and then as an add-in, each in its
   own evidence folder, and prints one verdict with the commit, each form's
@@ -54,6 +56,10 @@ RESULTS = Path("test-results")
 FORMS = (("workbook", RESULTS / "excel-run-workbook", ()),
          ("add-in", RESULTS / "excel-run-add-in", ("--add-in",)))
 SUMMARY = RESULTS / "verify-summary.txt"
+# What build writes, as build_workbook.py names the development builds; the build
+# launcher opens the first one when the build passed.
+BUILT = (RESULTS / "build" / "Workbook-development.xlsm",
+         RESULTS / "build" / "Workbook-development.xlam")
 # The lines of a report that the verdict quotes, by their label.
 REPORT_LABELS = ("Candidate commit", "Outcome", "Binding", "excel-run")
 EXCEL_KEY = r"Excel.Application\CurVer"
@@ -220,6 +226,21 @@ def fresh_run(root: Path) -> int:
                           cwd=root, check=False).returncode
 
 
+def require_closed(root: Path) -> None:
+    """Refuse to build over a workbook or add-in that Excel holds open: Windows would refuse
+    the write midway."""
+    for built in BUILT:
+        path = root / built
+        if not path.exists():
+            continue
+        try:
+            with path.open("r+b"):
+                pass
+        except PermissionError as error:
+            raise LaunchError(f"{path} is open, in Excel or another program: close it, then "
+                              "build again") from error
+
+
 def build(root: Path, override: Path | None,
           make: Callable[[Sequence[str]], int] | None = None) -> int:
     """Build both forms; 0 when both were written."""
@@ -228,6 +249,7 @@ def build(root: Path, override: Path | None,
         make = build_workbook.main
     if override is not None and not override.is_dir():
         raise LaunchError(f"{override} is not a folder: drop a folder of .bas and .cls files")
+    require_closed(root)
     extra = ["--override", str(override)] if override is not None else []
     codes = [make([*extra, *options, "--root", str(root)]) for options in ((), ("--add-in",))]
     if override is not None:

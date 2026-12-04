@@ -262,6 +262,27 @@ class BuildTest(unittest.TestCase):
                 launcher.build(Path(folder), Path(folder) / "missing", lambda argv: 0)
 
 
+class OpenBuildTest(unittest.TestCase):
+    def test_a_build_over_an_open_workbook_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            built = root / launcher.BUILT[0]
+            built.parent.mkdir(parents=True)
+            built.write_bytes(b"x")
+            launcher.require_closed(root)
+            with mock.patch.object(Path, "open", side_effect=PermissionError("locked")), \
+                    self.assertRaisesRegex(launcher.LaunchError, "is open"):
+                launcher.build(root, None, lambda argv: 0)
+
+    def test_the_build_launcher_opens_the_built_workbook_last(self) -> None:
+        lines = [line.strip() for line in (ROOT / LAUNCHERS[0]).read_bytes().decode("ascii")
+                 .split("\r\n") if line.strip() and not line.lstrip().startswith("rem ")]
+        workbook = str(launcher.BUILT[0]).replace("/", "\\")
+        self.assertEqual(lines[-2], f'if "%RC%"=="0" start "" "{workbook}"')
+        self.assertEqual(lines[-1], "exit /b %RC%")
+        self.assertTrue(str(launcher.BUILT[0]).endswith(".xlsm"))
+
+
 class LauncherFileTest(unittest.TestCase):
     def test_each_launcher_calls_a_defined_subcommand_with_defined_options(self) -> None:
         found = next(action for action in launcher.parser()._actions
