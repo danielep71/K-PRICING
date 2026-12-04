@@ -363,6 +363,22 @@ Use only the categories an entry needs.
   in Excel in this change
   ([#59](https://github.com/danielep71/K-PRICING/issues/59)).
 
+- Three Windows launchers in `tools\`, started with a double click from the
+  checkout:
+  - `Build-KPR.cmd` builds the development workbook and add-in, or, given a
+    folder, builds them with its modules, marked not evidence-grade;
+  - `Run-KPR.cmd` records and checks the Excel run of both forms;
+  - `Verify-KPR-Branch.cmd` checks out a branch by fast-forward, then does what
+    `Run-KPR.cmd` does.
+
+  `Run-KPR.cmd` and `Verify-KPR-Branch.cmd` print one verdict with the commit,
+  and save it as `test-results\verify-summary.txt`. They share
+  `tools/devbuild/launcher.py`, which checks Python, a clean checkout and Excel
+  first. None of them needs administrator rights, *Trust access to the VBA
+  project object model* or a change to the execution policy
+  ([installation guide](INSTALLATION.md#windows-launchers),
+  [#58](https://github.com/danielep71/K-PRICING/issues/58)).
+
 ### Changed
 
 - The menu and registration modules take the names I use for this layer, in
