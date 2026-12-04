@@ -18,7 +18,9 @@ it reimplements none of them:
 - ``verify [BRANCH]`` checks out BRANCH, or the branch checked out now: it
   fetches it from origin, creates a local branch that tracks it or
   fast-forwards the local one, and refuses one with commits that origin lacks.
-  Then it does what ``run`` does.
+  Then it starts ``run`` of the checked-out launcher.py in a new Python
+  process, so that the build and the check are those of the revision being
+  verified, not the tools loaded before the checkout.
 
 Before any build, a subcommand stops and says why when Python is older than
 3.11, when the checkout has changes (``run`` and ``verify``), or when Excel is
@@ -92,18 +94,28 @@ def require_clean(root: Path) -> None:
                           f"commit: commit or remove them first:\n  {shown}")
 
 
-def excel_registered(read: Callable[[str, str, str], object | None] | None = None) -> bool:
+def registry_value(hive: str, key: str, name: str) -> object | None:
+    """A registry value, read only; None when the key or the value is absent. It imports
+    no build tool, so that ``verify`` loads none of them before its checkout."""
+    import winreg  # Windows only
+
+    try:
+        with winreg.OpenKey(getattr(winreg, hive), key) as handle:  # type: ignore[attr-defined]
+            value: object = winreg.QueryValueEx(handle, name)[0]  # type: ignore[attr-defined]
+    except FileNotFoundError:
+        return None
+    return value
+
+
+def excel_registered(read: Callable[[str, str, str], object | None] = registry_value) -> bool:
     """Whether Excel is registered for automation, read from one registry key."""
-    if read is None:
-        import excel_run
-        read = excel_run.registry_value
     try:
         return bool(read("HKEY_CLASSES_ROOT", EXCEL_KEY, ""))
     except OSError:
         return False
 
 
-def require_excel(read: Callable[[str, str, str], object | None] | None = None) -> None:
+def require_excel(read: Callable[[str, str, str], object | None] = registry_value) -> None:
     if not excel_registered(read):
         raise LaunchError("Excel is not registered on this Windows (no "
                           f"HKEY_CLASSES_ROOT\\{EXCEL_KEY}): install Excel, or run on a "
@@ -193,6 +205,15 @@ def run_forms(root: Path, branch: str,
     return 0 if text.rstrip().split("\n")[-1].startswith("VERDICT: PASS") else 1
 
 
+def fresh_run(root: Path) -> int:
+    """Run ``run`` of the launcher.py checked out in ``root`` in a new Python process, and
+    return its exit status: this process may hold tools of the revision before the
+    checkout."""
+    entry = root / "tools/devbuild/launcher.py"
+    return subprocess.run([sys.executable, str(entry), "--root", str(root), "run"],
+                          cwd=root, check=False).returncode
+
+
 def build(root: Path, override: Path | None,
           make: Callable[[Sequence[str]], int] | None = None) -> int:
     """Build both forms; 0 when both were written."""
@@ -238,13 +259,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"{args.command}: SKIP (needs Windows with Excel; nothing was run)")
             return 2
         require_excel()
-        if args.command == "verify":
-            require_clean(root)
-            branch = checkout(root, args.branch)
-        else:
-            branch = git(root, "rev-parse", "--abbrev-ref", "HEAD")
         require_clean(root)
-        return run_forms(root, branch)
+        if args.command == "verify":
+            checkout(root, args.branch)
+            return fresh_run(root)
+        return run_forms(root, git(root, "rev-parse", "--abbrev-ref", "HEAD"))
     except LaunchError as error:
         print(f"FAIL: {error}")
         return 1

@@ -16,6 +16,7 @@ import io
 import re
 import sys
 import tempfile
+import types
 import unittest
 from collections.abc import Sequence
 from pathlib import Path
@@ -117,6 +118,39 @@ class RepositoryTest(unittest.TestCase):
         with self.assertRaisesRegex(launcher.LaunchError, "1 commit"):
             launcher.checkout(self.work, "feature")
         self.assertEqual(gitfixture.head(self.work), before)
+
+
+class FreshRunTest(unittest.TestCase):
+    def test_verify_runs_the_checked_out_launcher_in_a_new_process(self) -> None:
+        order: list[str] = []
+        before = set(sys.modules)
+
+        def started(argv: Sequence[str], **options: object) -> mock.Mock:
+            order.append("run")
+            self.assertEqual(list(argv[1:]), [str(ROOT / "tools/devbuild/launcher.py"),
+                                              "--root", str(ROOT), "run"])
+            return mock.Mock(returncode=0)
+
+        # Only the launcher sees Windows: pathlib keeps the os of this host.
+        with mock.patch.object(launcher, "os", types.SimpleNamespace(name="nt")), \
+                mock.patch.object(launcher, "require_excel"), \
+                mock.patch.object(launcher, "require_clean"), \
+                mock.patch.object(launcher, "checkout",
+                                  side_effect=lambda root, branch: order.append("checkout")), \
+                mock.patch.object(launcher, "run_forms") as in_process, \
+                mock.patch("subprocess.run", side_effect=started):
+            self.assertEqual(launcher.main(["--root", str(ROOT), "verify", "feature"]), 0)
+        self.assertEqual(order, ["checkout", "run"])
+        in_process.assert_not_called()
+        loaded = set(sys.modules) - before
+        self.assertFalse(loaded & {"excel_run", "build_workbook", "check_excel_run",
+                                   "vba_project"})
+
+    def test_the_excel_check_imports_no_build_tool(self) -> None:
+        source = (ROOT / "tools/devbuild/launcher.py").read_text(encoding="utf-8")
+        start = source.index("def registry_value")
+        end = source.index("def checkout")
+        self.assertNotRegex(source[start:end], r"import (excel_run|build_workbook)")
 
 
 class VerdictTest(unittest.TestCase):

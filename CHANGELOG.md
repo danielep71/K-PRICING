@@ -369,7 +369,7 @@ Use only the categories an entry needs.
     folder, builds them with its modules, marked not evidence-grade;
   - `Run-KPR.cmd` records and checks the Excel run of both forms;
   - `Verify-KPR-Branch.cmd` checks out a branch by fast-forward, then does what
-    `Run-KPR.cmd` does.
+    `Run-KPR.cmd` does in a new Python process, with the tools of that branch.
 
   `Run-KPR.cmd` and `Verify-KPR-Branch.cmd` print one verdict with the commit,
   and save it as `test-results\verify-summary.txt`. They share
