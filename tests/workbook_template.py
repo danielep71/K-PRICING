@@ -1,6 +1,6 @@
 """A synthetic, macro-free layout template, written as Excel writes one.
 
-The builder and protection tests write it to src/workbook/Template.xlsx of a
+The builder and protection tests write it to src/workbook/KPR_Template.xlsx of a
 temporary repository, with its own build configuration, build_configuration(),
 as tools/devbuild/workbook.json: its sheets and names are synthetic, so these
 tests do not depend on the sheets of the repository's workbook contract. Its

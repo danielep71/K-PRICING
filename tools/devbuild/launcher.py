@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The shared entry point of the Windows launchers in tools/.
 
-tools/Build-KPR.cmd, tools/Run-KPR.cmd and tools/Verify-KPR-Branch.cmd are
+tools/Build-KPR_Template.cmd, tools/Run-KPR.cmd and tools/Verify-KPR-Branch.cmd are
 started with a double click from the checkout. Each calls one subcommand of
 this script, which checks the prerequisites and then calls the existing tools;
 it reimplements none of them:

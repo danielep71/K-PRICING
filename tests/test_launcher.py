@@ -1,6 +1,6 @@
 """Tests of tools/devbuild/launcher.py and of the Windows launchers that call it.
 
-The launchers tools/Build-KPR.cmd, Run-KPR.cmd and Verify-KPR-Branch.cmd run only
+The launchers tools/Build-KPR_Template.cmd, Run-KPR.cmd and Verify-KPR-Branch.cmd run only
 on Windows. These tests check, without Excel, what the shared entry point
 decides: the prerequisites it refuses, the branch it checks out, the two builds
 it asks for, the verdict it draws from the saved reports; and that each
@@ -30,7 +30,7 @@ import gitfixture  # noqa: E402
 import launcher  # noqa: E402
 
 SHA = "0123456789abcdef0123456789abcdef01234567"
-LAUNCHERS = ("tools/Build-KPR.cmd", "tools/Run-KPR.cmd", "tools/Verify-KPR-Branch.cmd")
+LAUNCHERS = ("tools/Build-KPR_Template.cmd", "tools/Run-KPR.cmd", "tools/Verify-KPR-Branch.cmd")
 CALL = re.compile(r"python tools\\devbuild\\launcher\.py (\w+)((?: --[\w-]+)*)")
 
 

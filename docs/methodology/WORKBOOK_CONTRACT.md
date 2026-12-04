@@ -25,7 +25,7 @@ These defaults hold unless a decision below replaces one:
   the exported source of one commit, as the
   [installation guide](../../INSTALLATION.md) describes, and saves it outside
   the checkout or under `test-results/`. Only the macro-free
-  `src/workbook/Template.xlsx` is tracked, and it is generated from source
+  `src/workbook/KPR_Template.xlsx` is tracked, and it is generated from source
   too ([build](#build)).
 - **Datasets where the data contract says.** The *File or sheet* column of the
   data contract's *Datasets* table says whether a dataset is read from a file
@@ -361,12 +361,12 @@ names, stamp and VBA project. It reads them from
 tables above. It leaves the `Test` sheets and their names out of every
 configuration but `development`. It builds the sheets in one of two ways:
 
-- **Blank sheets**, while there is no `src/workbook/Template.xlsx`. Each
+- **Blank sheets**, while there is no `src/workbook/KPR_Template.xlsx`. Each
   sheet holds only the stamp, a title on the reference sheet and, to the
   left of each stamp and setting cell, its label; a table anchor has none. Formats, data validation and print areas are not
   built on this path.
 - **From the template**, the path this workbook takes, since
-  `src/workbook/Template.xlsx` exists. The build
+  `src/workbook/KPR_Template.xlsx` exists. The build
   starts from a copy of it, so the formats, data validation, print areas and
   protection are the template's. The template holds the sheets of the table
   other than `Test`, in order, and defines their names on the same cells; the
@@ -456,7 +456,7 @@ compares neither the password nor protection that VBA sets at run time with
 | Date | Decision | Reason | Issue |
 | --- | --- | --- | --- |
 | 2026-11-27 | The workbook has one sheet, Home, of role Reference; no sheet is hidden | The 22 worksheet functions write no sheet, so there is nothing to input, store or show beyond what the workbook is and how it was built | [#16](https://github.com/danielep71/K-PRICING/issues/16) |
-| 2026-11-27 | `tools/gen_workbook_template.py` generates `src/workbook/Template.xlsx`; it is never saved from Excel | The same source always gives the same bytes, a change is reviewed as a diff of the script, and no personal document metadata can enter it | [#16](https://github.com/danielep71/K-PRICING/issues/16) |
+| 2026-11-27 | `tools/gen_workbook_template.py` generates `src/workbook/KPR_Template.xlsx`; it is never saved from Excel | The same source always gives the same bytes, a change is reviewed as a diff of the script, and no personal document metadata can enter it | [#16](https://github.com/danielep71/K-PRICING/issues/16) |
 | 2026-11-27 | Navigation is by cell hyperlinks: Home lists every sheet, and every other sheet links back to Home from `D1` | Cell links work on a protected sheet and need no shape, macro or drawing part, and the template's source states every link | [#16](https://github.com/danielep71/K-PRICING/issues/16) |
 | 2026-11-27 | The date demo is a sheet of the template, **Dates Demo**, that `tools/gen_workbook_template.py` generates from `tools/demo_dates.py`; it is not a VBA builder, and it holds live formulas | Every build carries it, users of the production workbook see it without a macro, its source is reviewed as a diff, and the certification run reads its checks in Excel. A demo shows the functions as a user calls them, so it is the one sheet with formulas | [#18](https://github.com/danielep71/K-PRICING/issues/18) |
 | 2026-11-27 | The menus are a Ribbon tab and a toolbar that run the same actions of `KPR_UI_Actions`; the toolbar is installed from the macro list, never on open | The tab needs Office 2010 or later and a policy that allows custom tabs; the toolbar covers the rest, and installing it on open would show the same buttons twice where the tab works | [#17](https://github.com/danielep71/K-PRICING/issues/17) |

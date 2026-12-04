@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate or check the macro-free workbook template, src/workbook/Template.xlsx.
+"""Generate or check the macro-free workbook template, src/workbook/KPR_Template.xlsx.
 
 The template holds the sheets of tools/devbuild/workbook.json other than the
 Test sheets, laid out as docs/methodology/WORKBOOK_CONTRACT.md describes, and
@@ -1099,7 +1099,7 @@ def last_row(layout: build_workbook.Layout) -> int:
 
 
 def generate(root: Path) -> bytes:
-    """The bytes of Template.xlsx: the same source always gives the same bytes."""
+    """The bytes of KPR_Template.xlsx: the same source always gives the same bytes."""
     return build_workbook.zip_package(parts(build_workbook.load_layout(root)))
 
 

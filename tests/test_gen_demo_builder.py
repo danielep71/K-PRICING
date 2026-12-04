@@ -2,7 +2,7 @@
 
 tools/gen_demo_builder.py generates the module from the rows that
 tools/gen_workbook_template.py lays out from tools/demo_dates.py. These tests
-read the committed module as VBA and the committed src/workbook/Template.xlsx
+read the committed module as VBA and the committed src/workbook/KPR_Template.xlsx
 as a package, and fail when the module is stale, or when a cell the module
 writes, or a name it defines, differs from the workbook template's: the built demo and
 the workbook template's sheet then come from the same data.

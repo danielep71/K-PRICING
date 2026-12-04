@@ -110,7 +110,7 @@ netting-set, hedge and regime model with datasets and records, and check
 calculations, datasets and sources against the methodology guides. The VBA
 static checks read the facade prefix from the house style's naming table
 instead of a fixed project prefix, name example modules EX_, allow the
-macro-free src/workbook/Template.xlsx, and point to the house style for their
+macro-free src/workbook/KPR_Template.xlsx, and point to the house style for their
 limits; their tests use synthetic DEMO_ components. The test harness adds a
 certification (BeginCertification, CertifyRun, EndCertification) that writes
 certification.log before it raises, and also compares the open workbooks and

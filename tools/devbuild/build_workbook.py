@@ -22,7 +22,7 @@ docs/methodology/WORKBOOK_CONTRACT.md. Sheets with the Test role, and their
 names, are built only in the development configuration. It carries the build stamp on the
 reference sheet.
 
-Without src/workbook/Template.xlsx, every sheet is written blank, with only
+Without src/workbook/KPR_Template.xlsx, every sheet is written blank, with only
 the stamp, a title in A1 of the reference sheet and, to the left of each name
 that has one, its label. With it, the build starts
 from a copy of the template, which keeps its layout, styles and protection:
@@ -95,7 +95,7 @@ from vba_project import (  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = "tools/devbuild/workbook.json"
 DOCUMENT_HOME = "src/workbook"
-TEMPLATE = "src/workbook/Template.xlsx"
+TEMPLATE = "src/workbook/KPR_Template.xlsx"
 # The Ribbon of the workbook, and the part and relationship that carry it in
 # a package: customUI14 is Office 2010's part, with the 2007 extensibility type.
 CUSTOM_UI = "src/workbook/customUI14.xml"

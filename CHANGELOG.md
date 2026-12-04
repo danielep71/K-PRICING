@@ -210,7 +210,7 @@ Use only the categories an entry needs.
   loaded). A side panel counts the statuses and lists inputs that must give
   an Excel error value. It also spills one formula over 30 dates and shows
   the array limits. `tools/gen_workbook_template.py` generates it into
-  `src/workbook/Template.xlsx` from `tools/demo_dates.py`, with live
+  `src/workbook/KPR_Template.xlsx` from `tools/demo_dates.py`, with live
   dynamic-array formulas that Excel calculates when it opens the workbook. It
   is the one sheet with formulas, as the
   [workbook contract](docs/methodology/WORKBOOK_CONTRACT.md#dates-demo)
@@ -239,7 +239,7 @@ Use only the categories an entry needs.
   provides and does not cover, how to use it, and a link to every sheet. It
   also states the columns, the title band and the bordered sections, the
   navigation by cell links, the three stamp names, and that no sheet is
-  protected unless a decision says so. `src/workbook/Template.xlsx`
+  protected unless a decision says so. `src/workbook/KPR_Template.xlsx`
   is generated from source by `tools/gen_workbook_template.py`, with no VBA
   project and no document properties; the build starts from it, and
   **Repository integrity** fails when it differs from its source
@@ -365,7 +365,7 @@ Use only the categories an entry needs.
 
 - Three Windows launchers in `tools\`, started with a double click from the
   checkout:
-  - `Build-KPR.cmd` builds the development workbook and add-in, or, given a
+  - `Build-KPR_Template.cmd` builds the development workbook and add-in, or, given a
     folder, builds them with its modules, marked not evidence-grade;
   - `Run-KPR.cmd` records and checks the Excel run of both forms;
   - `Verify-KPR-Branch.cmd` checks out a branch by fast-forward, then does what

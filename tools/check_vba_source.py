@@ -8,7 +8,7 @@ its file name; ASCII only; Option Explicit, and Option Private Module where
 required; no Option Base; no tab or trailing white space, except in the
 VBE header of a form; string literals closed; forms beside their .frx; LF
 storage with CRLF checkout; no workbook committed except the macro-free
-src/workbook/Template.xlsx and the byte-preserved copies of regulatory
+src/workbook/KPR_Template.xlsx and the byte-preserved copies of regulatory
 sources under docs/methodology/sources/.
 """
 
@@ -59,7 +59,7 @@ MAX_NAME = 31  # the VBE rejects a longer component name
 # (docs/REPOSITORY_STRUCTURE.md, Locations).
 WORKBOOK_SUFFIXES = frozenset({".xls", ".xlsx", ".xlsm", ".xlsb", ".xlt", ".xltx", ".xltm",
                                ".xlam", ".xla", ".xlw"})
-APPROVED_WORKBOOKS: frozenset[str] = frozenset({"src/workbook/Template.xlsx"})
+APPROVED_WORKBOOKS: frozenset[str] = frozenset({"src/workbook/KPR_Template.xlsx"})
 SOURCE_COPIES = "docs/methodology/sources/"
 
 VB_NAME = re.compile(r'^Attribute VB_Name = "([^"]*)"[ \t]*$', re.M)
@@ -242,7 +242,7 @@ def check(root: Path) -> tuple[list[Finding], int]:
         if suffix in WORKBOOK_SUFFIXES and path not in APPROVED_WORKBOOKS and \
                 not path.startswith(SOURCE_COPIES):
             findings.append(Finding(path, None, "workbook committed; workbooks are built from "
-                                                "source, and only src/workbook/Template.xlsx "
+                                                "source, and only src/workbook/KPR_Template.xlsx "
                                                 f"and copies under {SOURCE_COPIES} may be "
                                                 "committed"))
     names: dict[str, str] = {}
