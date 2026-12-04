@@ -382,6 +382,13 @@ Use only the categories an entry needs.
 
 ### Changed
 
+- `tools/devbuild/excel_run.py` holds every COM object its PowerShell script
+  creates in a variable and releases it before Excel must exit: the `Workbooks`
+  collection was reached twice through `$excel.Workbooks` and never released,
+  which can keep Excel running after `Quit` in an add-in run. Before `Quit`, it
+  closes without saving any workbook a suite left open, prints their number as
+  `EXCEL-LEFT-OPEN=`, and turns `DisplayAlerts` off again.
+
 - The menu and registration modules take the names I use for this layer, in
   `src/workbook/`:
   - `M_Actions` is `KPR_UI_Actions`, `M_Ribbon` is `KPR_UI_Ribbon`,
