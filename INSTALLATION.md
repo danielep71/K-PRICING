@@ -389,6 +389,9 @@ saved report holds after its outcome, to say how Excel ended: `EXITED`;
 `STOPPED` when the command ended its process; `SURVIVED` when it could
 not, so close that Excel yourself; or `UNKNOWN` when it could not tell,
 so close any Excel window the run left open.
+Before `Quit`, it closes without saving any workbook a suite left open,
+and prints how many as `EXCEL-LEFT-OPEN=`; any number other than 0 is worth
+a look.
 
 There is no export: the check proves identity by rebuilding the commit in a
 temporary worktree. The workbook Excel ran must hold the same parts as that

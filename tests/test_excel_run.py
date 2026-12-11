@@ -230,7 +230,7 @@ class PowerShellTest(unittest.TestCase):
                                          "TEST_Harness.LastResult", 300)
 
     def test_the_workbook_is_opened_read_only_and_never_saved(self) -> None:
-        self.assertIn("$excel.Workbooks.Open($workbookPath, 0, $true)", self.script)
+        self.assertIn("$book = $workbooks.Open($workbookPath, 0, $true)", self.script)
         self.assertIn("$book.Close($false)", self.script)
         self.assertIn("$excel.Quit()", self.script)
         self.assertNotIn(".Save", self.script)
@@ -239,10 +239,37 @@ class PowerShellTest(unittest.TestCase):
 
     def test_an_add_in_gets_a_blank_session_workbook_closed_without_saving(self) -> None:
         self.assertIn("if ($book.IsAddin) {", self.script)
-        self.assertIn("$session = $excel.Workbooks.Add()", self.script)
+        self.assertIn("$session = $workbooks.Add()", self.script)
         self.assertIn("$session.Close($false)", self.script)
         # The add-in's own window is never activated: it has none.
         self.assertIn("} else {\n        [void]$book.Activate()", self.script)
+
+    def test_every_com_object_the_script_creates_is_released_before_the_wait(self) -> None:
+        # Each assignment from Excel's object model, by the name it is held in.
+        created = set(re.findall(r"\$(\w+) = (?:New-Object -ComObject|\$excel\.Workbooks\b|"
+                                 r"\$workbooks\.(?:Open|Add|Item)\()", self.script))
+        self.assertEqual(created, {"excel", "workbooks", "book", "session", "item"})
+        wait = self.script.index(f"$process.WaitForExit({excel_run.QUIT_WAIT * 1000})")
+        for name in created:
+            with self.subTest(name=name):
+                released = self.script.index(f"FinalReleaseComObject(${name})")
+                self.assertLess(released, wait)
+        # No object is reached through another without a variable to release it by.
+        self.assertIsNone(re.search(r"\$excel\.Workbooks\.", self.script))
+        self.assertLess(self.script.index("FinalReleaseComObject($workbooks)"),
+                        self.script.index("$excel.Quit()"))
+
+    def test_workbooks_left_open_are_counted_and_closed_before_quit(self) -> None:
+        loop = self.script.index(
+            f"while ($workbooks.Count -gt 0 -and $left -lt {excel_run.LEFT_OPEN_LIMIT}) {{")
+        self.assertLess(self.script.index("$book.Close($false)"), loop)
+        self.assertIn("try { $item.Close($false) } catch { } finally {", self.script)
+        printed = self.script.index('Write-Output ("EXCEL-LEFT-OPEN=" + $left)')
+        alerts = self.script.index("$excel.DisplayAlerts = $false\n            $excel.Quit()")
+        self.assertLess(loop, printed)
+        self.assertLess(printed, alerts)
+        # The line is not a field of the host record.
+        self.assertNotIn("LEFT-OPEN", excel_run.excel_host("EXCEL-LEFT-OPEN=1\n"))
 
     def test_no_macro_setting_changes_and_a_person_enables_the_macros(self) -> None:
         # A policy may open the workbook with macros disabled (HB-02); the script never
@@ -252,7 +279,7 @@ class PowerShellTest(unittest.TestCase):
                       'AutomationSecurity)', self.script)
         self.assertNotIn("AccessVBOM", self.script)
         probe = self.script.index("[void]$excel.Run($prefix + 'TEST_Harness.LastResult')")
-        opened = self.script.index("$excel.Workbooks.Open(")
+        opened = self.script.index("$workbooks.Open(")
         run = self.script.index(f"$excel.Run($prefix + 'TEST_Examples.{POLICY.entry_point}'")
         self.assertLess(opened, probe)
         self.assertLess(probe, run)
@@ -279,7 +306,7 @@ class PowerShellTest(unittest.TestCase):
             "[void][ExcelRunWindow]::GetWindowThreadProcessId($window, [ref]$windowProcess)")
         start = self.script.index(
             "$excelStart = (Get-Process -Id ([int]$windowProcess)).StartTime")
-        opened = self.script.index("$excel.Workbooks.Open(")
+        opened = self.script.index("$workbooks.Open(")
         self.assertLess(created, window)
         self.assertLess(window, found)
         self.assertLess(found, start)
