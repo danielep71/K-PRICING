@@ -210,7 +210,8 @@ The full layout and its rules are in
 
 ## 📌 Status
 
-No version has been released: the repository is being set up (v0.1.0). The
+v0.2.0 is the first release: its changelog section is dated 2026-12-18, and it
+is published once its tag and its GitHub Release exist. The
 release state is recorded in one place, the
 [*Current status*](RELEASING.md#current-status) of `RELEASING.md`, which
 **Repository integrity** checks against [`CHANGELOG.md`](CHANGELOG.md).

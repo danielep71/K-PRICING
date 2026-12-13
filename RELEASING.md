@@ -17,8 +17,8 @@ the version and changelog rules are in
 
 | Item | State |
 | --- | --- |
-| Released versions | None |
-| `VERSION` | Does not exist yet; it is created when the first release is prepared |
+| Released versions | 0.2.0, dated 2026-12-18; published once its tag `v0.2.0` and its GitHub Release exist |
+| `VERSION` | `0.2.0` |
 | Active release branch | The branch `.github/dependabot.yml` names in `target-branch`, if any |
 
 A version is released from the preparation pull request that dates its

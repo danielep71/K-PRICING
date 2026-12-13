@@ -3,7 +3,7 @@
 Notable changes to this repository, from a user's point of view. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). It is
-neither a commit log nor release evidence. **No version has been released.**
+neither a commit log nor release evidence.
 
 ## 🧭 Maintenance policy
 
@@ -62,6 +62,8 @@ in review.
 Use only the categories an entry needs.
 
 ## [Unreleased]
+
+## [0.2.0] - 2026-12-18
 
 ### Added
 
@@ -470,4 +472,12 @@ Use only the categories an entry needs.
   functions are converted in
   [#11](https://github.com/danielep71/K-PRICING/issues/11).
 
-[Unreleased]: https://github.com/danielep71/K-PRICING/commits/main
+### Known limitations
+
+- The date layer was not checked under a non-Gregorian VBA calendar
+  (`VBA.Calendar = vbCalHijri`). K-PRICING never changes the calendar; whether
+  a change made by another VBA project alters a result is tracked in
+  [#77](https://github.com/danielep71/K-PRICING/issues/77).
+
+[Unreleased]: https://github.com/danielep71/K-PRICING/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/danielep71/K-PRICING/releases/tag/v0.2.0
