@@ -51,8 +51,9 @@ These steps need no administrator rights, no lower macro security level and
 no *Trust access to the VBA project object model*, and they bypass no policy.
 Where your organization's policy blocks a step, ask its administrator.
 
-1. **Get the file.** No version has been released yet, so build it from a
-   checkout of an exact revision, as
+1. **Get the file.** Download the add-in that the version's
+   [GitHub Release](https://github.com/danielep71/K-PRICING/releases) attaches,
+   once it is published, or build it from a checkout of an exact revision, as
    [building a workbook from source](#%EF%B8%8F-building-a-workbook-from-source)
    describes:
 
@@ -60,7 +61,6 @@ Where your organization's policy blocks a step, ask its administrator.
    python tools/devbuild/build_workbook.py --configuration production --add-in
    ```
 
-   A released version attaches its add-in to the release.
 2. **Verify it.** Compare its SHA-256 with the one the release records. In
    Windows PowerShell:
 
