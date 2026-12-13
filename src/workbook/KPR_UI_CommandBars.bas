@@ -361,6 +361,8 @@ Finish:
     'Release the objects
         Set Menu = Nothing
         Set Bar = Nothing
+    'Release the object reference
+        Set Submenu = Nothing
     'Exit before the error handler
         Exit Sub
 
@@ -802,7 +804,7 @@ Finish:
 '------------------------------------------------------------------------------
 Unreadable:
     'Count an unreadable collection as something left
-        Err.Clear
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         OwnedCount = Count + 1
         Resume Finish
 

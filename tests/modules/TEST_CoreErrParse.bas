@@ -319,7 +319,7 @@ Private Sub CaseErrorConstructors()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -485,7 +485,7 @@ Private Sub CaseConditionRegistry()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -570,7 +570,7 @@ Private Sub CaseUnmappedConditions()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -710,7 +710,7 @@ Private Sub CaseDateAccepted()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -902,7 +902,7 @@ Private Sub CaseDateTextRejected()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -989,6 +989,8 @@ Private Sub CaseDateTypeRejected()
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object reference
+        Set Item = Nothing
     'Exit before the error handler
         Exit Sub
 
@@ -997,7 +999,7 @@ Private Sub CaseDateTypeRejected()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1129,7 +1131,7 @@ Private Sub CaseDateWindow()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1265,7 +1267,7 @@ Private Sub CaseLongAccepted()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1417,6 +1419,8 @@ Private Sub CaseLongRejected()
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object reference
+        Set Item = Nothing
     'Exit before the error handler
         Exit Sub
 
@@ -1425,7 +1429,7 @@ Private Sub CaseLongRejected()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1533,7 +1537,7 @@ Private Sub CaseBoolControl()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1677,7 +1681,7 @@ Private Sub CaseRoundingControl()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1906,7 +1910,7 @@ Private Sub CaseDateRegression()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -2050,7 +2054,7 @@ Private Sub CaseLongRegression()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 

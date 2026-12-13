@@ -198,7 +198,7 @@ Public Sub RefreshRibbon(ByRef Refreshed As Boolean)
 '------------------------------------------------------------------------------
 Refused:
     'Excel refused: the tab stays as it is
-        Err.Clear
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         Refreshed = False
 
 End Sub
@@ -443,7 +443,7 @@ Public Sub BuildFunctionMenu(ByRef Xml As String)
 '------------------------------------------------------------------------------
 Unavailable:
     'One disabled button tells the user why the menu is empty
-        Err.Clear
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         Xml = "<menu xmlns=""" & CUSTOMUI_NS & """><button id=""KPR_Fn_None"" " & _
             "label=""Not available"" enabled=""false""/></menu>"
 

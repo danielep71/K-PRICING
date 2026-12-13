@@ -491,11 +491,10 @@ CleanUp:
         TEST_Harness.AssertTrue "scratch-closed", Len(Detail) = 0, Detail
     'Record the case's error, once Excel is restored
         If ErrNumber <> 0 Then
-            Err.Number = ErrNumber
-            Err.Source = ErrSource
-            Err.Description = ErrDescription
-            TEST_Harness.RecordCaseError
+            TEST_Harness.RecordCaseError ErrNumber, ErrSource, ErrDescription
         End If
+    'Release the scratch sheet
+        Set Sheet = Nothing
     'Exit before the error handlers
         Exit Sub
 
@@ -511,7 +510,7 @@ Failed:
 
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -779,11 +778,10 @@ CleanUp:
         TEST_Harness.AssertTrue "scratch-closed", Len(Detail) = 0, Detail
     'Record the case's error, once Excel is restored
         If ErrNumber <> 0 Then
-            Err.Number = ErrNumber
-            Err.Source = ErrSource
-            Err.Description = ErrDescription
-            TEST_Harness.RecordCaseError
+            TEST_Harness.RecordCaseError ErrNumber, ErrSource, ErrDescription
         End If
+    'Release the scratch sheet
+        Set Sheet = Nothing
     'Exit before the error handlers
         Exit Sub
 
@@ -799,7 +797,7 @@ Failed:
 
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1006,11 +1004,10 @@ CleanUp:
         TEST_Harness.AssertTrue "scratch-closed", Len(Detail) = 0, Detail
     'Record the case's error, once Excel is restored
         If ErrNumber <> 0 Then
-            Err.Number = ErrNumber
-            Err.Source = ErrSource
-            Err.Description = ErrDescription
-            TEST_Harness.RecordCaseError
+            TEST_Harness.RecordCaseError ErrNumber, ErrSource, ErrDescription
         End If
+    'Release the scratch sheet
+        Set Sheet = Nothing
     'Exit before the error handlers
         Exit Sub
 
@@ -1026,6 +1023,6 @@ Failed:
 
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub

@@ -333,6 +333,9 @@ Private Sub CaseDescribeRanges()
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object references
+        Set Sheet = Nothing
+        Set Item = Nothing
     'Exit before the error handler
         Exit Sub
 
@@ -341,7 +344,7 @@ Private Sub CaseDescribeRanges()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -437,6 +440,8 @@ Private Sub CaseReadRanges()
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object reference
+        Set Sheet = Nothing
     'Exit before the error handler
         Exit Sub
 
@@ -445,7 +450,7 @@ Private Sub CaseReadRanges()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -518,6 +523,8 @@ Private Sub CaseReadScalars()
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object reference
+        Set Sheet = Nothing
     'Exit before the error handler
         Exit Sub
 
@@ -526,7 +533,7 @@ Private Sub CaseReadScalars()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -612,6 +619,8 @@ Private Sub CaseReadControls()
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object reference
+        Set Sheet = Nothing
     'Exit before the error handler
         Exit Sub
 
@@ -620,7 +629,7 @@ Private Sub CaseReadControls()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -710,6 +719,8 @@ Private Sub CaseRangeElements()
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object reference
+        Set Sheet = Nothing
     'Exit before the error handler
         Exit Sub
 
@@ -718,7 +729,7 @@ Private Sub CaseRangeElements()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 

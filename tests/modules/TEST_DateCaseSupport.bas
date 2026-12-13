@@ -249,7 +249,7 @@ Private Function EncodeArray( _
 '------------------------------------------------------------------------------
 Unsupported:
     'An array this encoding does not hold
-        Err.Clear
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         EncodeArray = "unsupported:array"
 
 End Function

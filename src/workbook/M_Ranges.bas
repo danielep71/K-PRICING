@@ -153,6 +153,8 @@ Public Function TryDescribeArgument( _
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object reference
+        Set Rng = Nothing
     'Exit before the rejection handler
         Exit Function
 
@@ -161,7 +163,7 @@ Public Function TryDescribeArgument( _
 '------------------------------------------------------------------------------
 Unsupported:
     'Any failure while reading the Range is a shape rejection, never a raise
-        Err.Clear
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         Condition = cdShapeUnsupported
         TryDescribeArgument = False
 
@@ -268,6 +270,8 @@ Public Function TryReadArgument( _
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object reference
+        Set Rng = Nothing
     'Exit before the rejection handler
         Exit Function
 
@@ -276,7 +280,7 @@ Public Function TryReadArgument( _
 '------------------------------------------------------------------------------
 Unsupported:
     'Any failure while reading the Range is a shape rejection, never a raise
-        Err.Clear
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         Condition = cdShapeUnsupported
         TryReadArgument = False
 
@@ -364,6 +368,8 @@ Public Function TryReadScalar( _
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object reference
+        Set Rng = Nothing
     'Exit before the rejection handler
         Exit Function
 
@@ -372,7 +378,7 @@ Public Function TryReadScalar( _
 '------------------------------------------------------------------------------
 Unsupported:
     'Any failure while reading the Range is a shape rejection, never a raise
-        Err.Clear
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         TryReadScalar = False
 
 End Function
@@ -471,6 +477,8 @@ Public Function TryReadControl( _
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object reference
+        Set Rng = Nothing
     'Exit before the rejection handler
         Exit Function
 
@@ -479,7 +487,7 @@ Public Function TryReadControl( _
 '------------------------------------------------------------------------------
 Unsupported:
     'Any failure while reading the Range is a shape rejection, never a raise
-        Err.Clear
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         Condition = cdShapeUnsupported
         TryReadControl = False
 

@@ -439,6 +439,16 @@ Use only the categories an entry needs.
   changed: no procedure, parameter or public name was renamed, and
   `PUBLIC_API.txt` is unchanged. The modules were not run in Excel after the
   reformat ([#54](https://github.com/danielep71/K-PRICING/issues/54)).
+- Every VBA module, hand-written or generated, also passes the four rules the
+  house style gained since: an error handler reads `Err` before anything
+  else, `Err.Raise` names `PROC_NAME` as its source, a local object variable
+  is released with `Set ... = Nothing`, and a continuation line is indented
+  four more than its statement. `TEST_Harness.RecordCaseError` now takes the
+  error's number, source and description, read in the case's handler before
+  the call. A handler that discards its error by design, and a re-raise that
+  keeps the original source, carry a named `style-ignore` exception. No
+  calculation, public name or `PUBLIC_API.txt` row changed
+  ([#54](https://github.com/danielep71/K-PRICING/issues/54)).
 
 ### Validation
 

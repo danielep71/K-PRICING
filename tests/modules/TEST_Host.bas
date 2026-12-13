@@ -331,11 +331,10 @@ CleanUp:
         TEST_Harness.AssertTrue "scratch-closed", Len(Detail) = 0, Detail
     'Record the case's error, once Excel is restored
         If ErrNumber <> 0 Then
-            Err.Number = ErrNumber
-            Err.Source = ErrSource
-            Err.Description = ErrDescription
-            TEST_Harness.RecordCaseError
+            TEST_Harness.RecordCaseError ErrNumber, ErrSource, ErrDescription
         End If
+    'Release the object reference
+        Set Sheet = Nothing
     'Exit before the error handlers
         Exit Sub
 
@@ -351,7 +350,7 @@ Failed:
 
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -455,11 +454,10 @@ CleanUp:
         TEST_Harness.AssertTrue "scratch-closed", Len(Detail) = 0, Detail
     'Record the case's error, once Excel is restored
         If ErrNumber <> 0 Then
-            Err.Number = ErrNumber
-            Err.Source = ErrSource
-            Err.Description = ErrDescription
-            TEST_Harness.RecordCaseError
+            TEST_Harness.RecordCaseError ErrNumber, ErrSource, ErrDescription
         End If
+    'Release the object reference
+        Set Sheet = Nothing
     'Exit before the error handlers
         Exit Sub
 
@@ -475,7 +473,7 @@ Failed:
 
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -563,7 +561,7 @@ Private Sub CaseRangeBlock()
         Accepted = M_Ranges.TryReadArgument(Sheet.Range("A1:C3"), Payload, Kind, RowCount, ColCount, Condition)
         TEST_Harness.AssertTrue "block-accepted", Accepted, CORE_Err.ConditionName(Condition)
         TEST_Harness.AssertEqualText "block-size", "3x3", ReadSize(Sheet.Range("A1:C3"))
-        If Not Accepted Then Err.Raise vbObjectError + 1, "TEST_Host.CaseRangeBlock", "the block was refused"
+        If Not Accepted Then Err.Raise vbObjectError + 1, PROC_NAME, "the block was refused"
         TEST_Harness.AssertEqualText "blank-element", "empty", _
             TEST_DateCaseSupport.Encode(CORE_Array.ElementAt(Payload, Kind, 2, 2))
         TEST_Harness.AssertEqualText "error-element", "err:#N/A", _
@@ -587,11 +585,10 @@ CleanUp:
         TEST_Harness.AssertTrue "scratch-closed", Len(Detail) = 0, Detail
     'Record the case's error, once Excel is restored
         If ErrNumber <> 0 Then
-            Err.Number = ErrNumber
-            Err.Source = ErrSource
-            Err.Description = ErrDescription
-            TEST_Harness.RecordCaseError
+            TEST_Harness.RecordCaseError ErrNumber, ErrSource, ErrDescription
         End If
+    'Release the object reference
+        Set Sheet = Nothing
     'Exit before the error handlers
         Exit Sub
 
@@ -607,7 +604,7 @@ Failed:
 
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -719,7 +716,7 @@ Private Sub CaseRegistration()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -832,6 +829,8 @@ Private Function EnterSpillFormula( _
         On Error GoTo 0
     'Recalculate
         Application.Calculate
+    'Release the object reference
+        Set Cell = Nothing
 
 End Function
 
@@ -890,6 +889,9 @@ Private Function SpillRows( _
         On Error GoTo 0
     'Count its rows
         If Not Spill Is Nothing Then SpillRows = Spill.Rows.Count
+    'Release the object references
+        Set Cell = Nothing
+        Set Spill = Nothing
 
 End Function
 

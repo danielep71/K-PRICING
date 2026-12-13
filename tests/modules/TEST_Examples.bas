@@ -601,7 +601,7 @@ Private Sub CaseExactDouble()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -674,7 +674,7 @@ Private Sub CaseAbsoluteTolerance()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -753,7 +753,7 @@ Private Sub CaseRelativeTolerance()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -826,7 +826,7 @@ Private Sub CaseExactText()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -897,7 +897,7 @@ Private Sub CaseErrorValue()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -984,7 +984,7 @@ Private Sub CaseRaisedError()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1083,7 +1083,7 @@ Private Sub CaseIllustrativeResults()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1162,7 +1162,7 @@ Private Sub CaseCleanupRestoresState()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1247,7 +1247,7 @@ Private Sub CaseCleanupKeepsPrimaryError()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1328,7 +1328,7 @@ Private Sub CaseCleanupPartialCapture()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1416,7 +1416,7 @@ Private Sub CaseCleanupChangeFailure()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1508,7 +1508,7 @@ Private Sub CaseCleanupPrimaryOnly()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1601,7 +1601,7 @@ Private Sub CaseCleanupEachRestorationFailure()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1681,7 +1681,7 @@ Private Sub CaseCleanupOnlyFailure()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1851,7 +1851,7 @@ Private Function FixturePath( _
 '------------------------------------------------------------------------------
     'Require a fixtures folder
         If Len(mFixtures) = 0 Then
-            Err.Raise ERR_EXAMPLE_FIXTURE, "TEST_Examples.FixturePath", _
+            Err.Raise ERR_EXAMPLE_FIXTURE, PROC_NAME, _
                 "No fixtures folder: pass the full path of tests/fixtures."
         End If
 
@@ -1945,7 +1945,7 @@ Private Function ReadFixture( _
     'Reject any character outside ASCII
         For Index = 1 To Len(Text)
             If AscW(Mid$(Text, Index, 1)) > 127 Or AscW(Mid$(Text, Index, 1)) < 0 Then
-                Err.Raise ERR_EXAMPLE_FIXTURE, "TEST_Examples.ReadFixture", _
+                Err.Raise ERR_EXAMPLE_FIXTURE, PROC_NAME, _
                     Path & " is not ASCII at byte " & CStr(Index) & "."
             End If
         Next Index
@@ -1974,7 +1974,7 @@ ReadFailed:
         On Error GoTo 0
         Close #FileNumber
     'Raise the file error again
-        Err.Raise ErrorNumber, ErrorSource, ErrorDescription
+        Err.Raise ErrorNumber, ErrorSource, ErrorDescription ' Original source: style-ignore: RaiseSource
 
 End Function
 
@@ -2130,7 +2130,7 @@ Private Function SumCsvColumn( _
         Next Index
     'Reject a header without the column
         If Target < 0 Then
-            Err.Raise ERR_EXAMPLE_FIXTURE, "TEST_Examples.SumCsvColumn", _
+            Err.Raise ERR_EXAMPLE_FIXTURE, PROC_NAME, _
                 Path & " has no column " & Column & "."
         End If
 
@@ -2143,7 +2143,7 @@ Private Function SumCsvColumn( _
             If Len(Lines(Index)) > 0 Then
                 Fields = Split(Lines(Index), ",")
                 If UBound(Fields) < Target Then
-                    Err.Raise ERR_EXAMPLE_FIXTURE, "TEST_Examples.SumCsvColumn", _
+                    Err.Raise ERR_EXAMPLE_FIXTURE, PROC_NAME, _
                         Path & " line " & CStr(Index + 1) & " has no " & Column & "."
                 End If
                 Total = Total + Val(Fields(Target))
@@ -2242,7 +2242,7 @@ Private Sub RunExampleOperation( _
     'Capture Calculation, then ScreenUpdating
         SavedCalculation = Application.Calculation
         If FailAt = "capture-screen" Then
-            Err.Raise ERR_EXAMPLE_HOST, "TEST_Examples.RunExampleOperation", _
+            Err.Raise ERR_EXAMPLE_HOST, PROC_NAME, _
                 "Simulated failure capturing ScreenUpdating."
         End If
         SavedScreen = Application.ScreenUpdating
@@ -2252,7 +2252,7 @@ Private Sub RunExampleOperation( _
     'Register the Calculation restoration, then change it
         RestoreCalculationDue = True
         If FailAt = "change-calculation" Then
-            Err.Raise ERR_EXAMPLE_HOST, "TEST_Examples.RunExampleOperation", _
+            Err.Raise ERR_EXAMPLE_HOST, PROC_NAME, _
                 "Simulated failure changing Calculation."
         End If
         Application.Calculation = xlCalculationManual
@@ -2262,7 +2262,7 @@ Private Sub RunExampleOperation( _
 '------------------------------------------------------------------------------
     'Do the work, here only a simulated failure
         If FailAt = "work" Then
-            Err.Raise ERR_EXAMPLE_OPERATION, "TEST_Examples.RunExampleOperation", _
+            Err.Raise ERR_EXAMPLE_OPERATION, PROC_NAME, _
                 "Simulated failure of the operation."
         End If
 
@@ -2283,10 +2283,10 @@ CleanUp:
         End If
     'Raise the primary error again, or a cleanup failure
         If ErrNumber <> 0 Then
-            Err.Raise ErrNumber, ErrSource, ErrDescription
+            Err.Raise ErrNumber, ErrSource, ErrDescription ' Original source: style-ignore: RaiseSource
         End If
         If Len(CleanupDetails) > 0 Then
-            Err.Raise ERR_CLEANUP_FAILED, "TEST_Examples.RunExampleOperation", CleanupDetails
+            Err.Raise ERR_CLEANUP_FAILED, PROC_NAME, CleanupDetails
         End If
     'Exit before the error handler
         Exit Sub
@@ -2363,7 +2363,7 @@ Private Function RestoreCalculation( _
     'Restore the captured mode, then simulate a failure when asked
         Application.Calculation = SavedCalculation
         If SimulateFailure Then
-            Err.Raise ERR_EXAMPLE_RESTORE, "TEST_Examples.RestoreCalculation", "simulated"
+            Err.Raise ERR_EXAMPLE_RESTORE, PROC_NAME, "simulated"
         End If
 
 '------------------------------------------------------------------------------
@@ -2439,7 +2439,7 @@ Private Function RestoreScreenUpdating( _
     'Restore the captured value, then simulate a failure when asked
         Application.ScreenUpdating = SavedScreen
         If SimulateFailure Then
-            Err.Raise ERR_EXAMPLE_RESTORE, "TEST_Examples.RestoreScreenUpdating", "simulated"
+            Err.Raise ERR_EXAMPLE_RESTORE, PROC_NAME, "simulated"
         End If
 
 '------------------------------------------------------------------------------

@@ -227,6 +227,8 @@ Public Sub InsertFunction(ByVal Chosen As String)
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object reference
+        Set Target = Nothing
     'Exit before the error handler
         Exit Sub
 
@@ -1059,7 +1061,7 @@ Public Function TestsAvailable() As Boolean
 '------------------------------------------------------------------------------
 Absent:
     'The test modules are not part of this build
-        Err.Clear
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         TestsAvailable = False
 
 End Function
@@ -1477,6 +1479,8 @@ Private Function TryRestoreCell(ByVal Cell As Range, ByRef Saved As CellContent)
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object reference
+        Set Probe = Nothing
     'Exit before the error handler
         Exit Function
 
@@ -1485,7 +1489,7 @@ Private Function TryRestoreCell(ByVal Cell As Range, ByRef Saved As CellContent)
 '------------------------------------------------------------------------------
 Refused:
     'Excel refused the write
-        Err.Clear
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         Set Probe = Nothing
         TryRestoreCell = False
 
@@ -1557,7 +1561,7 @@ Private Function TryCloseBook(ByVal Book As Workbook) As Boolean
 '------------------------------------------------------------------------------
 Refused:
     'The workbook stays open
-        Err.Clear
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         TryCloseBook = False
 
 End Function

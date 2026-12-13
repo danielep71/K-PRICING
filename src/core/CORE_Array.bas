@@ -322,7 +322,7 @@ Public Function TryUnwrapScalar(ByVal ValueIn As Variant, ByRef ScalarOut As Var
 '------------------------------------------------------------------------------
 Fail:
     'Return FALSE per contract, leaving ScalarOut untouched
-        TryUnwrapScalar = False
+        TryUnwrapScalar = False ' Error discarded by design: style-ignore: ErrorCapture
     'Do not leave stale error state for the caller to observe
         Err.Clear
 
@@ -525,7 +525,7 @@ Public Function TryClassifyShape( _
 '------------------------------------------------------------------------------
 Unsupported:
     'Any failure while classifying is a shape rejection, never a raise
-        Err.Clear
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         Condition = cdShapeUnsupported
         TryClassifyShape = False
 
@@ -719,7 +719,7 @@ Public Function TryMaterialize( _
 '------------------------------------------------------------------------------
 Unsupported:
     'Any failure while classifying is a shape rejection, never a raise
-        Err.Clear
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         Condition = cdShapeUnsupported
         TryMaterialize = False
 
@@ -1094,7 +1094,7 @@ Public Function TryUnwrapControl( _
 '------------------------------------------------------------------------------
 Unsupported:
     'Any failure while classifying is a shape rejection, never a raise
-        Err.Clear
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         Condition = cdShapeUnsupported
         TryUnwrapControl = False
 
