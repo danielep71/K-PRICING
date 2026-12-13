@@ -130,7 +130,7 @@ Public Function OpenScratch( _
         If Not mScratch Is Nothing Then
             Detail = CloseScratch()
             If Len(Detail) > 0 Then
-                Err.Raise vbObjectError + 1, "TEST_WorksheetSupport.OpenScratch", Detail
+                Err.Raise vbObjectError + 1, PROC_NAME, Detail
             End If
         End If
     'Keep the calculation mode and register its restoration before changing it
@@ -507,6 +507,8 @@ Private Function PutArgument( _
             Next RowIndex
         End If
         PutArgument = Anchor.Resize(RowCount, ColCount).Address(False, False)
+    'Release the object reference
+        Set Anchor = Nothing
 
 End Function
 

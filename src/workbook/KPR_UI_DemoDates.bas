@@ -502,6 +502,8 @@ Private Sub FormatCells(ByVal Sheet As Worksheet)
         Set Target = Sheet.Range("E88:E90,E92:E97,E99:E102,E104:E107,E109:E110,E112:E113,E115")
         ApplyFont Target, "Aptos", 10, False, False, False, VBA.RGB(0, 0, 0)
         ApplyFormat Target, -1, xlGeneral, xlCenter, False, "General", True
+    'Release the formatted range
+        Set Target = Nothing
 
 '------------------------------------------------------------------------------
 ' FRAME

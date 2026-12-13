@@ -1291,7 +1291,7 @@ Public Function TryAddMonths( _
 '------------------------------------------------------------------------------
 Fail:
     'Return FALSE per contract, leaving DateOut untouched
-        TryAddMonths = False
+        TryAddMonths = False ' Error discarded by design: style-ignore: ErrorCapture
     'Do not leave stale error state for the caller to observe
         Err.Clear
 
@@ -1858,7 +1858,7 @@ RangeFail:
 
 Fail:
     'Return FALSE per contract, leaving the outputs untouched
-        TryParsePillar = False
+        TryParsePillar = False ' Error discarded by design: style-ignore: ErrorCapture
     'Do not leave stale error state for the caller to observe
         Err.Clear
 
@@ -2261,7 +2261,7 @@ Public Function TryFormatPillar( _
 '------------------------------------------------------------------------------
 Fail:
     'Return FALSE per contract, leaving TokenOut untouched
-        TryFormatPillar = False
+        TryFormatPillar = False ' Error discarded by design: style-ignore: ErrorCapture
         Condition = cdResultWindow
     'Do not leave stale error state for the caller to observe
         Err.Clear

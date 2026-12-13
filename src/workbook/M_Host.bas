@@ -138,6 +138,9 @@ Public Function TryReadHostDateSystem( _
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object references
+        Set CallerObject = Nothing
+        Set CallerRange = Nothing
     'Exit before the handler
         Exit Function
 
@@ -146,7 +149,7 @@ Public Function TryReadHostDateSystem( _
 '------------------------------------------------------------------------------
 Unresolved:
     'The identified host's date system could not be read
-        Condition = cdHostUnresolved
+        Condition = cdHostUnresolved ' Error discarded by design: style-ignore: ErrorCapture
         TryReadHostDateSystem = False
 
 End Function

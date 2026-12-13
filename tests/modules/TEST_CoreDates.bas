@@ -366,7 +366,7 @@ Private Sub CaseWindowAndDomains()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -528,7 +528,7 @@ Private Sub CaseLeapYearsAndLengths()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -684,7 +684,7 @@ Private Sub CaseDayOfWeek()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1016,7 +1016,7 @@ Private Sub CasePeriodBoundaries()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1216,7 +1216,7 @@ Private Sub CasePeriodEndTests()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1339,7 +1339,7 @@ Private Sub CaseAddDays()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1837,7 +1837,7 @@ Private Sub CaseAddMonths()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -2227,7 +2227,7 @@ Private Sub CaseNthWeekday()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -2460,7 +2460,7 @@ Private Sub CaseLastWeekday()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -2749,7 +2749,7 @@ Private Sub CaseParsePillar()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -2877,7 +2877,7 @@ Private Sub CaseAddPillar()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -4098,7 +4098,7 @@ Private Sub CaseFormatPillar()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -4207,7 +4207,7 @@ Private Sub CasePillarRegression()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 

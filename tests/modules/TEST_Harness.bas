@@ -220,12 +220,12 @@ Public Sub BeginRun( _
             Say "RECOVERY=REQUIRED; reason=" & mRecoveryReason & _
                 "; action=check Excel state, then run TEST_Harness.ResetTests"
             Say mLastResult
-            Err.Raise ERR_TEST_DIRTY_START, "TEST_Harness.BeginRun", _
+            Err.Raise ERR_TEST_DIRTY_START, PROC_NAME, _
                 "Recovery required: " & mRecoveryReason & ". Run TEST_Harness.ResetTests."
         End If
     'Reject expected counts below 1
         If ExpectedCases < 1 Or ExpectedAssertions < 1 Then
-            Err.Raise ERR_TEST_USAGE, "TEST_Harness.BeginRun", _
+            Err.Raise ERR_TEST_USAGE, PROC_NAME, _
                 "Expected counts must be at least 1; got cases=" & CStr(ExpectedCases) & _
                 ", assertions=" & CStr(ExpectedAssertions) & "."
         End If
@@ -334,7 +334,7 @@ Private Sub SnapshotHostState()
 '------------------------------------------------------------------------------
 SnapshotFailed:
     'Leave the snapshot invalid, so that EndRun fails cleanup
-        Err.Clear
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         mSnapshotValid = False
 
 End Sub
@@ -398,8 +398,10 @@ Public Sub BeginCase( _
 
 End Sub
 
-Public Sub RecordCaseError()
-
+Public Sub RecordCaseError( _
+    ByVal ErrorNumber As Long, _
+    ByVal ErrorSource As String, _
+    ByVal ErrorDescription As String)
 '
 '------------------------------------------------------------------------------
 '                             RECORD A CASE ERROR
@@ -412,14 +414,20 @@ Public Sub RecordCaseError()
 '   One unexpected error must fail its case without stopping the suite
 '
 ' INPUTS
-'   None
+'   ErrorNumber
+'     Err.Number of the error that ended the case
+'
+'   ErrorSource
+'     Err.Source of that error
+'
+'   ErrorDescription
+'     Err.Description of that error
 '
 ' RETURNS
 '   Nothing
 '
 ' BEHAVIOR
-'   Reads the Err object before anything else can reset it, then counts an
-'   unexpected error and a failure, and logs the ERROR record. It
+'   Counts an unexpected error and a failure, and logs the ERROR record. It
 '   evaluates no assertion
 '
 ' ERROR POLICY
@@ -429,10 +437,12 @@ Public Sub RecordCaseError()
 '   RequireActiveRun, Say, RecordFailure
 '
 ' NOTES
-'   Call it first thing in the case's error handler
+'   Call it first thing in the case's error handler, with the Err object's
+'   values as its arguments: they are read before the call, so nothing can
+'   reset Err first
 '
 ' UPDATED
-'   2026-10-24
+'   2026-12-13
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -440,17 +450,9 @@ Public Sub RecordCaseError()
 '------------------------------------------------------------------------------
     Const PROC_NAME     As String = "TEST_Harness.RecordCaseError"
 
-    Dim ErrorNumber         As Long     'Number of the case error
-    Dim ErrorSource         As String   'Source of the case error
-    Dim ErrorDescription    As String   'Description of the case error
-
 '------------------------------------------------------------------------------
 ' RECORD
 '------------------------------------------------------------------------------
-    'Capture the case error before any other call
-        ErrorNumber = Err.Number
-        ErrorSource = Err.Source
-        ErrorDescription = Err.Description
     'Refuse a call outside a run
         RequireActiveRun "RecordCaseError"
     'Count the error, log it and record it as a failure of the case
@@ -556,7 +558,7 @@ Public Sub EndRun( _
     'Exact counts: a skipped case or assertion, or an extra one, means the
     'run did not execute the suite as written
         Completed = (mCaseCount = mExpectedCases) And _
-                    (mAssertionCount = mExpectedAssertions)
+            (mAssertionCount = mExpectedAssertions)
         If Not Completed Then
             RecordFailure "harness.completeness", _
                 "expected cases=" & CStr(mExpectedCases) & _
@@ -612,11 +614,11 @@ Public Sub EndRun( _
 '------------------------------------------------------------------------------
     'Re-raise the runner error unchanged
         If RunErrorNumber <> 0 Then
-            Err.Raise RunErrorNumber, RunErrorSource, RunErrorDescription
+            Err.Raise RunErrorNumber, RunErrorSource, RunErrorDescription ' Original source: style-ignore: RaiseSource
         End If
     'Raise a failed run
         If Verdict <> "PASS" Then
-            Err.Raise ERR_TEST_FAILED, "TEST_Harness.EndRun", _
+            Err.Raise ERR_TEST_FAILED, PROC_NAME, _
                 "Suite " & mSuite & " did not pass; see the log."
         End If
 
@@ -1268,7 +1270,7 @@ Public Sub CertifyRun( _
         Else
             Verdict = IIf(Left$(mLastResult, 12) = "RESULT=PASS;", "PASS", "FAIL")
             Completeness = IIf(InStr(1, mLastResult, "; completeness=COMPLETE;", vbBinaryCompare) > 0, _
-                               "COMPLETE", "INCOMPLETE")
+                "COMPLETE", "INCOMPLETE")
         End If
     'Consume the RESULT record
         mLastResult = vbNullString
@@ -1285,7 +1287,7 @@ Public Sub CertifyRun( _
             End If
         Else
             Passed = (RaisedNumber = ERR_TEST_FAILED) And (Len(RaisedDescription) > 0) _
-                     And (Verdict = "FAIL")
+                And (Verdict = "FAIL")
         End If
     'Count the run and its failure
         mCertModes = mCertModes + 1
@@ -1374,7 +1376,7 @@ Public Sub EndCertification( _
         WriteRecords Path, mCertLog
     'Raise a failed certification only after the log is written
         If Verdict <> "PASS" Then
-            Err.Raise ERR_TEST_FAILED, "TEST_Harness.EndCertification", _
+            Err.Raise ERR_TEST_FAILED, PROC_NAME, _
                 "Certification of " & mCertSuite & " did not pass; see " & Path & "."
         End If
 
@@ -1779,7 +1781,7 @@ Public Sub SaveResults( _
 '------------------------------------------------------------------------------
     'Refuse before the first run
         If mResults Is Nothing Then
-            Err.Raise ERR_TEST_USAGE, "TEST_Harness.SaveResults", "No run has recorded results."
+            Err.Raise ERR_TEST_USAGE, PROC_NAME, "No run has recorded results."
         End If
     'Open the file object with its schema, kind and commit
         Text = "{" & vbLf & "  ""schema_version"": 1," & vbLf & _
@@ -2151,7 +2153,7 @@ WriteFailed:
         On Error GoTo 0
         Close #FileNumber
     'Re-raise the file error
-        Err.Raise ErrorNumber, ErrorSource, ErrorDescription
+        Err.Raise ErrorNumber, ErrorSource, ErrorDescription ' Original source: style-ignore: RaiseSource
 
 End Sub
 
@@ -2238,7 +2240,7 @@ WriteFailed:
         On Error GoTo 0
         Close #FileNumber
     'Re-raise the file error
-        Err.Raise ErrorNumber, ErrorSource, ErrorDescription
+        Err.Raise ErrorNumber, ErrorSource, ErrorDescription ' Original source: style-ignore: RaiseSource
 
 End Sub
 
@@ -2301,7 +2303,7 @@ Private Function StampedCommit() _
 '------------------------------------------------------------------------------
 ReadFailed:
     'Return an empty stamp
-        StampedCommit = vbNullString
+        StampedCommit = vbNullString ' Error discarded by design: style-ignore: ErrorCapture
 
 End Function
 
@@ -2881,7 +2883,7 @@ Private Function HostProperty( _
 '------------------------------------------------------------------------------
 ReadFailed:
     'Return an empty value
-        HostProperty = vbNullString
+        HostProperty = vbNullString ' Error discarded by design: style-ignore: ErrorCapture
 
 End Function
 

@@ -345,7 +345,7 @@ Private Sub CaseFunctionList()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -443,7 +443,7 @@ Private Sub CaseActions()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -545,11 +545,10 @@ CleanUp:
         TEST_Harness.AssertTrue "scratch-closed", VBA.Len(Detail) = 0, Detail
     'Record the case's error, once Excel is restored
         If ErrNumber <> 0 Then
-            Err.Number = ErrNumber
-            Err.Source = ErrSource
-            Err.Description = ErrDescription
-            TEST_Harness.RecordCaseError
+            TEST_Harness.RecordCaseError ErrNumber, ErrSource, ErrDescription
         End If
+    'Release the object reference
+        Set Sheet = Nothing
     'Exit before the error handlers
         Exit Sub
 
@@ -565,7 +564,7 @@ Failed:
 
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -661,7 +660,7 @@ Private Sub CaseRibbonMenu()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -775,6 +774,8 @@ Private Sub CaseToolbar()
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object reference
+        Set Actions = Nothing
     'Exit before the error handler
         Exit Sub
 
@@ -783,7 +784,7 @@ Private Sub CaseToolbar()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case, then give the toolbar back
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
         On Error Resume Next
         If HadToolbar Then
             KPR_UI_CommandBars.TryInstallToolbar Done, Report
@@ -901,11 +902,10 @@ CleanUp:
         TEST_Harness.AssertTrue "inputs-restored", Restored, "an input of the demo was not written back"
     'Record the case's error, once the inputs are back
         If ErrNumber <> 0 Then
-            Err.Number = ErrNumber
-            Err.Source = ErrSource
-            Err.Description = ErrDescription
-            TEST_Harness.RecordCaseError
+            TEST_Harness.RecordCaseError ErrNumber, ErrSource, ErrDescription
         End If
+    'Release the object reference
+        Set Anchor = Nothing
     'Exit before the error handlers
         Exit Sub
 
@@ -922,7 +922,7 @@ Failed:
 
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1066,10 +1066,7 @@ CleanUp:
         On Error GoTo 0
     'Record the case's error, once the workbook is closed
         If ErrNumber <> 0 Then
-            Err.Number = ErrNumber
-            Err.Source = ErrSource
-            Err.Description = ErrDescription
-            TEST_Harness.RecordCaseError
+            TEST_Harness.RecordCaseError ErrNumber, ErrSource, ErrDescription
         End If
     'Exit before the error handlers
         Exit Sub
@@ -1086,7 +1083,7 @@ Failed:
 
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -1189,6 +1186,8 @@ Private Function RestoreInputs( _
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object reference
+        Set Cell = Nothing
     'Exit before the error handler
         Exit Function
 
@@ -1197,7 +1196,7 @@ Private Function RestoreInputs( _
 '------------------------------------------------------------------------------
 Refused:
     'Excel refused a write
-        Err.Clear
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         Set Cell = Nothing
         RestoreInputs = False
 
@@ -1562,6 +1561,8 @@ Private Function ToolbarActions() As Collection
             If Menu.Type = MSO_CONTROL_POPUP Then CollectButtons Menu.Controls, Found
         Next Menu
         Set Bar = Nothing
+    'Release the object reference
+        Set Found = Nothing
 
 End Function
 

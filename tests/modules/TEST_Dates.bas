@@ -325,7 +325,7 @@ Private Sub CaseScalarResults()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -433,6 +433,8 @@ Private Sub CaseConditions()
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Release the object reference
+        Set Item = Nothing
     'Exit before the error handler
         Exit Sub
 
@@ -441,7 +443,7 @@ Private Sub CaseConditions()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -543,7 +545,7 @@ Private Sub CaseArrays()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 
@@ -626,7 +628,7 @@ Private Sub CaseControls()
 '------------------------------------------------------------------------------
 CaseFailed:
     'Record the unexpected error against the case
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 
 End Sub
 

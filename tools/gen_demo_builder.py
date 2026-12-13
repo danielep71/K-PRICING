@@ -193,7 +193,7 @@ def format_lines(cells: Sequence[tuple[int, template.Cell]]) -> list[str]:
                       f"{HORIZONTAL[alignment.horizontal]}, "
                       f"{VERTICAL[alignment.vertical]}, {alignment.wrap}, "
                       f'"{template.NUMBER_FORMATS[item.number]}", {not item.unlocked}']
-    return lines
+    return lines + ["    'Release the formatted range", "        Set Target = Nothing"]
 
 
 def box_lines(layout: build_workbook.Layout) -> list[str]:

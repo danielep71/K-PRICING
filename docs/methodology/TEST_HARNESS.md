@@ -229,7 +229,7 @@ Failed:
         Resume CleanUp
 
 CaseFailed:
-        TEST_Harness.RecordCaseError
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
 End Sub
 ```
 

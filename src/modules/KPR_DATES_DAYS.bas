@@ -1450,7 +1450,7 @@ Public Function KPR_Dates_HostDateSystem() As Variant
 '------------------------------------------------------------------------------
 Contained:
     'A defect, contained as #VALUE!
-        KPR_Dates_HostDateSystem = CORE_Err.ErrValue()
+        KPR_Dates_HostDateSystem = CORE_Err.ErrValue() ' Error discarded by design: style-ignore: ErrorCapture
 
 End Function
 
@@ -1699,7 +1699,7 @@ Private Function EvaluateCall( _
 '------------------------------------------------------------------------------
 Contained:
     'A defect, contained as #VALUE! (data contract, Internal failures)
-        EvaluateCall = CORE_Err.ErrValue()
+        EvaluateCall = CORE_Err.ErrValue() ' Error discarded by design: style-ignore: ErrorCapture
 
 End Function
 
@@ -2118,7 +2118,7 @@ Rejected:
         Exit Function
 Contained:
     'A defect, contained as #VALUE! (data contract, Internal failures)
-        EvaluateElement = CORE_Err.ErrValue()
+        EvaluateElement = CORE_Err.ErrValue() ' Error discarded by design: style-ignore: ErrorCapture
 
 End Function
 

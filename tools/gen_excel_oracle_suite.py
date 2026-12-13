@@ -280,18 +280,16 @@ def case_procedure(name: str, case_id: str, part: list[dict[str, Any]]) -> list[
               "Len(Detail) = 0, Detail",
               "    'Record the case's error, once Excel is restored",
               "        If ErrNumber <> 0 Then",
-              "            Err.Number = ErrNumber",
-              "            Err.Source = ErrSource",
-              "            Err.Description = ErrDescription",
-              "            TEST_Harness.RecordCaseError",
+              "            TEST_Harness.RecordCaseError ErrNumber, ErrSource, ErrDescription",
               "        End If",
+              "    'Release the scratch sheet", "        Set Sheet = Nothing",
               "    'Exit before the error handlers", "        Exit Sub", "",
               *section("ERROR HANDLER"), "Failed:",
               "    'Keep the case's error and close the workbook",
               "        ErrNumber = Err.Number", "        ErrSource = Err.Source",
               "        ErrDescription = Err.Description", "        Resume CleanUp", "",
               "CaseFailed:", "    'Record the unexpected error against the case",
-              "        TEST_Harness.RecordCaseError", "", "End Sub", ""]
+              "        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description", "", "End Sub", ""]
     return lines
 
 

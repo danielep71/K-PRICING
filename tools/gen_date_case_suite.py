@@ -209,7 +209,7 @@ def case_procedure(name: str, case_id: str, part: list[dict[str, Any]],
     lines += ["", *section("EXIT PROCEDURE"), "    'Exit before the error handler",
               "        Exit Sub", "", *section("ERROR HANDLER"), "CaseFailed:",
               "    'Record the unexpected error against the case",
-              "        TEST_Harness.RecordCaseError", "", "End Sub", ""]
+              "        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description", "", "End Sub", ""]
     return lines
 
 
