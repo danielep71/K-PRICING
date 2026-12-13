@@ -34,7 +34,7 @@ Option Private Module
 '       AssertTrue, AssertErrorValue, AssertRaised; WithinTolerance is the
 '       comparison rule
 '     - log: Say, Echo, SaveLog, LastResult
-'     - results: RecordResult, SaveResults
+'     - results: RecordResult, RecordTextResult, SaveResults
 '     - recovery: ResetTests
 '     - certification: BeginCertification, CertifyRun, EndCertification
 '   Option Private Module keeps all of them out of the workbook's external
@@ -186,7 +186,7 @@ Public Sub BeginRun( _
 '   cleanup at EndRun; it does not stop the run
 '
 ' DEPENDENCIES
-'   ResetRunState, ActiveWindowCaption, EnvironmentSummary, the Excel
+'   ResetRunState, SnapshotHostState, EnvironmentSummary, the Excel
 '   Application object
 '
 ' NOTES
@@ -196,6 +196,11 @@ Public Sub BeginRun( _
 ' UPDATED
 '   2026-11-03
 '------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.BeginRun"
 
 '------------------------------------------------------------------------------
 ' REFUSE AN UNSAFE START
@@ -215,12 +220,12 @@ Public Sub BeginRun( _
             Say "RECOVERY=REQUIRED; reason=" & mRecoveryReason & _
                 "; action=check Excel state, then run TEST_Harness.ResetTests"
             Say mLastResult
-            Err.Raise ERR_TEST_DIRTY_START, "TEST_Harness.BeginRun", _
+            Err.Raise ERR_TEST_DIRTY_START, PROC_NAME, _
                 "Recovery required: " & mRecoveryReason & ". Run TEST_Harness.ResetTests."
         End If
     'Reject expected counts below 1
         If ExpectedCases < 1 Or ExpectedAssertions < 1 Then
-            Err.Raise ERR_TEST_USAGE, "TEST_Harness.BeginRun", _
+            Err.Raise ERR_TEST_USAGE, PROC_NAME, _
                 "Expected counts must be at least 1; got cases=" & CStr(ExpectedCases) & _
                 ", assertions=" & CStr(ExpectedAssertions) & "."
         End If
@@ -241,9 +246,75 @@ Public Sub BeginRun( _
 '------------------------------------------------------------------------------
 ' SNAPSHOT HOST STATE
 '------------------------------------------------------------------------------
-    'Mark the snapshot valid only after every read, so that cleanup never
-    'compares a value that was not read
+    'Read the state EndRun compares; a read that fails leaves the snapshot invalid
+        SnapshotHostState
+
+'------------------------------------------------------------------------------
+' WRITE HEADER
+'------------------------------------------------------------------------------
+    'Write the run header and the host description
+        Say "RUN=" & SuiteName & "; mode=" & Mode & _
+            "; expected_cases=" & CStr(ExpectedCases) & _
+            "; expected_assertions=" & CStr(ExpectedAssertions) & _
+            "; started=" & Format$(Now, "yyyy-mm-dd hh:mm:ss")
+        Say "ENVIRONMENT=" & EnvironmentSummary()
+
+End Sub
+
+Private Sub SnapshotHostState()
+
+'
+'------------------------------------------------------------------------------
+'                           SNAPSHOT THE HOST STATE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Read the Excel state that EndRun compares at the end of the run, and
+'   mark the snapshot valid only once every value was read
+'
+' WHY THIS EXISTS
+'   A read that fails must leave the snapshot invalid without stopping
+'   BeginRun, whose own refusals must still raise to its caller
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Reads the four Application properties, the number of open workbooks and
+'   the caption of the active window into the snapshot, then marks it valid
+'
+' ERROR POLICY
+'   Does not raise. A failed read leaves the snapshot invalid, so that
+'   EndRun fails cleanup
+'
+' DEPENDENCIES
+'   ActiveWindowCaption, the Excel Application object
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-11-27
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.SnapshotHostState"
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Leave the snapshot invalid until every read succeeded
+        mSnapshotValid = False
         On Error GoTo SnapshotFailed
+
+'------------------------------------------------------------------------------
+' READ
+'------------------------------------------------------------------------------
+    'Read each value, then mark the snapshot valid
         mInitialCalculation = Application.Calculation
         mInitialAlerts = Application.DisplayAlerts
         mInitialEvents = Application.EnableEvents
@@ -255,15 +326,6 @@ Public Sub BeginRun( _
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
-WriteHeader:
-    'Restore normal error handling
-        On Error GoTo 0
-    'Write the run header and the host description
-        Say "RUN=" & SuiteName & "; mode=" & Mode & _
-            "; expected_cases=" & CStr(ExpectedCases) & _
-            "; expected_assertions=" & CStr(ExpectedAssertions) & _
-            "; started=" & Format$(Now, "yyyy-mm-dd hh:mm:ss")
-        Say "ENVIRONMENT=" & EnvironmentSummary()
     'Exit before the error handler
         Exit Sub
 
@@ -271,9 +333,9 @@ WriteHeader:
 ' ERROR HANDLER
 '------------------------------------------------------------------------------
 SnapshotFailed:
-    'Leave the snapshot invalid, so that EndRun fails cleanup, and go on
+    'Leave the snapshot invalid, so that EndRun fails cleanup
+        Err.Clear ' Error discarded by design: style-ignore: ErrorCapture
         mSnapshotValid = False
-        Resume WriteHeader
 
 End Sub
 
@@ -336,8 +398,10 @@ Public Sub BeginCase( _
 
 End Sub
 
-Public Sub RecordCaseError()
-
+Public Sub RecordCaseError( _
+    ByVal ErrorNumber As Long, _
+    ByVal ErrorSource As String, _
+    ByVal ErrorDescription As String)
 '
 '------------------------------------------------------------------------------
 '                             RECORD A CASE ERROR
@@ -350,14 +414,20 @@ Public Sub RecordCaseError()
 '   One unexpected error must fail its case without stopping the suite
 '
 ' INPUTS
-'   None
+'   ErrorNumber
+'     Err.Number of the error that ended the case
+'
+'   ErrorSource
+'     Err.Source of that error
+'
+'   ErrorDescription
+'     Err.Description of that error
 '
 ' RETURNS
 '   Nothing
 '
 ' BEHAVIOR
-'   Reads the Err object before anything else can reset it, then counts an
-'   unexpected error and a failure, and logs the ERROR record. It
+'   Counts an unexpected error and a failure, and logs the ERROR record. It
 '   evaluates no assertion
 '
 ' ERROR POLICY
@@ -367,26 +437,22 @@ Public Sub RecordCaseError()
 '   RequireActiveRun, Say, RecordFailure
 '
 ' NOTES
-'   Call it first thing in the case's error handler
+'   Call it first thing in the case's error handler, with the Err object's
+'   values as its arguments: they are read before the call, so nothing can
+'   reset Err first
 '
 ' UPDATED
-'   2026-10-24
+'   2026-12-13
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim ErrorNumber         As Long     'Number of the case error
-    Dim ErrorSource         As String   'Source of the case error
-    Dim ErrorDescription    As String   'Description of the case error
+    Const PROC_NAME     As String = "TEST_Harness.RecordCaseError"
 
 '------------------------------------------------------------------------------
 ' RECORD
 '------------------------------------------------------------------------------
-    'Capture the case error before any other call
-        ErrorNumber = Err.Number
-        ErrorSource = Err.Source
-        ErrorDescription = Err.Description
     'Refuse a call outside a run
         RequireActiveRun "RecordCaseError"
     'Count the error, log it and record it as a failure of the case
@@ -458,6 +524,8 @@ Public Sub EndRun( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.EndRun"
+
     Dim CleanupDetail   As String   'Reason for the cleanup outcome
     Dim CleanupPassed   As Boolean  'True when the host state is unchanged
     Dim Completed       As Boolean  'True when both expected counts were met
@@ -490,7 +558,7 @@ Public Sub EndRun( _
     'Exact counts: a skipped case or assertion, or an extra one, means the
     'run did not execute the suite as written
         Completed = (mCaseCount = mExpectedCases) And _
-                    (mAssertionCount = mExpectedAssertions)
+            (mAssertionCount = mExpectedAssertions)
         If Not Completed Then
             RecordFailure "harness.completeness", _
                 "expected cases=" & CStr(mExpectedCases) & _
@@ -546,11 +614,11 @@ Public Sub EndRun( _
 '------------------------------------------------------------------------------
     'Re-raise the runner error unchanged
         If RunErrorNumber <> 0 Then
-            Err.Raise RunErrorNumber, RunErrorSource, RunErrorDescription
+            Err.Raise RunErrorNumber, RunErrorSource, RunErrorDescription ' Original source: style-ignore: RaiseSource
         End If
     'Raise a failed run
         If Verdict <> "PASS" Then
-            Err.Raise ERR_TEST_FAILED, "TEST_Harness.EndRun", _
+            Err.Raise ERR_TEST_FAILED, PROC_NAME, _
                 "Suite " & mSuite & " did not pass; see the log."
         End If
 
@@ -1014,6 +1082,8 @@ Public Function WithinTolerance( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.WithinTolerance"
+
     Dim Bound   As Double   'Larger of the two bounds
 
 '------------------------------------------------------------------------------
@@ -1175,6 +1245,8 @@ Public Sub CertifyRun( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.CertifyRun"
+
     Dim Completeness    As String   'COMPLETE, INCOMPLETE or NONE
     Dim Passed          As Boolean  'True when the run ended as required
     Dim Verdict         As String   'PASS, FAIL or NONE
@@ -1197,8 +1269,8 @@ Public Sub CertifyRun( _
             Completeness = "NONE"
         Else
             Verdict = IIf(Left$(mLastResult, 12) = "RESULT=PASS;", "PASS", "FAIL")
-            Completeness = IIf(InStr(mLastResult, "; completeness=COMPLETE;") > 0, _
-                               "COMPLETE", "INCOMPLETE")
+            Completeness = IIf(InStr(1, mLastResult, "; completeness=COMPLETE;", vbBinaryCompare) > 0, _
+                "COMPLETE", "INCOMPLETE")
         End If
     'Consume the RESULT record
         mLastResult = vbNullString
@@ -1215,7 +1287,7 @@ Public Sub CertifyRun( _
             End If
         Else
             Passed = (RaisedNumber = ERR_TEST_FAILED) And (Len(RaisedDescription) > 0) _
-                     And (Verdict = "FAIL")
+                And (Verdict = "FAIL")
         End If
     'Count the run and its failure
         mCertModes = mCertModes + 1
@@ -1274,6 +1346,8 @@ Public Sub EndCertification( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.EndCertification"
+
     Dim Completed   As Boolean  'True when every required run was complete
     Dim Verdict     As String   'PASS or FAIL
 
@@ -1302,7 +1376,7 @@ Public Sub EndCertification( _
         WriteRecords Path, mCertLog
     'Raise a failed certification only after the log is written
         If Verdict <> "PASS" Then
-            Err.Raise ERR_TEST_FAILED, "TEST_Harness.EndCertification", _
+            Err.Raise ERR_TEST_FAILED, PROC_NAME, _
                 "Certification of " & mCertSuite & " did not pass; see " & Path & "."
         End If
 
@@ -1589,6 +1663,66 @@ Public Sub RecordResult( _
 
 End Sub
 
+Public Sub RecordTextResult( _
+    ByVal CaseId As String, _
+    ByVal VariantName As String, _
+    ByVal Quantity As String, _
+    ByVal Dataset As String, _
+    ByVal Record As String, _
+    ByVal Text As String)
+'
+'------------------------------------------------------------------------------
+'                        RECORD A COMPUTED TEXT RESULT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Keep one computed text of the running suite for SaveResults: the result
+'   of one expected text output of a test case
+'
+' WHY THIS EXISTS
+'   An exact accuracy contract compares texts, such as an encoded date or
+'   Excel error, which RecordResult cannot hold as a number
+'
+' INPUTS
+'   CaseId, VariantName, Quantity, Dataset, Record
+'     As RecordResult
+'
+'   Text
+'     The result, written as a JSON string
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Keeps the result as one JSON object with a text instead of a value
+'
+' ERROR POLICY
+'   Raises ERR_TEST_USAGE outside a run. A repeated result is kept; the
+'   accuracy check rejects it
+'
+' DEPENDENCIES
+'   RequireActiveRun, JsonText, JsonTextOrNull, ScopeJson
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-11-26
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RECORD
+'------------------------------------------------------------------------------
+    'Refuse a call outside a run
+        RequireActiveRun "RecordTextResult"
+    'Keep the result as one JSON object
+        mResults.Add "{""case"": " & JsonText(CaseId) & _
+            ", ""variant"": " & JsonTextOrNull(VariantName) & _
+            ", ""quantity"": " & JsonText(Quantity) & _
+            ", ""scope"": " & ScopeJson(Dataset, Record) & _
+            ", ""text"": " & JsonText(Text) & "}"
+
+End Sub
+
 Public Sub SaveResults( _
     ByVal Path As String)
 '
@@ -1636,6 +1770,8 @@ Public Sub SaveResults( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.SaveResults"
+
     Dim Text    As String   'The whole file
     Dim Entry   As Variant  'One recorded result
     Dim Count   As Long     'Results written so far
@@ -1645,7 +1781,7 @@ Public Sub SaveResults( _
 '------------------------------------------------------------------------------
     'Refuse before the first run
         If mResults Is Nothing Then
-            Err.Raise ERR_TEST_USAGE, "TEST_Harness.SaveResults", "No run has recorded results."
+            Err.Raise ERR_TEST_USAGE, PROC_NAME, "No run has recorded results."
         End If
     'Open the file object with its schema, kind and commit
         Text = "{" & vbLf & "  ""schema_version"": 1," & vbLf & _
@@ -1974,6 +2110,8 @@ Private Sub WriteRecords( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.WriteRecords"
+
     Dim FileNumber          As Integer  'Handle of the open file
     Dim Entry               As Variant  'One record
     Dim ErrorNumber         As Long     'File error number
@@ -1981,12 +2119,16 @@ Private Sub WriteRecords( _
     Dim ErrorDescription    As String   'File error description
 
 '------------------------------------------------------------------------------
-' WRITE
+' INITIALIZE
 '------------------------------------------------------------------------------
     'Open the file, then close it on a write error
         FileNumber = FreeFile
         Open Path For Output As #FileNumber
         On Error GoTo WriteFailed
+
+'------------------------------------------------------------------------------
+' WRITE
+'------------------------------------------------------------------------------
     'Print each record on its own line
         For Each Entry In Records
             Print #FileNumber, CStr(Entry)
@@ -2011,7 +2153,7 @@ WriteFailed:
         On Error GoTo 0
         Close #FileNumber
     'Re-raise the file error
-        Err.Raise ErrorNumber, ErrorSource, ErrorDescription
+        Err.Raise ErrorNumber, ErrorSource, ErrorDescription ' Original source: style-ignore: RaiseSource
 
 End Sub
 
@@ -2058,18 +2200,24 @@ Private Sub WriteText( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.WriteText"
+
     Dim FileNumber          As Integer  'Handle of the open file
     Dim ErrorNumber         As Long     'File error number
     Dim ErrorSource         As String   'File error source
     Dim ErrorDescription    As String   'File error description
 
 '------------------------------------------------------------------------------
-' WRITE
+' INITIALIZE
 '------------------------------------------------------------------------------
     'Open the file, then close it on a write error
         FileNumber = FreeFile
         Open Path For Output As #FileNumber
         On Error GoTo WriteFailed
+
+'------------------------------------------------------------------------------
+' WRITE
+'------------------------------------------------------------------------------
     'The trailing semicolon keeps Print from adding CR LF
         Print #FileNumber, Text;
         Close #FileNumber
@@ -2092,7 +2240,7 @@ WriteFailed:
         On Error GoTo 0
         Close #FileNumber
     'Re-raise the file error
-        Err.Raise ErrorNumber, ErrorSource, ErrorDescription
+        Err.Raise ErrorNumber, ErrorSource, ErrorDescription ' Original source: style-ignore: RaiseSource
 
 End Sub
 
@@ -2133,6 +2281,11 @@ Private Function StampedCommit() _
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.StampedCommit"
+
+'------------------------------------------------------------------------------
 ' READ
 '------------------------------------------------------------------------------
     'Read the stamp, returning an empty string when it cannot be read
@@ -2150,7 +2303,7 @@ Private Function StampedCommit() _
 '------------------------------------------------------------------------------
 ReadFailed:
     'Return an empty stamp
-        StampedCommit = vbNullString
+        StampedCommit = vbNullString ' Error discarded by design: style-ignore: ErrorCapture
 
 End Function
 
@@ -2194,6 +2347,8 @@ Private Function JsonText( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.JsonText"
+
     Dim Index       As Long     'Position in Value
     Dim Character   As String   'Character at Index
     Dim Code        As Long     'Its UTF-16 code unit, 0 to 65535
@@ -2411,7 +2566,15 @@ Private Function VerifyHostState( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.VerifyHostState"
+
     Dim Changed     As String   'Names of the changed properties
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Report a read that fails instead of raising it
+        On Error GoTo ReadFailed
 
 '------------------------------------------------------------------------------
 ' COMPARE
@@ -2423,7 +2586,6 @@ Private Function VerifyHostState( _
             Exit Function
         End If
     'Name each value that changed
-        On Error GoTo ReadFailed
         If Application.Calculation <> mInitialCalculation Then Changed = Changed & " Calculation"
         If Application.DisplayAlerts <> mInitialAlerts Then Changed = Changed & " DisplayAlerts"
         If Application.EnableEvents <> mInitialEvents Then Changed = Changed & " EnableEvents"
@@ -2499,8 +2661,10 @@ Private Function IsCaseId( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.IsCaseId"
+
     Dim Character   As String   'Character under test
-    Dim i           As Long     'Position in CaseId
+    Dim Position    As Long     'Position in CaseId
 
 '------------------------------------------------------------------------------
 ' CHECK
@@ -2511,18 +2675,18 @@ Private Function IsCaseId( _
             Exit Function
         End If
     'Reject a double hyphen
-        If InStr(CaseId, "--") > 0 Then
+        If InStr(1, CaseId, "--", vbBinaryCompare) > 0 Then
             IsCaseId = False
             Exit Function
         End If
     'Reject any character outside a-z, 0-9 and the hyphen
-        For i = 1 To Len(CaseId)
-            Character = Mid$(CaseId, i, 1)
+        For Position = 1 To Len(CaseId)
+            Character = Mid$(CaseId, Position, 1)
             If Not (Character Like "[a-z0-9-]") Then
                 IsCaseId = False
                 Exit Function
             End If
-        Next i
+        Next Position
     'Accept the identifier
         IsCaseId = True
 
@@ -2567,6 +2731,8 @@ Private Function IsKnownCase( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.IsKnownCase"
+
     Dim Found   As Variant  'Item stored under CaseId, when present
 
 '------------------------------------------------------------------------------
@@ -2621,6 +2787,8 @@ Private Function NumberText( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.NumberText"
+
     Dim Text    As String   'Str$ result without its sign space
 
 '------------------------------------------------------------------------------
@@ -2677,10 +2845,20 @@ Private Function HostProperty( _
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.HostProperty"
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Return an empty string when the property cannot be read
+        On Error GoTo ReadFailed
+
+'------------------------------------------------------------------------------
 ' READ
 '------------------------------------------------------------------------------
-    'Read the named property, returning an empty string when it cannot be read
-        On Error GoTo ReadFailed
+    'Read the named property
         Select Case PropertyName
             Case "Name"
                 HostProperty = Application.Name
@@ -2690,6 +2868,8 @@ Private Function HostProperty( _
                 HostProperty = CStr(Application.Build)
             Case "OperatingSystem"
                 HostProperty = Application.OperatingSystem
+            Case Else
+                'Another name reads nothing, and the result stays empty
         End Select
 
 '------------------------------------------------------------------------------
@@ -2703,7 +2883,7 @@ Private Function HostProperty( _
 '------------------------------------------------------------------------------
 ReadFailed:
     'Return an empty value
-        HostProperty = vbNullString
+        HostProperty = vbNullString ' Error discarded by design: style-ignore: ErrorCapture
 
 End Function
 
@@ -2746,6 +2926,8 @@ Private Function EnvironmentSummary() _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Harness.EnvironmentSummary"
+
     Dim Bitness     As String   'Office bitness
     Dim Runtime     As String   'VBA generation
 

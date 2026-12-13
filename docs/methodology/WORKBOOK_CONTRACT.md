@@ -3,6 +3,7 @@
 This contract defines what the workbook looks like:
 
 - its sheets and their code names;
+- how a user moves between the sheets;
 - the defined names the code addresses;
 - which areas are inputs and which the code writes;
 - how each operation reads and writes them;
@@ -23,20 +24,34 @@ These defaults hold unless a decision below replaces one:
 - **Built from source, never committed.** The build creates the workbook from
   the exported source of one commit, as the
   [installation guide](../../INSTALLATION.md) describes, and saves it outside
-  the checkout or under `test-results/`. Only a macro-free
-  `src/workbook/Template.xlsx` may be tracked.
+  the checkout or under `test-results/`. Only the macro-free
+  `src/workbook/KPR_Template.xlsx` is tracked, and it is generated from source
+  too ([build](#build)).
 - **Datasets where the data contract says.** The *File or sheet* column of the
   data contract's *Datasets* table says whether a dataset is read from a file
   into memory or typed on a sheet. A dataset read from a file is never copied
   onto a sheet.
 - **No calculation formulas on sheets.** VBA writes every calculated value,
   through the public facade, as a value. Input areas may use data validation;
-  conditional formats and charts may read written values.
-- **Adapters own the sheets.** Only the Excel adapters (`M_` modules) and the
+  conditional formats and charts may read written values. The one exception
+  is **Dates Demo**, whose purpose is to show the worksheet functions as a
+  user calls them ([decisions](#decisions)).
+- **Adapters own the sheets.** Only the Excel adapters (`M_` modules, the
+  menu modules `KPR_UI_` and the registration module `KPR_REGISTER_PUBLIC_UDFS`) and the
   document modules in `src/workbook/` read or write a worksheet. They address
   a sheet by its code name and a range by its defined name, never by tab name
-  or a hard-coded address. Core, classes and the facade never touch a
-  workbook object.
+  or a hard-coded address. `M_Ranges` reads only the Range objects that a
+  worksheet function receives as arguments, and `M_Host` only
+  `Application.Caller` and the `Date1904` of the caller's own workbook;
+  `KPR_REGISTER_PUBLIC_UDFS` only gives the 22 functions of its own workbook their
+  Insert Function descriptions (`Application.MacroOptions`); none addresses a
+  sheet. `KPR_UI_Actions` writes only the cell the user made active, one formula
+  at a time, and, through `KPR_UI_DemoDates`, the one sheet of the new workbook it
+  creates for the date demo ([operations](#operations)); `KPR_UI_CommandBars` only
+  its own toolbar and `KPR_UI_Ribbon` nothing. Core, classes and the facade never touch a
+  workbook object: the facade passes a Range argument to `M_Ranges` unread,
+  and its one call to the Excel object model is `Application.Volatile` in
+  `KPR_Dates_HostDateSystem`.
 - **No partial results.** An operation validates first, calculates in memory,
   then clears and writes all of its result areas. On failure it writes no
   new result: it clears its result areas and marks them `FAILED`
@@ -49,8 +64,14 @@ below says why it is hidden.
 
 | # | Tab name | Code name | Role | Code writes | Content |
 | ---: | --- | --- | --- | --- | --- |
-| *Illustrative:* 1 | `Readme` | `shReadme` | Reference | Build only | What the workbook is, its limits, and the build stamp |
-| *Illustrative:* 2 | `Inputs` | `shInputs` | Input | No | Reporting date and run settings ([areas](#areas)) |
+| 1 | `Home` | `shHome` | Reference | Build only | The build stamp, what the workbook provides and does not cover, how to use it, and a link to every sheet |
+| 2 | `Dates Demo` | `shDatesDemo` | Reference | Build only | A worked example of each of the 22 functions on inputs users may edit, beside Excel's own formulas, with a status per row and a count of the statuses |
+
+The workbook's 22 `KPR_Dates_*` worksheet functions return their results to
+the cells that call them and write no sheet, so it has no input, parameter,
+output or diagnostics sheet yet; the inputs of **Dates Demo** only feed its
+own formulas. A sheet added later takes the next row of
+the table, and the [navigation](#navigation) and the template follow it.
 
 - **Code name:** `sh` plus the tab name in PascalCase, as the house style
   requires. The workbook's own document module is `ThisWorkbook`.
@@ -69,10 +90,27 @@ below says why it is hidden.
 
 ## Layout
 
-State the layout every sheet shares. A common default:
+Every sheet shares this layout, except a `Test` sheet, which the build
+appends blank to a development workbook, and **Dates Demo**, which has
+[its own columns](#dates-demo):
 
-- The first rows carry the workbook's title band and the sheet title. Every
-  sheet that code writes has a status line, named `<Sheet>_Status`.
+- **Columns:** A and B are margins 4.625 wide, C holds labels and section
+  titles (26), D text and values (185.375), E is a margin (4.625), and the
+  columns after E are hidden. Every column is centred vertically, and
+  gridlines are off.
+- **Title band:** rows 1 to 3, frozen, and nothing else frozen. Row 1, 24
+  points high, is the black band of `B1:D1`, with the workbook name,
+  `K-PRICING`, in gold in `B1`. Row 2, 26.1 points, is the blue band
+  (`#265A99`) of `B2:D2`, with the sheet's tab name in bold white in `B2`.
+  Row 3, 30 points, holds a grey italic subtitle in `C3` that says what the
+  sheet is for.
+- **Sections:** from row 4, each section is a title row, 30 points high, in
+  bold navy (`#1F3864`) in column C, then a table of one row per entry, 20.1
+  points high: the label in bold in C, the text in D, wrapped. A thin line
+  boxes the table, and dashed lines separate its rows and its two columns.
+  A row 9.95 points high separates a table from the next section.
+- **Print:** landscape, one page wide.
+- Every sheet that code writes has a status line, named `<Sheet>_Status`.
 - A table's first header cell carries the name `<Sheet>_<Table>`, and its data
   starts on the row below. Tables that grow downward sit side by side, so
   that none can overwrite another.
@@ -81,15 +119,103 @@ State the layout every sheet shares. A common default:
 - A table that would exceed a worksheet's 1,048,576 rows fails the operation
   before anything is written; it is never truncated.
 
+### Dates Demo
+
+**Dates Demo** follows the layout of the reference demo sheet, in Aptos: a
+black band with the workbook's name in `B1` and the link back to Home in
+`D1`, a navy band with the sheet's title, then tables framed in thin black
+lines with light grey lines inside, navy bands over them and grey headers.
+Rows 1 to 13 are frozen, the title band and the inputs. Below them:
+
+- **Global inputs, `C4` to `D13`:** one row each, the label in `C` and the
+  value in `D`, in Excel's *Input* colours. Each value cell carries a defined
+  name, the argument name the formulas use.
+- **Sections, `C` to `G`:** Day, Month and Year primitives, Date arithmetic,
+  the EOM policy illustration, Weekday locators and Pillars, each a band, a
+  header and one row per call: the function's name in `C`, its formula live
+  in `D`, a formula of Excel's own functions in `E`, the status in `F` and a
+  note in `G`. The 22 functions each appear at least once. Two notes in
+  italics follow.
+- **Playground, `C` to `E`:** inputs of its own, in Excel's *Input*
+  colours, then every function on them, grouped as the sections are, its
+  result in Excel's *Output* colours and the text of its formula in `E`,
+  through `FORMULATEXT`. It has no status.
+- **Side panel, `I` to `L`:** the checks, which count the statuses under the
+  anchor `DatesDemo_Checks`; inputs that must give an Excel error value,
+  each with its result, the expected error value and a status; one formula
+  spilled over 30 dates with three functions spilled beside it, each with a
+  status; and the array limits.
+- **Status:** `OK` when the function's result equals the reference, or both
+  are the same error value; `DIFFERS` when they differ while the row's
+  condition holds, a documented difference by design; `NO VBA` while the
+  functions are not loaded; `FAIL` otherwise. *Fail* in the checks counts
+  every status that is neither `OK` nor `DIFFERS`, and must be 0.
+- Every formula is a dynamic-array formula, and Excel calculates the sheet
+  when it opens the workbook. The spill and the array limits need an Excel
+  with dynamic arrays; elsewhere their statuses are `FAIL`.
+- **Lists and messages:** the Boolean inputs, the weekday indexes and the
+  occurrences offer a drop-down list of `TRUE` and `FALSE`, 1 to 7 or 1 to 5.
+  The choices are real Booleans and numbers in column `N`, which is hidden,
+  so that a choice is a Boolean or a number in any language of Excel.
+  Selecting the input of a case shows the rule that case illustrates.
+- Columns: `A` and `B` 3, `C` 38, `D` to `F` 17.86, `G` 80.71, `H` 3, `I`
+  14, `J` to `L` 17.86, `M` 3; the columns after `M` are hidden. Dates take
+  Excel's short date format, which follows the regional settings.
+
+**The demo in a new workbook.** The sheets of an add-in are hidden, so the
+**Build demo** button of the Ribbon's *Date functions* group, and **Build the
+date demo** in the toolbar's *Functions* menu, write the same demo into a new
+workbook of one sheet, `Dates Demo`, on the 1900 date system.
+`tools/gen_demo_builder.py` generates the VBA that writes it,
+`src/workbook/KPR_UI_DemoDates.bas`, from the rows that
+`tools/gen_workbook_template.py` lays out from `tools/demo_dates.py`, so the
+two cannot drift; `tests/test_gen_demo_builder.py` compares the module with
+the committed template cell by cell. The built sheet has the template's
+names, column widths, row heights, formats, frames, frozen rows, lists,
+messages, inputs and formulas, with two differences:
+
+- `D1` keeps the black band without the link: the new workbook has no Home;
+- each formula calls the functions without a prefix when K-PRICING runs as an
+  add-in, and through this workbook's quoted name otherwise, as
+  `KPR_UI_Actions.FormulaQualifier` gives it. A workbook built from the `.xlsm`
+  then links to it.
+
+The sheet is not protected, and its inputs and the playground's are its only
+unlocked cells. The new workbook is not saved: the user saves it, or closes
+it.
+
+## Navigation
+
+- **Home lists every sheet.** Its *Sheets* section has one entry per sheet of
+  the [table](#sheets), in tab order: the tab name in column C and what the
+  sheet holds in column D. The tab name of each sheet other than Home is a
+  link to that sheet's cell `A1`.
+- **Every other sheet links back.** Cell `D1`, in the black band, holds the
+  link `Home` to Home's cell `A1`. A `Test` sheet is exempt, as in
+  [Layout](#layout).
+- Links are cell hyperlinks to a location in this workbook: they work while
+  the sheet is protected, and need no shape, macro or external address.
+
 ## Defined names
 
 | Name | Sheet | Refers to | Written by |
 | --- | --- | --- | --- |
-| *Illustrative:* `build_commit` | `shReadme` | The commit the workbook was built from | The build |
-| *Illustrative:* `build_time` | `shReadme` | The commit's committer time | The build |
-| *Illustrative:* `build_configuration` | `shReadme` | `production` or `development` | The build |
-| *Illustrative:* `cfg_reporting_date` | `shInputs` | The value cell of the reporting date | Users |
-| *Illustrative:* `Inputs_Settings` | `shInputs` | The first header cell of the settings area ([areas](#areas)) | Users, in the value column below it |
+| `build_commit` | `shHome` | `D5`: the commit the workbook was built from | The build |
+| `build_time` | `shHome` | `D6`: the commit's committer time | The build |
+| `build_configuration` | `shHome` | `D7`: `production` or `development` | The build |
+| `DateIn` | `shDatesDemo` | `D5`: the demo input DateIn | Users |
+| `nDays` | `shDatesDemo` | `D6`: the demo input nDays | Users |
+| `nWeeks` | `shDatesDemo` | `D7`: the demo input nWeeks | Users |
+| `nMonths` | `shDatesDemo` | `D8`: the demo input nMonths | Users |
+| `nYears` | `shDatesDemo` | `D9`: the demo input nYears | Users |
+| `KeepEOM` | `shDatesDemo` | `D10`: the demo input Keep EOM | Users |
+| `WdIndex` | `shDatesDemo` | `D11`: the demo input Weekday index | Users |
+| `nOccur` | `shDatesDemo` | `D12`: the demo input Occurrence n | Users |
+| `WeekBaseMonday` | `shDatesDemo` | `D13`: the demo input WeekBase Monday | Users |
+| `DatesDemo_Checks` | `shDatesDemo` | `I5`: the first header cell of the demo's checks | The build |
+
+The three names sit in Home's *This workbook* section, each with its label
+in column C: `Commit`, `Commit time` and `Configuration`.
 
 - Every name is workbook-scoped and visible, and refers to one cell of this
   workbook by an absolute reference. External and relative references are
@@ -98,31 +224,33 @@ State the layout every sheet shares. A common default:
 - **Table anchors:** `<Sheet>_<Table>`, on a table's first header cell. No
   table is named `Status`, so an anchor never collides with a status line.
 - **State:** the status line `<Sheet>_Status` of each sheet that code writes,
-  and `Run_Status`, the state of the last run, on one of those sheets. The
-  illustrative sheets are written by users or the build only, so they have
-  neither; declare them here with the first sheet that code writes.
+  and `Run_Status`, the state of the last run, on one of those sheets. Home
+  is written by the build only, so the workbook has neither; declare them
+  here with the first sheet that code writes.
 - **Build stamp:** `build_commit`, `build_time` and `build_configuration`, on
   the reference sheet.
+- **Demo inputs:** the argument names that the formulas of **Dates Demo**
+  use, such as `DateIn`, each on its input cell.
 - The build creates every name of the table. Before an operation, the
   adapter checks that each name it uses exists and refers to the expected
   sheet; a missing or moved name stops the operation before any calculation.
 
 ## Areas
 
-| Area | Sheet | Kind | Written by | Holds |
-| --- | --- | --- | --- | --- |
-| *Illustrative:* `Inputs_Settings` | `shInputs` | Input | Users, in the value column | Below a header row at `B4:E4`, one row per setting in columns B to E: code, value, unit and the contract that uses it. It has one row, the reporting date, so its value cell is `C5`, the cell of `cfg_reporting_date` |
+The workbook has no area yet. The first sheet that holds one lists it here,
+in a table with the columns *Area*, *Sheet*, *Kind*, *Written by* and
+*Holds*.
 
 An area is named by its table anchor, which refers to its first header cell
 only ([defined names](#defined-names)). Code that reads, writes or restores
 an area derives it from the anchor: the rows below it, with the columns of
-its header. The contract fixes each area's size, as in the table above, or
-says that its number of rows varies.
+its header. The contract fixes each area's size in its table, or says that
+its number of rows varies.
 
-- In a settings area, users type only the value column. The code, unit and
-  contract columns are labels that the template fills and keeps locked,
-  with the header row ([protection](#protection)); the label of the
-  reporting date is its code cell, `B5`.
+- In a settings area, users type only the value column. Its other columns,
+  such as the code, the unit and the contract that uses the setting, are
+  labels that the template fills and keeps locked, with the header row
+  ([protection](#protection)).
 
 - **Input** areas hold what users type: settings, parameters chosen by hand,
   and datasets the data contract places on a sheet. Each cell's type, unit
@@ -140,9 +268,24 @@ says that its number of rows varies.
 
 ## Operations
 
+The worksheet functions are evaluated by Excel and write no sheet. The
+operations are the actions of the menus: the **K-PRICING** Ribbon tab and the
+**KPR Dates** toolbar call the same entry points of `KPR_UI_Actions`, with the
+action text that each control stores. Their **Functions** menus group the 22
+functions in the same submenus, which `KPR_UI_Actions.FunctionGroups` and
+`GroupFunctions` list: Day, Month and Year primitives, Date arithmetic, Weekday
+locators, Pillars and Host.
+
 | Entry point | Reads | Writes | Requires |
 | --- | --- | --- | --- |
-| *Illustrative:* `M_Run.RunCalculation` | `Inputs_Settings` and the datasets of `CALC-01` | Its result areas, findings and log | A valid reporting date |
+| `KPR_UI_Actions.InsertFunction` | The active cell | One formula in the active cell, `=<function>()`, through the Function Arguments dialog; a cancelled dialog gives the cell back its content | A cell selected, outside a table, where Excel would copy the formula to the whole column, and not locked on a protected sheet |
+| `KPR_UI_Actions.BuildDemo` | Nothing | A new workbook holding the [date demo](#dates-demo), calculated and not saved; no open workbook changes | An Excel with dynamic arrays, for `Formula2` and the demo's spill |
+| `KPR_UI_Actions.RegisterHelp` | Nothing | The category, description and argument descriptions that Excel keeps for the 22 functions until it closes; a function Excel refuses is named in the message with Excel's error, from `KPR_REGISTER_PUBLIC_UDFS.LastReport` | Nothing |
+| `KPR_UI_Actions.ClearHelp` | Nothing | The same options, returned to the User Defined category with no description | Nothing |
+| `KPR_UI_Actions.RunTests` | The project suites | Scratch workbooks that each suite closes, and each suite's log in the Immediate window | A development build |
+| `KPR_UI_CommandBars.InstallToolbar`, `RemoveToolbar` | Nothing | The **KPR Dates** toolbar, temporary: Excel discards it when it closes | Nothing |
+| `KPR_UI_Ribbon.RefreshRibbon` | The Ribbon object that `RibbonOnLoad` kept | Nothing: Excel redraws the tab and asks again for its dynamic content and visibility | The tab loaded in this session; otherwise it does nothing |
+
 
 - Each entry point is an Excel adapter procedure that calls the facade; it
   holds no regulatory formula.
@@ -153,8 +296,10 @@ says that its number of rows varies.
 
 ## Status and staleness
 
-`Run_Status` and each `<Sheet>_Status` hold `CURRENT`, `STALE` or `FAILED`,
-with the run ID and the time of the operation that set it.
+These rules apply from the first sheet that code writes; Home is written by
+the build only. `Run_Status` and each `<Sheet>_Status` hold `CURRENT`,
+`STALE` or `FAILED`, with the run ID and the time of the operation that set
+it.
 
 | Area kind | After success | After failure |
 | --- | --- | --- |
@@ -185,10 +330,30 @@ The build writes, from one commit:
   A working tree with changes, or a build whose `--override` replaces
   modules, is stamped as not evidence-grade;
 - the VBA components of that commit, as the
-  [installation guide](../../INSTALLATION.md) lists them.
+  [installation guide](../../INSTALLATION.md) lists them;
+- the Ribbon tab, `src/workbook/customUI14.xml`, as the package's
+  `customUI/customUI14.xml` part, in every configuration. Its Development
+  group shows only in a development build.
 
 It writes no data and no results. A production build has no `Test` sheet, test
 module or example; a development build adds them.
+
+**Add-in.** K-PRICING is distributed mainly as an Excel add-in (`.xlam`),
+built from the same configuration with `--add-in`. It holds the same sheets,
+names, stamp, VBA project and Ribbon; only its main part's content type and
+its core properties differ:
+
+- Excel opens it with its sheets hidden, so **Home** and **Dates Demo** are not
+  shown, and `ThisWorkbook.IsAddin` is `True`; the Ribbon's **Build demo**
+  writes the demo into a new workbook instead;
+- its functions are called from any open workbook without a prefix, and the
+  host rule reads the calling workbook's date system;
+- its title, `K-PRICING`, names it in Excel's **Add-ins** dialog;
+- its description holds the build stamp, which the dialog shows for the
+  selected add-in.
+
+The [user manual](../user-manual/0.2.0/MANUAL.md) installs it, and
+**Insert function** writes formulas without a prefix in an add-in.
 
 `tools/devbuild/build_workbook.py` builds the sheets, code names, defined
 names, stamp and VBA project. It reads them from
@@ -196,11 +361,12 @@ names, stamp and VBA project. It reads them from
 tables above. It leaves the `Test` sheets and their names out of every
 configuration but `development`. It builds the sheets in one of two ways:
 
-- **Blank sheets**, while there is no `src/workbook/Template.xlsx`. Each
+- **Blank sheets**, while there is no `src/workbook/KPR_Template.xlsx`. Each
   sheet holds only the stamp, a title on the reference sheet and, to the
   left of each stamp and setting cell, its label; a table anchor has none. Formats, data validation and print areas are not
   built on this path.
-- **From the template**, once `src/workbook/Template.xlsx` exists. The build
+- **From the template**, the path this workbook takes, since
+  `src/workbook/KPR_Template.xlsx` exists. The build
   starts from a copy of it, so the formats, data validation, print areas and
   protection are the template's. The template holds the sheets of the table
   other than `Test`, in order, and defines their names on the same cells; the
@@ -211,32 +377,53 @@ configuration but `development`. It builds the sheets in one of two ways:
   table. Every other part of the template is copied unchanged, and two builds
   of the same commit and working tree stay byte-identical.
 
-Save the template in Excel as a macro-free `.xlsx` workbook without personal
-document metadata: **Repository integrity** fails on macros, or on an
-author, last editor, company or manager in it. The
+`tools/gen_workbook_template.py` generates the template from its source: the
+sheets and names of `tools/devbuild/workbook.json`, laid out as
+[Layout](#layout) and [Navigation](#navigation) say, with the text of Home
+held in the script and the content of **Dates Demo** in
+`tools/demo_dates.py`. It writes no VBA project, no document properties and
+no external link, and the same source always gives the same bytes. Never
+edit the template in Excel: change the script or `workbook.json`, then run
+
+```sh
+python tools/gen_workbook_template.py --write
+```
+
+**Repository integrity** runs it with `--check`, which fails when the
+template differs from what the script generates. It also fails on macros
+in the template, or on an author, last editor, company or manager in it. The
 [installation guide](../../INSTALLATION.md#building-a-workbook-from-source)
 says how to run the build.
 
 ## Protection
 
 The template carries the protection of each sheet and the lock flag of each
-cell. Record them in the protection matrix,
-`docs/methodology/workbook-protection.json`, added with the template. For
-the illustrative sheets above, it could read:
+cell. The protection matrix, `docs/methodology/workbook-protection.json`,
+records them. It reads:
 
 ```json
 {
   "schema_version": 1,
   "sheets": {
-    "shReadme": {"protection": {}, "output": ["A1:B5"]},
-    "shInputs": {
-      "protection": {"sheet": true, "objects": true, "scenarios": true},
-      "input": ["C5"],
-      "output": ["A1:B5", "C4:E4", "D5:E5"]
+    "shHome": {
+      "protection": {},
+      "output": ["A1:E21"]
+    },
+    "shDatesDemo": {
+      "protection": {},
+      "input": ["D5:D13", "D75:D84"],
+      "output": ["A1:N4", "A5:C13", "E5:N13", "A14:N74", "A75:C84", "E75:N84", "A85:N115"]
     }
   }
 }
 ```
+
+No sheet is protected unless a decision below says so, so neither sheet is
+protected. The demo's input cells, the global inputs and the playground's,
+are unlocked; every other cell keeps
+Excel's default lock flag, which takes effect only
+if a later decision protects the sheet; the matrix still lists them as
+output, so that such a decision cannot leave a label or the stamp unlocked.
 
 - **Sheets:** one entry for each sheet of the template, by code name. `Test`
   sheets are not in the template and have no entry.
@@ -268,4 +455,11 @@ compares neither the password nor protection that VBA sets at run time with
 
 | Date | Decision | Reason | Issue |
 | --- | --- | --- | --- |
-| *Illustrative* | Whether a sheet is hidden | Why | Link |
+| 2026-11-27 | The workbook has one sheet, Home, of role Reference; no sheet is hidden | The 22 worksheet functions write no sheet, so there is nothing to input, store or show beyond what the workbook is and how it was built | [#16](https://github.com/danielep71/K-PRICING/issues/16) |
+| 2026-11-27 | `tools/gen_workbook_template.py` generates `src/workbook/KPR_Template.xlsx`; it is never saved from Excel | The same source always gives the same bytes, a change is reviewed as a diff of the script, and no personal document metadata can enter it | [#16](https://github.com/danielep71/K-PRICING/issues/16) |
+| 2026-11-27 | Navigation is by cell hyperlinks: Home lists every sheet, and every other sheet links back to Home from `D1` | Cell links work on a protected sheet and need no shape, macro or drawing part, and the template's source states every link | [#16](https://github.com/danielep71/K-PRICING/issues/16) |
+| 2026-11-27 | The date demo is a sheet of the template, **Dates Demo**, that `tools/gen_workbook_template.py` generates from `tools/demo_dates.py`; it is not a VBA builder, and it holds live formulas | Every build carries it, users of the production workbook see it without a macro, its source is reviewed as a diff, and the certification run reads its checks in Excel. A demo shows the functions as a user calls them, so it is the one sheet with formulas | [#18](https://github.com/danielep71/K-PRICING/issues/18) |
+| 2026-11-27 | The menus are a Ribbon tab and a toolbar that run the same actions of `KPR_UI_Actions`; the toolbar is installed from the macro list, never on open | The tab needs Office 2010 or later and a policy that allows custom tabs; the toolbar covers the rest, and installing it on open would show the same buttons twice where the tab works | [#17](https://github.com/danielep71/K-PRICING/issues/17) |
+| 2026-11-27 | No sheet is protected unless a decision here says so | Protection is a choice I make per sheet, with its reason; by default users may type anywhere, including the functions on Home | [#16](https://github.com/danielep71/K-PRICING/issues/16) |
+| 2026-11-30 | The Ribbon and the toolbar build the date demo in a new workbook, with VBA that `tools/gen_demo_builder.py` generates from the rows of the template's demo | An add-in's sheets are hidden, and K-PRICING is distributed mainly as an add-in; generating the writer from the template's rows keeps one source, where copying the hidden sheet would carry its Home link and leave the formulas' prefix to Excel | [#59](https://github.com/danielep71/K-PRICING/issues/59) |
+| 2026-12-02 | The menu modules are `KPR_UI_Actions`, `KPR_UI_Ribbon`, `KPR_UI_CommandBars` and `KPR_UI_DemoDates`, and the registration module is `KPR_REGISTER_PUBLIC_UDFS`, all in `src/workbook/`, outside the supported API | They keep the names I use for this layer; `src/modules/` stays the supported facade alone | [#68](https://github.com/danielep71/K-PRICING/issues/68) |

@@ -1,9 +1,266 @@
 # Public VBA API inventory.
 # [supported]: the supported API, the public declarations of src/modules/.
 # [project-public]: every other public declaration under src/.
-# No public declarations exist yet in either tier.
+# [supported] lists the 22 KPR_Dates_* worksheet functions; [project-public] the rest of src/.
 # Format and change policy: docs/REPOSITORY_STRUCTURE.md, "Public API inventory".
+# Project-public members that no other src/ component calls stay public on purpose:
+# the test suites call ArrayRank, ConditionName, ErrNA, ErrNum, TryReadScalar and
+# ERR_UNMAPPED_CONDITION, and MAX_ELEMENTS is a documented contract constant.
 
 [supported]
+KPR_DATES_DAYS	Function	KPR_Dates_DayOfWeek
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_DayOfWeek	Public Function KPR_Dates_DayOfWeek(ByVal DateIn As Variant, Optional ByVal Opt_WeekBaseMonday As Variant = True) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_DaysInMonth
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_DaysInMonth	Public Function KPR_Dates_DaysInMonth(ByVal DateIn As Variant) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_DaysInYear
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_DaysInYear	Public Function KPR_Dates_DaysInYear(ByVal YearIn As Variant) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_BeginOfMonth
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_BeginOfMonth	Public Function KPR_Dates_BeginOfMonth(ByVal DateIn As Variant) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_EndOfMonth
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_EndOfMonth	Public Function KPR_Dates_EndOfMonth(ByVal DateIn As Variant) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_BeginOfQuarter
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_BeginOfQuarter	Public Function KPR_Dates_BeginOfQuarter(ByVal DateIn As Variant) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_EndOfQuarter
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_EndOfQuarter	Public Function KPR_Dates_EndOfQuarter(ByVal DateIn As Variant) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_BeginOfYear
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_BeginOfYear	Public Function KPR_Dates_BeginOfYear(ByVal DateIn As Variant) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_EndOfYear
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_EndOfYear	Public Function KPR_Dates_EndOfYear(ByVal DateIn As Variant) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_IsMonthEnd
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_IsMonthEnd	Public Function KPR_Dates_IsMonthEnd(ByVal DateIn As Variant) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_IsQuarterEnd
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_IsQuarterEnd	Public Function KPR_Dates_IsQuarterEnd(ByVal DateIn As Variant) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_IsYearEnd
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_IsYearEnd	Public Function KPR_Dates_IsYearEnd(ByVal DateIn As Variant) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_IsLeapYear
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_IsLeapYear	Public Function KPR_Dates_IsLeapYear(ByVal YearIn As Variant) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_AddDays
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_AddDays	Public Function KPR_Dates_AddDays(ByVal DateIn As Variant, ByVal nDays As Variant) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_AddWeeks
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_AddWeeks	Public Function KPR_Dates_AddWeeks(ByVal DateIn As Variant, ByVal nWeeks As Variant) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_AddMonths
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_AddMonths	Public Function KPR_Dates_AddMonths(ByVal DateIn As Variant, ByVal nMonths As Variant, Optional ByVal Opt_KeepEOM As Variant = False) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_AddYears
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_AddYears	Public Function KPR_Dates_AddYears(ByVal DateIn As Variant, ByVal nYears As Variant, Optional ByVal Opt_KeepEOM As Variant = False) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_NthWeekdayOfMonth
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_NthWeekdayOfMonth	Public Function KPR_Dates_NthWeekdayOfMonth(ByVal YearIn As Variant, ByVal MonthIn As Variant, ByVal WdIndex As Variant, ByVal n As Variant, Optional ByVal Opt_WeekBaseMonday As Variant = True) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_LastWeekdayOfMonth
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_LastWeekdayOfMonth	Public Function KPR_Dates_LastWeekdayOfMonth(ByVal YearIn As Variant, ByVal MonthIn As Variant, ByVal WdIndex As Variant, Optional ByVal Opt_WeekBaseMonday As Variant = True) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_PillarFromDates
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_PillarFromDates	Public Function KPR_Dates_PillarFromDates(ByVal StartDate As Variant, ByVal EndDate As Variant, Optional ByVal Opt_Rounding As Variant = "NEAREST") As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_DateFromPillar
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_DateFromPillar	Public Function KPR_Dates_DateFromPillar(ByVal StartDate As Variant, ByVal Pillar As Variant) As Variant
+KPR_DATES_DAYS	Function	KPR_Dates_HostDateSystem
+# SIG	KPR_DATES_DAYS	Function	KPR_Dates_HostDateSystem	Public Function KPR_Dates_HostDateSystem() As Variant
 
 [project-public]
+CORE_Array	Function	AccumulateShape
+# SIG	CORE_Array	Function	AccumulateShape	Public Function AccumulateShape(ByRef OutKind As KPRArgShape, ByRef OutRows As Long, ByRef OutCols As Long, ByVal ArgKind As KPRArgShape, ByVal ArgRows As Long, ByVal ArgCols As Long, ByRef Condition As KPRCondition) As Boolean
+CORE_Array	Function	ArrayRank
+# SIG	CORE_Array	Function	ArrayRank	Public Function ArrayRank(ByVal ArrayIn As Variant) As Long
+CORE_Array	Function	CheckCapacity
+# SIG	CORE_Array	Function	CheckCapacity	Public Function CheckCapacity(ByVal RowCount As Long, ByVal ColCount As Long, ByRef Condition As KPRCondition) As Boolean
+CORE_Array	Function	ElementAt
+# SIG	CORE_Array	Function	ElementAt	Public Function ElementAt(ByRef Payload As Variant, ByVal Kind As KPRArgShape, ByVal R As Long, ByVal C As Long) As Variant
+CORE_Array	Enum	KPRArgShape
+# SIG	CORE_Array	Enum	KPRArgShape	Public Enum KPRArgShape | skScalar = 0 | skArray = 1 | End Enum
+CORE_Array	Const	MAX_ELEMENTS
+# SIG	CORE_Array	Const	MAX_ELEMENTS	Public Const MAX_ELEMENTS As Long = 100000
+CORE_Array	Function	TryAllocateOutput
+# SIG	CORE_Array	Function	TryAllocateOutput	Public Function TryAllocateOutput(ByVal RowCount As Long, ByVal ColCount As Long, ByRef OutArr As Variant, ByRef Condition As KPRCondition) As Boolean
+CORE_Array	Function	TryClassifyShape
+# SIG	CORE_Array	Function	TryClassifyShape	Public Function TryClassifyShape(ByVal ValueIn As Variant, ByRef Kind As KPRArgShape, ByRef RowCount As Long, ByRef ColCount As Long, ByRef Condition As KPRCondition) As Boolean
+CORE_Array	Function	TryMaterialize
+# SIG	CORE_Array	Function	TryMaterialize	Public Function TryMaterialize(ByVal ValueIn As Variant, ByRef Payload As Variant, ByRef Kind As KPRArgShape, ByRef RowCount As Long, ByRef ColCount As Long, ByRef Condition As KPRCondition) As Boolean
+CORE_Array	Function	TryUnwrapControl
+# SIG	CORE_Array	Function	TryUnwrapControl	Public Function TryUnwrapControl(ByVal ValueIn As Variant, ByRef ScalarOut As Variant, ByRef Condition As KPRCondition) As Boolean
+CORE_Array	Function	TryUnwrapScalar
+# SIG	CORE_Array	Function	TryUnwrapScalar	Public Function TryUnwrapScalar(ByVal ValueIn As Variant, ByRef ScalarOut As Variant) As Boolean
+CORE_Dates	Function	BeginOfMonth
+# SIG	CORE_Dates	Function	BeginOfMonth	Public Function BeginOfMonth(ByVal DateIn As Date) As Date
+CORE_Dates	Function	BeginOfQuarter
+# SIG	CORE_Dates	Function	BeginOfQuarter	Public Function BeginOfQuarter(ByVal DateIn As Date) As Date
+CORE_Dates	Function	BeginOfYear
+# SIG	CORE_Dates	Function	BeginOfYear	Public Function BeginOfYear(ByVal DateIn As Date) As Date
+CORE_Dates	Function	CheckMonth
+# SIG	CORE_Dates	Function	CheckMonth	Public Function CheckMonth(ByVal ValueIn As Long) As KPRCondition
+CORE_Dates	Function	CheckOccurrence
+# SIG	CORE_Dates	Function	CheckOccurrence	Public Function CheckOccurrence(ByVal ValueIn As Long) As KPRCondition
+CORE_Dates	Function	CheckWeekday
+# SIG	CORE_Dates	Function	CheckWeekday	Public Function CheckWeekday(ByVal ValueIn As Long) As KPRCondition
+CORE_Dates	Function	CheckYear
+# SIG	CORE_Dates	Function	CheckYear	Public Function CheckYear(ByVal ValueIn As Long) As KPRCondition
+CORE_Dates	Function	DayOfWeek
+# SIG	CORE_Dates	Function	DayOfWeek	Public Function DayOfWeek(ByVal DateIn As Date, ByVal MondayBase As Boolean) As Long
+CORE_Dates	Function	DaysInMonth
+# SIG	CORE_Dates	Function	DaysInMonth	Public Function DaysInMonth(ByVal YearIn As Long, ByVal MonthIn As Long) As Long
+CORE_Dates	Function	DaysInYear
+# SIG	CORE_Dates	Function	DaysInYear	Public Function DaysInYear(ByVal YearIn As Long) As Long
+CORE_Dates	Function	EndOfMonth
+# SIG	CORE_Dates	Function	EndOfMonth	Public Function EndOfMonth(ByVal DateIn As Date) As Date
+CORE_Dates	Function	EndOfQuarter
+# SIG	CORE_Dates	Function	EndOfQuarter	Public Function EndOfQuarter(ByVal DateIn As Date) As Date
+CORE_Dates	Function	EndOfYear
+# SIG	CORE_Dates	Function	EndOfYear	Public Function EndOfYear(ByVal DateIn As Date) As Date
+CORE_Dates	Function	IsDateInWindow
+# SIG	CORE_Dates	Function	IsDateInWindow	Public Function IsDateInWindow(ByVal DateIn As Date) As Boolean
+CORE_Dates	Function	IsLeapYear
+# SIG	CORE_Dates	Function	IsLeapYear	Public Function IsLeapYear(ByVal YearIn As Long) As Boolean
+CORE_Dates	Function	IsMonthEnd
+# SIG	CORE_Dates	Function	IsMonthEnd	Public Function IsMonthEnd(ByVal DateIn As Date) As Boolean
+CORE_Dates	Function	IsQuarterEnd
+# SIG	CORE_Dates	Function	IsQuarterEnd	Public Function IsQuarterEnd(ByVal DateIn As Date) As Boolean
+CORE_Dates	Function	IsYearEnd
+# SIG	CORE_Dates	Function	IsYearEnd	Public Function IsYearEnd(ByVal DateIn As Date) As Boolean
+CORE_Dates	Enum	KPRPillarRounding
+# SIG	CORE_Dates	Enum	KPRPillarRounding	Public Enum KPRPillarRounding | prNearest = 0 | prFloor = 1 | prCeiling = 2 | End Enum
+CORE_Dates	Function	TryAddDays
+# SIG	CORE_Dates	Function	TryAddDays	Public Function TryAddDays(ByVal DateIn As Date, ByVal Days As Double, ByRef DateOut As Date) As Boolean
+CORE_Dates	Function	TryAddMonths
+# SIG	CORE_Dates	Function	TryAddMonths	Public Function TryAddMonths(ByVal DateIn As Date, ByVal nMonths As Double, ByVal KeepEOM As Boolean, ByRef DateOut As Date) As Boolean
+CORE_Dates	Function	TryAddPillar
+# SIG	CORE_Dates	Function	TryAddPillar	Public Function TryAddPillar(ByVal StartDate As Date, ByVal TotalMonths As Double, ByVal TotalDays As Double, ByRef DateOut As Date, ByRef Condition As KPRCondition) As Boolean
+CORE_Dates	Function	TryFormatPillar
+# SIG	CORE_Dates	Function	TryFormatPillar	Public Function TryFormatPillar(ByVal DtStart As Date, ByVal DtEnd As Date, ByVal Mode As KPRPillarRounding, ByRef TokenOut As String, ByRef Condition As KPRCondition) As Boolean
+CORE_Dates	Function	TryLastWeekday
+# SIG	CORE_Dates	Function	TryLastWeekday	Public Function TryLastWeekday(ByVal YearIn As Long, ByVal MonthIn As Long, ByVal WeekdayIn As Long, ByVal MondayBase As Boolean, ByRef DateOut As Date, ByRef Condition As KPRCondition) As Boolean
+CORE_Dates	Function	TryNthWeekday
+# SIG	CORE_Dates	Function	TryNthWeekday	Public Function TryNthWeekday(ByVal YearIn As Long, ByVal MonthIn As Long, ByVal WeekdayIn As Long, ByVal Occurrence As Long, ByVal MondayBase As Boolean, ByRef DateOut As Date, ByRef Condition As KPRCondition) As Boolean
+CORE_Dates	Function	TryParsePillar
+# SIG	CORE_Dates	Function	TryParsePillar	Public Function TryParsePillar(ByVal PillarIn As Variant, ByRef TotalMonths As Double, ByRef TotalDays As Double, ByRef Condition As KPRCondition) As Boolean
+CORE_Err	Function	ConditionName
+# SIG	CORE_Err	Function	ConditionName	Public Function ConditionName(ByVal Condition As KPRCondition) As String
+CORE_Err	Const	ERR_UNMAPPED_CONDITION
+# SIG	CORE_Err	Const	ERR_UNMAPPED_CONDITION	Public Const ERR_UNMAPPED_CONDITION As Long = &H80040800
+CORE_Err	Function	ErrForCondition
+# SIG	CORE_Err	Function	ErrForCondition	Public Function ErrForCondition(ByVal Condition As KPRCondition) As Variant
+CORE_Err	Function	ErrNA
+# SIG	CORE_Err	Function	ErrNA	Public Function ErrNA() As Variant
+CORE_Err	Function	ErrNum
+# SIG	CORE_Err	Function	ErrNum	Public Function ErrNum() As Variant
+CORE_Err	Function	ErrValue
+# SIG	CORE_Err	Function	ErrValue	Public Function ErrValue() As Variant
+CORE_Err	Enum	KPRCondition
+# SIG	CORE_Err	Enum	KPRCondition	Public Enum KPRCondition | cdNone = 0 | cdDateTextFormat = 1 | cdDateTextLocale = 2 | cdDateTextNumeric = 3 | cdDateTextImpossible = 4 | cdDateTypeRejected = 5 | cdDateWindow = 6 | cdInputBlankRequired = 10 | cdInputErrorPropagated = 11 | cdIntegerFraction = 20 | cdIntegerTypeRejected = 21 | cdIntegerRange = 22 | cdDomainYear = 30 | cdDomainMonth = 31 | cdDomainWeekday = 32 | cdDomainOccurrence = 33 | cdOccurrenceAbsent = 34 | cdResultWindow = 35 | cdControlTypeRejected = 40 | cdControlErrorPropagated = 41 | cdControlTokenUnknown = 42 | cdControlNotScalar = 43 | cdShapeUnsupported = 50 | cdShapeMismatch = 51 | cdCapacityExceeded = 52 | cdHostDate1904 = 60 | cdHostUnresolved = 61 | cdPillarTypeRejected = 70 | cdPillarTokenMalformed = 71 | cdPillarDuplicateUnit = 72 | cdPillarAliasSigned = 73 | cdPillarAggregateRange = 74 | End Enum
+CORE_Parse	Function	AsciiTrim
+# SIG	CORE_Parse	Function	AsciiTrim	Public Function AsciiTrim(ByVal TextIn As String) As String
+CORE_Parse	Function	AsciiUpper
+# SIG	CORE_Parse	Function	AsciiUpper	Public Function AsciiUpper(ByVal TextIn As String) As String
+CORE_Parse	Function	TryParseBoolControl
+# SIG	CORE_Parse	Function	TryParseBoolControl	Public Function TryParseBoolControl(ByVal ControlIn As Variant, ByVal DefaultValue As Boolean, ByRef ParsedBool As Boolean, ByRef Condition As KPRCondition) As Boolean
+CORE_Parse	Function	TryParseDateScalar
+# SIG	CORE_Parse	Function	TryParseDateScalar	Public Function TryParseDateScalar(ByVal ScalarIn As Variant, ByRef ParsedDate As Date, ByRef Condition As KPRCondition) As Boolean
+CORE_Parse	Function	TryParseLongScalar
+# SIG	CORE_Parse	Function	TryParseLongScalar	Public Function TryParseLongScalar(ByVal ScalarIn As Variant, ByRef ParsedLong As Long, ByRef Condition As KPRCondition) As Boolean
+CORE_Parse	Function	TryParseRoundingControl
+# SIG	CORE_Parse	Function	TryParseRoundingControl	Public Function TryParseRoundingControl(ByVal ControlIn As Variant, ByRef TokenOut As String, ByRef Condition As KPRCondition) As Boolean
+CORE_Parse	Const	WINDOW_MAX_SERIAL
+# SIG	CORE_Parse	Const	WINDOW_MAX_SERIAL	Public Const WINDOW_MAX_SERIAL As Double = 2958465#
+CORE_Parse	Const	WINDOW_MAX_YEAR
+# SIG	CORE_Parse	Const	WINDOW_MAX_YEAR	Public Const WINDOW_MAX_YEAR As Long = 9999
+CORE_Parse	Const	WINDOW_MIN_SERIAL
+# SIG	CORE_Parse	Const	WINDOW_MIN_SERIAL	Public Const WINDOW_MIN_SERIAL As Double = 61#
+CORE_Parse	Const	WINDOW_MIN_YEAR
+# SIG	CORE_Parse	Const	WINDOW_MIN_YEAR	Public Const WINDOW_MIN_YEAR As Long = 1900
+KPR_REGISTER_PUBLIC_UDFS	Const	FUNCTION_COUNT
+# SIG	KPR_REGISTER_PUBLIC_UDFS	Const	FUNCTION_COUNT	Public Const FUNCTION_COUNT As Long = 22
+KPR_REGISTER_PUBLIC_UDFS	Function	LastReport
+# SIG	KPR_REGISTER_PUBLIC_UDFS	Function	LastReport	Public Function LastReport() As String
+KPR_REGISTER_PUBLIC_UDFS	Function	RegisteredArgumentCount
+# SIG	KPR_REGISTER_PUBLIC_UDFS	Function	RegisteredArgumentCount	Public Function RegisteredArgumentCount(ByVal Index As Long) As Long
+KPR_REGISTER_PUBLIC_UDFS	Function	RegisteredName
+# SIG	KPR_REGISTER_PUBLIC_UDFS	Function	RegisteredName	Public Function RegisteredName(ByVal Index As Long) As String
+KPR_REGISTER_PUBLIC_UDFS	Function	RegisterFunctions
+# SIG	KPR_REGISTER_PUBLIC_UDFS	Function	RegisterFunctions	Public Function RegisterFunctions() As Long
+KPR_REGISTER_PUBLIC_UDFS	Function	TryRegisterFunction
+# SIG	KPR_REGISTER_PUBLIC_UDFS	Function	TryRegisterFunction	Public Function TryRegisterFunction(ByVal FunctionName As String) As Boolean
+KPR_REGISTER_PUBLIC_UDFS	Function	UnregisterFunctions
+# SIG	KPR_REGISTER_PUBLIC_UDFS	Function	UnregisterFunctions	Public Function UnregisterFunctions() As Long
+KPR_UI_Actions	Const	ACTION_CLEAR
+# SIG	KPR_UI_Actions	Const	ACTION_CLEAR	Public Const ACTION_CLEAR As String = "setup:clear"
+KPR_UI_Actions	Const	ACTION_DEMO
+# SIG	KPR_UI_Actions	Const	ACTION_DEMO	Public Const ACTION_DEMO As String = "dates:demo"
+KPR_UI_Actions	Const	ACTION_FUNCTION
+# SIG	KPR_UI_Actions	Const	ACTION_FUNCTION	Public Const ACTION_FUNCTION As String = "fn:"
+KPR_UI_Actions	Const	ACTION_REGISTER
+# SIG	KPR_UI_Actions	Const	ACTION_REGISTER	Public Const ACTION_REGISTER As String = "setup:register"
+KPR_UI_Actions	Const	ACTION_TESTS
+# SIG	KPR_UI_Actions	Const	ACTION_TESTS	Public Const ACTION_TESTS As String = "dev:tests"
+KPR_UI_Actions	Function	ActionKnown
+# SIG	KPR_UI_Actions	Function	ActionKnown	Public Function ActionKnown(ByVal Action As String) As Boolean
+KPR_UI_Actions	Sub	BuildDemo
+# SIG	KPR_UI_Actions	Sub	BuildDemo	Public Sub BuildDemo()
+KPR_UI_Actions	Sub	ClearHelp
+# SIG	KPR_UI_Actions	Sub	ClearHelp	Public Sub ClearHelp()
+KPR_UI_Actions	Function	FormulaQualifier
+# SIG	KPR_UI_Actions	Function	FormulaQualifier	Public Function FormulaQualifier(ByVal Book As Workbook) As String
+KPR_UI_Actions	Function	FunctionGroups
+# SIG	KPR_UI_Actions	Function	FunctionGroups	Public Function FunctionGroups() As Variant
+KPR_UI_Actions	Function	FunctionNames
+# SIG	KPR_UI_Actions	Function	FunctionNames	Public Function FunctionNames() As Variant
+KPR_UI_Actions	Function	GroupFunctions
+# SIG	KPR_UI_Actions	Function	GroupFunctions	Public Function GroupFunctions(ByVal Group As String) As Variant
+KPR_UI_Actions	Sub	InsertFunction
+# SIG	KPR_UI_Actions	Sub	InsertFunction	Public Sub InsertFunction(ByVal Chosen As String)
+KPR_UI_Actions	Function	InsertRefusal
+# SIG	KPR_UI_Actions	Function	InsertRefusal	Public Function InsertRefusal(ByVal Chosen As String, ByVal Target As Range) As String
+KPR_UI_Actions	Sub	RegisterHelp
+# SIG	KPR_UI_Actions	Sub	RegisterHelp	Public Sub RegisterHelp()
+KPR_UI_Actions	Sub	RunAction
+# SIG	KPR_UI_Actions	Sub	RunAction	Public Sub RunAction(ByVal Action As String)
+KPR_UI_Actions	Sub	RunTests
+# SIG	KPR_UI_Actions	Sub	RunTests	Public Sub RunTests()
+KPR_UI_Actions	Function	TestsAvailable
+# SIG	KPR_UI_Actions	Function	TestsAvailable	Public Function TestsAvailable() As Boolean
+KPR_UI_Actions	Function	TryBuildDemo
+# SIG	KPR_UI_Actions	Function	TryBuildDemo	Public Function TryBuildDemo(ByVal Qualifier As String, ByRef Book As Workbook, ByRef Report As String) As Boolean
+KPR_UI_Actions	Const	UI_TITLE
+# SIG	KPR_UI_Actions	Const	UI_TITLE	Public Const UI_TITLE As String = "K-PRICING"
+KPR_UI_CommandBars	Sub	InstallToolbar
+# SIG	KPR_UI_CommandBars	Sub	InstallToolbar	Public Sub InstallToolbar()
+KPR_UI_CommandBars	Sub	RemoveToolbar
+# SIG	KPR_UI_CommandBars	Sub	RemoveToolbar	Public Sub RemoveToolbar()
+KPR_UI_CommandBars	Const	TOOLBAR_NAME
+# SIG	KPR_UI_CommandBars	Const	TOOLBAR_NAME	Public Const TOOLBAR_NAME As String = "KPR Dates"
+KPR_UI_CommandBars	Const	TOOLBAR_TAG
+# SIG	KPR_UI_CommandBars	Const	TOOLBAR_TAG	Public Const TOOLBAR_TAG As String = "KPR_UI"
+KPR_UI_CommandBars	Sub	ToolbarClick
+# SIG	KPR_UI_CommandBars	Sub	ToolbarClick	Public Sub ToolbarClick()
+KPR_UI_CommandBars	Sub	TryInstallToolbar
+# SIG	KPR_UI_CommandBars	Sub	TryInstallToolbar	Public Sub TryInstallToolbar(ByRef Installed As Boolean, ByRef Report As String)
+KPR_UI_CommandBars	Sub	TryRemoveToolbar
+# SIG	KPR_UI_CommandBars	Sub	TryRemoveToolbar	Public Sub TryRemoveToolbar(ByRef Removed As Boolean)
+KPR_UI_DemoDates	Const	DEMO_CHECKS
+# SIG	KPR_UI_DemoDates	Const	DEMO_CHECKS	Public Const DEMO_CHECKS As String = "DatesDemo_Checks"
+KPR_UI_DemoDates	Const	DEMO_INPUTS
+# SIG	KPR_UI_DemoDates	Const	DEMO_INPUTS	Public Const DEMO_INPUTS As String = "DateIn;nDays;nWeeks;nMonths;nYears;KeepEOM;WdIndex;nOccur;WeekBaseMonday"
+KPR_UI_DemoDates	Const	DEMO_STATUSES
+# SIG	KPR_UI_DemoDates	Const	DEMO_STATUSES	Public Const DEMO_STATUSES As Long = 57
+KPR_UI_DemoDates	Const	DEMO_TAB
+# SIG	KPR_UI_DemoDates	Const	DEMO_TAB	Public Const DEMO_TAB As String = "Dates Demo"
+KPR_UI_DemoDates	Sub	WriteDemo
+# SIG	KPR_UI_DemoDates	Sub	WriteDemo	Public Sub WriteDemo(ByVal Sheet As Worksheet, ByVal Qualifier As String)
+KPR_UI_Ribbon	Sub	BuildFunctionMenu
+# SIG	KPR_UI_Ribbon	Sub	BuildFunctionMenu	Public Sub BuildFunctionMenu(ByRef Xml As String)
+KPR_UI_Ribbon	Sub	RefreshRibbon
+# SIG	KPR_UI_Ribbon	Sub	RefreshRibbon	Public Sub RefreshRibbon(ByRef Refreshed As Boolean)
+KPR_UI_Ribbon	Sub	RibbonGetDevelopmentVisible
+# SIG	KPR_UI_Ribbon	Sub	RibbonGetDevelopmentVisible	Public Sub RibbonGetDevelopmentVisible(ByVal Control As IRibbonControl, ByRef Visible As Variant)
+KPR_UI_Ribbon	Sub	RibbonGetFunctions
+# SIG	KPR_UI_Ribbon	Sub	RibbonGetFunctions	Public Sub RibbonGetFunctions(ByVal Control As IRibbonControl, ByRef Content As Variant)
+KPR_UI_Ribbon	Sub	RibbonOnAction
+# SIG	KPR_UI_Ribbon	Sub	RibbonOnAction	Public Sub RibbonOnAction(ByVal Control As IRibbonControl)
+KPR_UI_Ribbon	Sub	RibbonOnLoad
+# SIG	KPR_UI_Ribbon	Sub	RibbonOnLoad	Public Sub RibbonOnLoad(ByVal Ribbon As IRibbonUI)
+M_Host	Function	TryCheckHost
+# SIG	M_Host	Function	TryCheckHost	Public Function TryCheckHost(ByRef Condition As KPRCondition) As Boolean
+M_Host	Function	TryReadHostDateSystem
+# SIG	M_Host	Function	TryReadHostDateSystem	Public Function TryReadHostDateSystem(ByRef DateSystem As Long, ByRef Condition As KPRCondition) As Boolean
+M_Ranges	Function	TryDescribeArgument
+# SIG	M_Ranges	Function	TryDescribeArgument	Public Function TryDescribeArgument(ByVal ValueIn As Variant, ByRef Kind As KPRArgShape, ByRef RowCount As Long, ByRef ColCount As Long, ByRef Condition As KPRCondition) As Boolean
+M_Ranges	Function	TryReadArgument
+# SIG	M_Ranges	Function	TryReadArgument	Public Function TryReadArgument(ByVal ValueIn As Variant, ByRef Payload As Variant, ByRef Kind As KPRArgShape, ByRef RowCount As Long, ByRef ColCount As Long, ByRef Condition As KPRCondition) As Boolean
+M_Ranges	Function	TryReadControl
+# SIG	M_Ranges	Function	TryReadControl	Public Function TryReadControl(ByVal ValueIn As Variant, ByRef ScalarOut As Variant, ByRef Condition As KPRCondition) As Boolean
+M_Ranges	Function	TryReadScalar
+# SIG	M_Ranges	Function	TryReadScalar	Public Function TryReadScalar(ByVal ValueIn As Variant, ByRef ScalarOut As Variant) As Boolean

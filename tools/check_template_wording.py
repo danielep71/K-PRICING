@@ -84,7 +84,7 @@ EXCLUDED: dict[str, str] = {
                                             "phrases",
 }
 
-WORKBOOK = "the workbook template, src/workbook/Template.xlsx, not the repository template"
+WORKBOOK = "the workbook template, src/workbook/KPR_Template.xlsx, not the repository template"
 # Reviewed uses that stay. Keep this list short: prefer rewording.
 ALLOWED: tuple[Allowed, ...] = (
     Allowed("docs/methodology/WORKBOOK_CONTRACT.md", "in the template", WORKBOOK),

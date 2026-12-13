@@ -1,18 +1,21 @@
 # 📥 Installation: VBA import and export
 
-This guide moves VBA source between the repository and Excel, in both
-directions, without losing line endings, metadata or form resources. It also
-covers building a workbook from source, running the VBA test harness,
+This guide installs the add-in, opens a built workbook, and moves VBA source between
+the repository and Excel, in both directions, without losing line endings,
+metadata or form resources. It also covers building a workbook from source, running the VBA test harness,
 recording an Excel run with one command, upgrading to a new revision,
 troubleshooting and removal. The
 [repository structure](docs/REPOSITORY_STRUCTURE.md) says where each component
 lives, and the [house style](docs/VBA_HOUSE_STYLE.md) says how it is written.
 The repository's own checks are in the
-[contributing guide](CONTRIBUTING.md#-local-checks).
+[contributing guide](CONTRIBUTING.md#-local-checks). To use the functions of an
+add-in or a workbook you already have, read the
+[user manual](docs/user-manual/0.2.0/MANUAL.md); it covers the same steps for
+readers who do not use Git.
 
 ## 🖥️ Host policy
 
-Adapt this section to the project and record the decision in an issue.
+Record a change to this policy, with its evidence, in an issue.
 
 - **Target host:** Microsoft 365 Excel desktop on Windows, 64-bit. Windows
   32-bit, older perpetual versions, Mac and Excel for the web are not
@@ -32,6 +35,68 @@ Record each host on which a commit has been compiled and run:
 
 | Tested environment | Commit | Evidence |
 | --- | --- | --- |
+| Microsoft 365 Excel 16.0 build 20527, 64-bit, VBA7, on Windows 11 Enterprise 25H2 (OS build 26200.9974) | `10706ac88fd7fe04f1905f0aabe59c17e50a4695` | Excel run of 2026-11-26 with `tools/devbuild/excel_run.py`: every suite of the evidence policy, `excel-run: PASS`, `Binding: VERIFIED`, compile `ON_DEMAND` ([report](https://github.com/danielep71/K-PRICING/issues/13#issuecomment-7194469480)) |
+| Microsoft 365 Excel 16.0 build 20527, 64-bit, VBA7, on Windows 11 Enterprise 25H2 (OS build 26200.9974) | `573884baeb4258a53e8bc7bbe43cbb7c8c44ce5f` | Excel run of 2026-11-26 with `tools/devbuild/excel_run.py`: every suite of the evidence policy, `excel-oracle` included, `excel-run: PASS`, `Binding: VERIFIED`, compile `ON_DEMAND` ([report](https://github.com/danielep71/K-PRICING/issues/14#issuecomment-7199627903)) |
+
+<a id="opening-the-workbook"></a>
+
+## 🔓 Installing the add-in, or opening the workbook
+
+K-PRICING is distributed mainly as an Excel add-in (`.xlam`): its functions then
+work in every workbook you open. The same build is also available as a
+macro-enabled workbook (`.xlsm`), which shows its `Home` and `Dates Demo`
+sheets.
+
+These steps need no administrator rights, no lower macro security level and
+no *Trust access to the VBA project object model*, and they bypass no policy.
+Where your organization's policy blocks a step, ask its administrator.
+
+1. **Get the file.** Download the add-in that the version's
+   [GitHub Release](https://github.com/danielep71/K-PRICING/releases) attaches,
+   once it is published, or build it from a checkout of an exact revision, as
+   [building a workbook from source](#%EF%B8%8F-building-a-workbook-from-source)
+   describes:
+
+   ```sh
+   python tools/devbuild/build_workbook.py --configuration production --add-in
+   ```
+
+2. **Verify it.** Compare its SHA-256 with the one the release records. In
+   Windows PowerShell:
+
+   ```powershell
+   Get-FileHash .\FILE.xlam -Algorithm SHA256
+   ```
+
+3. **Save it** to a folder you can write to, outside the checkout, such as the
+   one that Excel's **Browse** button opens in step 5.
+4. **Unblock it, where policy allows.** A file that was copied from another
+   machine or downloaded can carry a mark that blocks its macros. Open the
+   file's **Properties** and tick **Unblock**, or ask your administrator.
+5. **Install the add-in.**
+   - Choose **File → Options → Add-ins**, select *Excel Add-ins* under
+     **Manage** and choose **Go**.
+   - Choose **Browse**, select the file and choose **OK**.
+   - Make sure **K-PRICING** is ticked in the list and choose **OK**.
+   - If Excel shows a security notice, choose **Enable Macros**.
+
+   The macro setting can stay at *Disable all macros with notification*.
+6. **Check it.**
+   - The **Add-ins** dialog shows the build stamp under the selected
+     **K-PRICING**.
+   - The **K-PRICING** tab appears in the Ribbon.
+   - In a new workbook, `=KPR_Dates_HostDateSystem()` returns `1900`.
+
+To remove the add-in, untick **K-PRICING** in the same dialog, then delete the
+file.
+
+**The workbook instead.** Build it without `--add-in`, save, verify and
+unblock it as above, open it and choose **Enable Content**. `Home` shows the
+build stamp, and the `FAIL` count under `DatesDemo_Checks` on `Dates Demo` is
+`0`.
+
+The [user manual](docs/user-manual/0.2.0/MANUAL.md) describes the functions,
+the Ribbon tab and the demo sheet.
 
 ## 🔖 Start from an exact revision
 
@@ -52,7 +117,7 @@ revisions.
 
 ## ⬇️ Importing VBA into Excel
 
-1. **Workbook.** Create a blank workbook, or copy `src/workbook/Template.xlsx`
+1. **Workbook.** Create a blank workbook, or copy `src/workbook/KPR_Template.xlsx`
    if the project has one. Save it as `.xlsm` outside the checkout or under
    `test-results/`, which Git ignores.
 2. **Project.** Open the VBE (**Alt+F11**) and select that workbook's
@@ -116,15 +181,19 @@ apart from forms (step 4), in one command, from the checkout:
 ```sh
 python tools/devbuild/build_workbook.py                            # development
 python tools/devbuild/build_workbook.py --configuration production
+python tools/devbuild/build_workbook.py --configuration production --add-in
 ```
 
 It writes `test-results/build/Workbook-<configuration>.xlsm`, which Git
-ignores, with:
+ignores, or with `--add-in` the add-in `Workbook-<configuration>.xlam`. An
+add-in differs from the workbook of the same commit only in its main part's
+content type and in its core properties: the title `K-PRICING`, and the build
+stamp as its description, which Excel's **Add-ins** dialog shows. Both hold:
 
 - the sheets, code names and defined names of the
   [workbook contract](docs/methodology/WORKBOOK_CONTRACT.md), read from
   `tools/devbuild/workbook.json`;
-- the layout of `src/workbook/Template.xlsx`, when the project has one: the
+- the layout of `src/workbook/KPR_Template.xlsx`, when the project has one: the
   build starts from a copy of it and keeps its formats and protection
   ([build](docs/methodology/WORKBOOK_CONTRACT.md#build)). Without it, the
   sheets are blank;
@@ -274,10 +343,16 @@ changes (`git status --short` prints nothing), at the candidate commit:
 
 ```sh
 python tools/devbuild/excel_run.py
+python tools/devbuild/excel_run.py --add-in
 ```
 
-It builds the development workbook, and stops if the build is not
-evidence-grade. Then it:
+It builds the development workbook, or with `--add-in` the development
+add-in, and stops if the build is not evidence-grade. With the add-in, Excel
+opens it as an add-in, with its sheets hidden, beside a blank workbook that is
+closed without saving. The worksheet suites then call the functions from their
+scratch workbooks without a prefix, as the add-in's users write them, and where
+Excel shows a security notice instead of the yellow bar you choose **Enable
+Macros**. Then it:
 
 1. empties `test-results\excel-run\`;
 2. opens the workbook read-only in Excel. If Excel shows the yellow bar
@@ -314,6 +389,9 @@ saved report holds after its outcome, to say how Excel ended: `EXITED`;
 `STOPPED` when the command ended its process; `SURVIVED` when it could
 not, so close that Excel yourself; or `UNKNOWN` when it could not tell,
 so close any Excel window the run left open.
+Before `Quit`, it closes without saving any workbook a suite left open,
+and prints how many as `EXCEL-LEFT-OPEN=`; any number other than 0 is worth
+a look.
 
 There is no export: the check proves identity by rebuilding the commit in a
 temporary worktree. The workbook Excel ran must hold the same parts as that
@@ -347,6 +425,40 @@ by hand instead of building it has no build stamp, so the check fails while
 the commit holds accuracy contracts. A run can also count for a later commit
 that changes none of its inputs
 ([a run for another commit](docs/repo_governance/EXCEL_RUN.md#a-run-for-another-commit)).
+
+### Windows launchers
+
+Three launchers in `tools\` do the same with a double click from the
+checkout, and keep their window open until you press a key, so the result
+stays on screen. They need Python 3.11 or later on `PATH`, and no
+administrator rights, no *Trust access to the VBA project object model* and
+no change to the PowerShell execution policy. Each calls one subcommand of
+`tools/devbuild/launcher.py`, which calls the tools above.
+
+| Launcher | Runs | Does |
+| --- | --- | --- |
+| `Build-KPR-Workbook.cmd` | `python tools/devbuild/launcher.py build` | Builds the development workbook and add-in into `test-results\build`, with no Excel, then opens `test-results\build\Workbook-development.xlsm`. Close that workbook and the add-in before you build again: a build over an open file is refused |
+| `Build-KPR-Workbook.cmd`, with a folder dropped on it | `python tools/devbuild/launcher.py build --override <folder>` | Builds them with the folder's `.bas` and `.cls` files in place of the repository's modules of the same name, for example modules downloaded for a review. The build is marked *NOT evidence-grade*, and the repository's files are not changed |
+| `Run-KPR.cmd` | `python tools/devbuild/launcher.py run` | Records the run of the checked-out commit as a workbook and then as an add-in, as [One command](#one-command) describes. Each form has its own folder, `test-results\excel-run-workbook\` and `test-results\excel-run-add-in\`, and its own report beside it |
+| `Verify-KPR-Branch.cmd [branch]` | `python tools/devbuild/launcher.py verify <branch>` | Fetches the branch from `origin` and checks it out, creating a local branch that tracks it or fast-forwarding the local one; then does what `Run-KPR.cmd` does, in a new Python process, so that the build and the check use the tools of the checked-out revision. Without a branch it asks for one, and Enter keeps the branch checked out now |
+
+`Run-KPR.cmd` and `Verify-KPR-Branch.cmd` stop before they build when the
+checkout has changes, or when Excel is not registered on this Windows.
+`Verify-KPR-Branch.cmd` also refuses a local branch with commits that `origin`
+lacks, and changes nothing then.
+
+Both end with one line per form and a verdict, which they also save as
+`test-results\verify-summary.txt`:
+
+```text
+workbook: PASS (Outcome PASS; Binding VERIFIED (...); excel-run PASS (...))
+add-in: PASS (Outcome PASS; Binding VERIFIED (...); excel-run PASS (...))
+VERDICT: PASS <commit>
+```
+
+The verdict is PASS only when both reports name the checked-out commit, with
+`Outcome: PASS`, `Binding: VERIFIED` and `excel-run: PASS`. A form whose run
+stopped before its check has no report, and fails.
 
 ## 🔄 Upgrading to a new revision
 

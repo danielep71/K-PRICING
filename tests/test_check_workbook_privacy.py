@@ -140,10 +140,10 @@ class ScanTest(unittest.TestCase):
     def test_the_layout_template_fixture_passes(self) -> None:
         self.assertEqual(privacy.scan(workbook_template.template()), [])
 
-    @unittest.skipUnless((ROOT / "src/workbook/Template.xlsx").is_file(),
-                         "src/workbook/Template.xlsx is not committed")
+    @unittest.skipUnless((ROOT / "src/workbook/KPR_Template.xlsx").is_file(),
+                         "src/workbook/KPR_Template.xlsx is not committed")
     def test_the_committed_layout_template_passes(self) -> None:
-        self.assertEqual(privacy.scan_file(ROOT / "src/workbook/Template.xlsx"), [])
+        self.assertEqual(privacy.scan_file(ROOT / "src/workbook/KPR_Template.xlsx"), [])
 
     @unittest.skipIf(shutil.which("git") is None, "git is not installed")
     def test_a_production_build_passes(self) -> None:

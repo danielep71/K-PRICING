@@ -68,12 +68,41 @@ FORM = {"src/forms/frmFixture.frm": b'VERSION 5.00\nBegin {C62A69F0-16DC-11CE-9E
         "src/forms/frmFixture.frx": b"\x00\x01\r\n\x02\n\xff binary"}
 
 
+def call_case_files() -> frozenset[str]:
+    """The fixtures and expected files of the worksheet-function cases. No accuracy
+    contract reads them, and copying and committing over two thousand files would
+    slow every test of this module, so the fixture repositories leave them out."""
+    names: set[str] = set()
+    for path in sorted((SOURCE / "tests/fixtures").glob("*.json")):
+        if json.loads(path.read_text(encoding="utf-8")).get("kind") == "test-call-fixture":
+            names.update((f"tests/fixtures/{path.name}", f"tests/expected/{path.name}"))
+    return frozenset(names)
+
+
+CALL_CASE_FILES = call_case_files()
+
+
+def drop_call_contracts(root: Path) -> None:
+    """Remove from the copied registry the contracts over worksheet-function cases,
+    which the fixture repository leaves out."""
+    registry = root / check_accuracy.REGISTRY
+    if not registry.is_file():
+        return
+    data = json.loads(registry.read_text(encoding="utf-8"))
+    data["contracts"] = [
+        contract for contract in data["contracts"]
+        if not any(f"tests/fixtures/{case}.json" in CALL_CASE_FILES
+                   for case in [*contract["calibration_cases"], *contract["holdout_cases"]])]
+    registry.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
 def make_repository(policy: bytes | None = None, *, with_policy: bool = True,
                     with_cases: bool = True, with_form: bool = True,
                     extra: dict[str, bytes] | None = None) -> tuple[Path, str]:
     """A temporary repository whose one commit holds the working tree's modules and
     evidence policy, or ``policy`` in its place, or no policy at all, and with
-    ``with_cases`` the working tree's test cases and accuracy contracts. The files
+    ``with_cases`` the working tree's test cases, except the worksheet-function cases,
+    and accuracy contracts, except those over the worksheet-function cases. The files
     of ``extra`` are written last, so they may replace any of these."""
     root = Path(tempfile.mkdtemp(prefix="excel-run-repository-"))
     if with_policy:
@@ -90,9 +119,12 @@ def make_repository(policy: bytes | None = None, *, with_policy: bool = True,
     config.write_bytes((SOURCE / check_excel_run.BUILD_CONFIG).read_bytes())
     if with_cases:
         for name in gitio.tracked(SOURCE, *check_excel_run.CASE_PATHS):
+            if name in CALL_CASE_FILES:
+                continue
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes((SOURCE / name).read_bytes())
+        drop_call_contracts(root)
     for name, data in [*(FORM.items() if with_form else ()), *(extra or {}).items()]:
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_bytes(data)
@@ -356,6 +388,11 @@ class RebuildTest(unittest.TestCase):
         """What tools/devbuild/excel_run.py leaves: no export, compile=ON_DEMAND."""
         shutil.rmtree(folder / POLICY.exported)
         write_results(folder, results_document(self.commit, self.root))
+        # The project suites' results files are of the same commit, and hold none.
+        for item in POLICY.project_suites:
+            if item.results is not None:
+                write_results(folder, dict(results_document(self.commit, self.root),
+                                           results=[]), item.results)
         (folder / POLICY.host).write_text(HOST.replace("compile=PASS", "compile=ON_DEMAND"),
                                           encoding="utf-8")
 
@@ -403,6 +440,21 @@ class RebuildTest(unittest.TestCase):
         self.assertEqual(result.binding, "FAIL")
         self.assertTrue(any("xl/vbaProject.bin (SHA-256" in item and
                             "differs from the development build of" in item
+                            for item in result.findings), result.findings)
+
+    def test_an_add_in_is_rebuilt_as_an_add_in(self) -> None:
+        add_in = Path(self.temporary.name) / "Workbook-development.xlam"
+        build_workbook.build(self.root, "development", add_in, add_in=True)
+        result = self.checked(add_in)
+        self.assertEqual((result.findings, result.binding), ([], "VERIFIED"))
+        self.assertIn("development add-in build", " ".join(result.binding_notes))
+        # A workbook build under an add-in's name differs from the add-in rebuild.
+        renamed = Path(self.temporary.name) / "renamed.xlam"
+        shutil.copyfile(self.workbook, renamed)
+        result = self.checked(renamed)
+        self.assertEqual(result.binding, "FAIL")
+        self.assertTrue(any("differs from the development add-in build of" in item
+                            or "the development add-in build of" in item
                             for item in result.findings), result.findings)
 
     def test_a_package_that_is_not_a_zip_fails(self) -> None:
@@ -543,10 +595,13 @@ class BindingTest(unittest.TestCase):
             source = zipfile.ZipFile(io.BytesIO(workbook_bytes(COMMIT)))
             parts = {name: source.read(name) for name in source.namelist()}
             sheet = parts["xl/worksheets/sheet1.xml"].decode()
-            inline = f'<c r="B3" t="inlineStr"><is><t xml:space="preserve">{COMMIT}</t></is></c>'
+            layout = build_workbook.load_layout(SOURCE)
+            cell = next(item.cell for item in layout.names if item.name == "build_commit")
+            inline = (f'<c r="{cell}" t="inlineStr"><is><t xml:space="preserve">{COMMIT}</t>'
+                      "</is></c>")
             self.assertIn(inline, sheet)
             parts["xl/worksheets/sheet1.xml"] = sheet.replace(
-                inline, '<c r="B3" t="s"><v>0</v></c>').encode()
+                inline, f'<c r="{cell}" t="s"><v>0</v></c>').encode()
             parts["xl/sharedStrings.xml"] = (
                 '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
                 f"<si><t>{COMMIT}</t></si></sst>").encode()
@@ -1231,8 +1286,9 @@ class ResultsTest(unittest.TestCase):
                       "no target\n", check_excel_run.report(self.commit, result))
 
     def test_the_repository_contracts_are_measured(self) -> None:
-        # One line for each split of this repository's contracts that lists a case.
-        registry = SOURCE / check_accuracy.REGISTRY
+        # One line for each split of this repository's contracts that lists a case, as
+        # the fixture repository holds them: without those over worksheet-function cases.
+        registry = ROOT / check_accuracy.REGISTRY
         if registry.is_file():
             data = json.loads(registry.read_text(encoding="utf-8"))
             expected = [f"{contract['id']} {split}" for contract in data["contracts"]

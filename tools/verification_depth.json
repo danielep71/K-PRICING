@@ -149,9 +149,10 @@
         "tests.test_check_vba.SourceTest.test_main_exit_codes",
         "tests.test_check_vba.SourceTest.test_vb_name_must_equal_file_name",
         "tests.test_check_vba.SourceTest.test_module_options",
+        "tests.test_check_vba.SourceTest.test_an_upper_case_facade_example_sets_the_rule",
         "tests.test_check_vba.MainTest.test_every_gate_exits_0_when_valid_and_1_when_invalid"
       ],
-      "negative_claim": "a component outside its home, a VB_Name that differs from the file name and a module without Option Explicit fail with exit code 1",
+      "negative_claim": "a component outside its home, a VB_Name that differs from the file name, a module without Option Explicit and a facade module named against the house style's upper-case example fail with exit code 1",
       "state": "green"
     },
     {
@@ -203,12 +204,13 @@
       "proofs": [
         "tests.test_check_vba_layout.LayoutTest.test_invalid_fixtures_fail",
         "tests.test_check_vba_layout.LayoutTest.test_main_exits_0_when_valid_and_1_when_invalid",
+        "tests.test_check_vba_layout.BodyTest.test_invalid_fixtures_fail",
         "tests.test_check_vba_layout.BaselineTest.test_an_unlisted_module_out_of_layout_fails",
         "tests.test_check_vba_layout.BaselineTest.test_a_listed_module_in_layout_fails_until_removed",
         "tests.test_check_vba_layout.BaselineTest.test_a_listed_path_that_is_not_a_tracked_module_fails",
         "tests.test_check_vba_layout.BaselineTest.test_baseline_errors_exit_2"
       ],
-      "negative_claim": "a banner that is not 79 characters, a missing component header, a procedure header with a missing, repeated, unknown or out-of-order field, a field with no text and an UPDATED field that is not a date fail the check; so do a module out of layout that the baseline does not list, a listed module that is in layout for both layout tools, a listed path that is not a tracked module, and a malformed baseline (exit status 2)",
+      "negative_claim": "a banner that is not 79 characters, a missing component header, a procedure header with a missing, repeated, unknown or out-of-order field, a field with no text and an UPDATED field that is not a date fail the check; so does each body rule broken once: a title not centred, wrong blank lines around a signature, section banner, group banner or End, a DECLARE without the right PROC_NAME or missing, sections out of order, a first handler outside INITIALIZE or without a clean exit before its label, a misaligned As or trailing comment, a Hungarian local name, INPUTS that do not match the signature or the component level, RETURNS of a Sub that is not Nothing, a line over 120 characters, InStr without a compare mode and Select Case without Case Else; so do a module out of layout that the baseline does not list, a listed module that is in layout for both layout tools, a listed path that is not a tracked module, and a malformed baseline (exit status 2)",
       "state": "green"
     },
     {
@@ -241,6 +243,22 @@
         "tests.test_check_vba_declares.DeclareTest.test_main_exits_0_when_valid_and_1_when_invalid"
       ],
       "negative_claim": "an unregistered Declare, a Declare that differs from its export's ABI, an invalid register and a misplaced error capture fail the check",
+      "state": "green"
+    },
+    {
+      "check": "date-domain",
+      "checker": "python tools/check_date_domain.py",
+      "proofs": [
+        "tests.test_check_date_domain.DayZeroTest.test_a_day_of_zero_is_rejected",
+        "tests.test_check_date_domain.WindowTest.test_a_changed_edge_is_rejected",
+        "tests.test_check_date_domain.HostGuardTest.test_a_function_that_skips_the_evaluator_is_rejected",
+        "tests.test_check_date_domain.HostGuardTest.test_an_argument_read_before_the_host_rule_is_rejected",
+        "tests.test_check_date_domain.VolatilityTest.test_a_function_that_is_volatile_is_rejected",
+        "tests.test_check_date_domain.HostAuthorityTest.test_a_workbook_fallback_is_rejected",
+        "tests.test_check_date_domain.LocaleTest.test_a_regional_conversion_is_rejected",
+        "tests.test_check_date_domain.MainTest.test_exit_status_follows_the_findings"
+      ],
+      "negative_claim": "each date-domain rule rejects a defect made in a copy of the production source: a DateSerial day of zero, a changed or copied window edge, a function that skips the host rule or reads an argument before it, a volatile function other than the diagnostic, a workbook fallback or a second Application.Caller read, and a conversion that depends on regional settings",
       "state": "green"
     },
     {
@@ -302,6 +320,17 @@
       "state": "green"
     },
     {
+      "check": "workbook-template",
+      "checker": "python tools/gen_workbook_template.py --check",
+      "proofs": [
+        "tests.test_gen_workbook_template.RefusalTest.test_a_changed_template_fails",
+        "tests.test_gen_workbook_template.RefusalTest.test_a_missing_template_fails",
+        "tests.test_gen_workbook_template.RefusalTest.test_a_configuration_the_script_cannot_lay_out_fails_the_check"
+      ],
+      "negative_claim": "a template that differs from what the script generates, a missing template, and a build configuration with a sheet the script cannot lay out fail the check",
+      "state": "green"
+    },
+    {
       "check": "workbook-protection",
       "checker": "python tools/check_workbook_protection.py",
       "proofs": [
@@ -310,6 +339,17 @@
         "tests.test_check_workbook_protection.ProtectionCheckTest.test_a_malformed_matrix_fails"
       ],
       "negative_claim": "a lock flag or protection option that differs from the matrix, and a malformed matrix, fail the check",
+      "state": "green"
+    },
+    {
+      "check": "ribbon",
+      "checker": "python tools/check_ribbon.py",
+      "proofs": [
+        "tests.test_check_ribbon.RefusalTest.test_a_missing_callback_fails",
+        "tests.test_check_ribbon.RefusalTest.test_a_callback_with_the_wrong_signature_fails",
+        "tests.test_check_ribbon.RefusalTest.test_an_unknown_action_tag_fails"
+      ],
+      "negative_claim": "a callback that KPR_UI_Ribbon does not declare, a callback with another signature than Office's, and a tag that is no action of KPR_UI_Actions fail the check",
       "state": "green"
     },
     {

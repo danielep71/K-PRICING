@@ -76,7 +76,7 @@
 
 # Reserve one exact path for an intentional macro-free workbook template.
 # Review any additional exception in the change that introduces the package.
-!/src/workbook/Template.xlsx
+!/src/workbook/KPR_Template.xlsx
 #
 # Built workbooks are saved outside the checkout or under /test-results/
 # and are never re-included.

@@ -29,6 +29,7 @@ import unittest.mock
 import zipfile
 from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "devbuild"))
@@ -332,7 +333,8 @@ class Layout(unittest.TestCase):
             production, build_workbook.Build("0" * 40, "t", True, "production", ()), b"")
         with zipfile.ZipFile(io.BytesIO(package)) as archive:
             book = archive.read("xl/workbook.xml").decode()
-        self.assertNotIn("Checks", book)
+        self.assertNotIn('<sheet name="Checks"', book)
+        self.assertNotIn("Checks_Results", book)
 
 
 @contextlib.contextmanager
@@ -419,8 +421,8 @@ class Workbook(unittest.TestCase):
             self.assertIn(f'codeName="{self.layout.workbook_code_name}"', book)
             for index, sheet in enumerate(self.layout.sheets, 1):
                 self.assertIn(f'<sheet name="{sheet.tab}" sheetId="{index}"', book)
-                self.assertIn(f'<sheetPr codeName="{sheet.code_name}"/>',
-                              package.read(f"xl/worksheets/sheet{index}.xml").decode())
+                self.assertRegex(package.read(f"xl/worksheets/sheet{index}.xml").decode(),
+                                 f'<sheetPr codeName="{sheet.code_name}"[/>]')
             for item in self.layout.names:
                 self.assertRegex(book, rf'<definedName name="{item.name}">[^<]*'
                                        rf'!\$[A-Z]+\$[0-9]+</definedName>')
@@ -690,7 +692,7 @@ class OverrideBuild(unittest.TestCase):
 
 
 class TemplateBuild(unittest.TestCase):
-    """Builds that start from src/workbook/Template.xlsx."""
+    """Builds that start from src/workbook/KPR_Template.xlsx."""
 
     # The parts that a build from the template rewrites; it copies every other one.
     edited = {"[Content_Types].xml", "xl/workbook.xml", "xl/_rels/workbook.xml.rels",
@@ -709,7 +711,7 @@ class TemplateBuild(unittest.TestCase):
 
     def test_the_fixture_is_a_clean_committable_template(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            path = Path(temporary) / "Template.xlsx"
+            path = Path(temporary) / "KPR_Template.xlsx"
             path.write_bytes(workbook_template.template())
             self.assertEqual(check_binaries.package_problems(path), [])
 
@@ -838,6 +840,163 @@ class TemplateBuild(unittest.TestCase):
             self.assertEqual(build_workbook.main([str(Path(temporary) / "W.xlsm"), "--root",
                                                   str(root), "--configuration", "production"]), 0)
         self.assertIn(f"layout: {build_workbook.TEMPLATE}", output.getvalue())
+
+
+class RibbonBuild(unittest.TestCase):
+    """Builds that carry src/workbook/customUI14.xml as the package's Ribbon part."""
+
+    ribbon = (b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+              b'<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui"/>\n')
+
+    def build(self, files: dict[str, bytes]) -> bytes:
+        with git_tree({**SYNTHETIC_CONFIG, **files}) as root, \
+                tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "W.xlsm"
+            build_workbook.build(root, "production", target)
+            return target.read_bytes()
+
+    def assert_ribbon(self, data: bytes, ribbon: bytes) -> None:
+        with zipfile.ZipFile(io.BytesIO(data)) as built:
+            self.assertEqual(built.read(build_workbook.CUSTOM_UI_PART), ribbon)
+            relationships = ElementTree.fromstring(built.read("_rels/.rels"))
+            targets = [item.get("Target") for item in relationships
+                       if item.get("Type") == build_workbook.RIBBON_TYPE]
+            self.assertEqual(targets, [build_workbook.CUSTOM_UI_PART])
+            ids = [item.get("Id") for item in relationships]
+            self.assertEqual(len(ids), len(set(ids)))
+            self.assertRegex(built.read("[Content_Types].xml").decode(),
+                             r'<Default Extension="xml" ContentType="application/xml"/>')
+
+    def test_a_build_of_blank_sheets_carries_the_ribbon(self) -> None:
+        self.assert_ribbon(self.build({build_workbook.CUSTOM_UI: self.ribbon}), self.ribbon)
+
+    def test_a_build_from_the_template_carries_the_ribbon(self) -> None:
+        data = self.build({build_workbook.TEMPLATE: workbook_template.template(),
+                           build_workbook.CUSTOM_UI: self.ribbon})
+        self.assert_ribbon(data, self.ribbon)
+
+    def test_without_the_file_the_build_has_no_ribbon(self) -> None:
+        for files in ({}, {build_workbook.TEMPLATE: workbook_template.template()}):
+            with self.subTest(template=bool(files)), \
+                    zipfile.ZipFile(io.BytesIO(self.build(files))) as built:
+                self.assertNotIn(build_workbook.CUSTOM_UI_PART, built.namelist())
+                self.assertNotIn(build_workbook.RIBBON_TYPE, built.read("_rels/.rels").decode())
+
+    def test_a_template_with_a_ribbon_of_its_own_stops_the_build(self) -> None:
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(workbook_template.template())) as source, \
+                zipfile.ZipFile(buffer, "w") as copy:
+            for info in source.infolist():
+                copy.writestr(info, source.read(info))
+            copy.writestr(build_workbook.CUSTOM_UI_PART, self.ribbon)
+        with self.assertRaisesRegex(build_workbook.BuildError, "the Ribbon comes from"):
+            self.build({build_workbook.TEMPLATE: buffer.getvalue(),
+                        build_workbook.CUSTOM_UI: self.ribbon})
+
+    def test_the_repository_build_carries_its_ribbon(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="devbuild-") as temporary:
+            target = Path(temporary) / "Workbook.xlsm"
+            build_workbook.build(ROOT, "production", target)
+            self.assert_ribbon(target.read_bytes(),
+                               (ROOT / build_workbook.CUSTOM_UI).read_bytes())
+
+
+class AddInBuild(unittest.TestCase):
+    """Builds of an Excel add-in (.xlam): the add-in's main part and the stamp in the
+    core properties, from blank sheets and from the template."""
+
+    def build(self, files: dict[str, bytes], add_in: bool = True) -> bytes:
+        with git_tree({**SYNTHETIC_CONFIG, **files}) as root, \
+                tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / ("W.xlam" if add_in else "W.xlsm")
+            result = build_workbook.build(root, "production", target, add_in=add_in)
+            self.assertEqual(result.add_in, add_in)
+            return target.read_bytes()
+
+    def assert_add_in(self, data: bytes) -> None:
+        with zipfile.ZipFile(io.BytesIO(data)) as built:
+            types = built.read("[Content_Types].xml").decode()
+            self.assertIn(f'PartName="/xl/workbook.xml" ContentType="{build_workbook.ADDIN_MAIN}"',
+                          types)
+            self.assertNotIn(build_workbook.MACRO_MAIN, types)
+            self.assertIn(f'PartName="/{build_workbook.CORE_PART}" '
+                          f'ContentType="{build_workbook.CORE_CONTENT}"', types)
+            core = ElementTree.fromstring(built.read(build_workbook.CORE_PART))
+            description = core.findtext("{http://purl.org/dc/elements/1.1/}description") or ""
+            self.assertRegex(description, r"^Commit [0-9a-f]{40}[^;]*; commit time \S+; "
+                                          r"configuration production\.$")
+            relationships = ElementTree.fromstring(built.read("_rels/.rels"))
+            targets = [item.get("Target") for item in relationships
+                       if item.get("Type") == build_workbook.CORE_TYPE]
+            self.assertEqual(targets, [build_workbook.CORE_PART])
+            ids = [item.get("Id") for item in relationships]
+            self.assertEqual(len(ids), len(set(ids)))
+
+    def test_a_build_of_blank_sheets_is_an_add_in(self) -> None:
+        self.assert_add_in(self.build({}))
+
+    def test_a_build_from_the_template_is_an_add_in(self) -> None:
+        self.assert_add_in(self.build({build_workbook.TEMPLATE: workbook_template.template()}))
+
+    def test_a_workbook_build_keeps_the_template_core_properties(self) -> None:
+        template = workbook_template.template()
+        with zipfile.ZipFile(io.BytesIO(template)) as source:
+            core = source.read(build_workbook.CORE_PART)
+        with zipfile.ZipFile(io.BytesIO(self.build({}, add_in=False))) as built:
+            self.assertNotIn(build_workbook.CORE_PART, built.namelist())
+            self.assertIn(build_workbook.MACRO_MAIN, built.read("[Content_Types].xml").decode())
+        with zipfile.ZipFile(io.BytesIO(self.build({build_workbook.TEMPLATE: template},
+                                                   add_in=False))) as built:
+            self.assertEqual(built.read(build_workbook.CORE_PART), core)
+
+    def test_an_add_in_replaces_the_template_core_properties(self) -> None:
+        with zipfile.ZipFile(io.BytesIO(self.build(
+                {build_workbook.TEMPLATE: workbook_template.template()}))) as built:
+            core = built.read(build_workbook.CORE_PART).decode()
+            self.assertEqual(built.namelist().count(build_workbook.CORE_PART), 1)
+            self.assertEqual(built.read("[Content_Types].xml").decode().count(
+                f'PartName="/{build_workbook.CORE_PART}"'), 1)
+        self.assertIn("<dc:title>Add-in built from source</dc:title>", core)
+        self.assertNotIn("creator", core)
+
+    def test_the_repository_add_in_is_byte_identical_and_differs_only_as_an_add_in(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="devbuild-") as temporary:
+            first, second, workbook = (Path(temporary) / name
+                                       for name in ("A.xlam", "B.xlam", "W.xlsm"))
+            for target in (first, second):
+                build_workbook.build(ROOT, "production", target, add_in=True)
+            build_workbook.build(ROOT, "production", workbook)
+            self.assertEqual(first.read_bytes(), second.read_bytes())
+            self.assert_add_in(first.read_bytes())
+            with zipfile.ZipFile(first) as add_in:
+                # The title names the add-in in Excel's Add-ins dialog.
+                self.assertIn(f"<dc:title>{self.title()}</dc:title>",
+                              add_in.read(build_workbook.CORE_PART).decode())
+            with zipfile.ZipFile(first) as add_in, zipfile.ZipFile(workbook) as book:
+                differing = {name for name in add_in.namelist()
+                             if name not in book.namelist() or add_in.read(name) != book.read(name)}
+            self.assertEqual(differing, {"[Content_Types].xml", "_rels/.rels",
+                                         build_workbook.CORE_PART})
+
+    def title(self) -> str:
+        title = build_workbook.load_layout(ROOT).title
+        self.assertTrue(title, f"{build_workbook.CONFIG} names the add-in's title")
+        return title
+
+    def test_main_writes_an_add_in_to_an_xlam_only(self) -> None:
+        with git_tree(SYNTHETIC_CONFIG) as root, \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(build_workbook.main(["--root", str(root), "--configuration",
+                                                  "production", "--add-in"]), 0)
+            self.assertTrue((root / "test-results/build/Workbook-production.xlam").is_file())
+            self.assertIn("add-in, production", output.getvalue())
+            with tempfile.TemporaryDirectory() as temporary:
+                self.assertEqual(build_workbook.main([str(Path(temporary) / "W.xlsm"), "--root",
+                                                      str(root), "--add-in"]), 1)
+                self.assertEqual(build_workbook.main([str(Path(temporary) / "W.xlam"), "--root",
+                                                      str(root)]), 1)
+        self.assertIn("an add-in build is written to a .xlam file", output.getvalue())
+        self.assertIn("a workbook build is written to a .xlsm file", output.getvalue())
 
 
 class Manifest(unittest.TestCase):

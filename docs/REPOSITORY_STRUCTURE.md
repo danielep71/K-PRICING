@@ -19,29 +19,29 @@ them are already set in `.gitattributes`, `.editorconfig` and `.gitignore`.
 | `docs/` | Governance, setup, structure, style and the API inventory; the templates of the release certification and milestone closeout records and the pre-release maintenance audit (`docs/release/`); and the license texts, the third-party notice and its machine-readable provenance (`docs/licenses/`) | Present |
 | `docs/assets/` | The repository's social preview image, `social-preview.png`, shown at the top of the README | Present |
 | `docs/native-declarations.json` | The [register of native declarations](#native-declarations): each export a `Declare` imports, with its library, whether its zero result is ambiguous and, optionally, its ABI | Present, with no declaration |
-| `docs/methodology/` | The [index](methodology/README.md) of the guides: sources, data contract and its machine-readable form `data-contract.json`, calculation contracts, validation plan, test-case format, [workbook contract](methodology/WORKBOOK_CONTRACT.md) and [VBA test harness](methodology/TEST_HARNESS.md) | Present, as guides to fill in, with the illustrative dataset `DS-01` |
+| `docs/methodology/` | The [index](methodology/README.md) of the guides: sources, data contract and its machine-readable form `data-contract.json`, calculation contracts, validation plan, test-case format, [workbook contract](methodology/WORKBOOK_CONTRACT.md) and [VBA test harness](methodology/TEST_HARNESS.md) | Present, with the date layer's sources, function arguments, calculation contracts `CALC-02` to `CALC-10` and validation plan; the illustrative entries `SRC-01`, `DS-01` and `CALC-01` stay until the illustrative cases are replaced |
 | `docs/methodology/sources/` | Byte-preserved copies of regulatory sources | Reserved |
-| `docs/methodology/workbook-protection.json` | The [protection matrix](methodology/WORKBOOK_CONTRACT.md#protection) of `src/workbook/Template.xlsx`, added with the template | Reserved |
-| `docs/user-manual/` | Optional manual for workbook recipients, one folder per released version (`docs/user-manual/X.Y.Z/MANUAL.md`), built to the PDF attached to the release ([user manual](../RELEASING.md#user-manual)) | Reserved |
-| `src/core/` | Calculations and pure validation, host-independent standard modules | Reserved |
+| `docs/methodology/workbook-protection.json` | The [protection matrix](methodology/WORKBOOK_CONTRACT.md#protection) of `src/workbook/KPR_Template.xlsx` | Present, with the Home sheet |
+| `docs/user-manual/` | Optional manual for workbook recipients, one folder per released version (`docs/user-manual/X.Y.Z/MANUAL.md`), built to the PDF attached to the release ([user manual](../RELEASING.md#user-manual)) | Present, with `0.2.0` |
+| `src/core/` | Calculations and pure validation, host-independent standard modules | Present, with `CORE_Err`, `CORE_Parse`, `CORE_Dates` and `CORE_Array` |
 | `src/classes/` | Host-independent classes, if the design needs them | Reserved |
-| `src/modules/` | The public facade: the supported entry points | Reserved |
-| `src/workbook/` | Excel adapters, `ThisWorkbook` and sheet document modules, and the optional macro-free `Template.xlsx`, laid out as the [workbook contract](methodology/WORKBOOK_CONTRACT.md) defines | Reserved |
+| `src/modules/` | The public facade: the supported entry points | Present, with `KPR_DATES_DAYS`, the 22 worksheet functions |
+| `src/workbook/` | Excel adapters, `ThisWorkbook` and sheet document modules, the Ribbon XML `customUI14.xml`, and the optional macro-free `KPR_Template.xlsx`, laid out as the [workbook contract](methodology/WORKBOOK_CONTRACT.md) defines | Present, with the adapters `M_Ranges`, `M_Host`, `KPR_REGISTER_PUBLIC_UDFS`, `KPR_UI_Actions`, `KPR_UI_Ribbon` and `KPR_UI_CommandBars`, `KPR_UI_DemoDates`, which writes the date demo into a new workbook and which `tools/gen_demo_builder.py` generates, the Ribbon `customUI14.xml`, which `tools/check_ribbon.py` checks, and `KPR_Template.xlsx`, with its sheets Home and Dates Demo, which `tools/gen_workbook_template.py` generates, the demo from `tools/demo_dates.py` |
 | `src/forms/` | UserForms, each `.frm` with its `.frx` | Reserved |
 | `tests/` | Python tests of the repository tooling (`test_*.py`) | Present |
 | `tests/modules/` | VBA test modules: the [test harness](methodology/TEST_HARNESS.md), its example suite, relation tests, case runners and volume benchmarks | Present, with the harness, the example suite and the illustrative relation tests |
-| `tests/fixtures/`, `tests/expected/` | Synthetic inputs and expected results in the [test-case format](methodology/TEST_CASES.md) | Present, with one illustrative case of each form |
-| `tests/derivations/` | Scripts that compute expected values from the documented method ([derivation scripts](methodology/TEST_CASES.md#derivation-scripts)) | Present, with one illustrative script for each case |
-| `tests/accuracy/` | The [accuracy contracts](methodology/TEST_CASES.md#accuracy-contracts) of the calculations | Present, with the illustrative draft contract `ACC-01` |
+| `tests/fixtures/`, `tests/expected/` | Synthetic inputs and expected results in the [test-case format](methodology/TEST_CASES.md) | Present, with one illustrative case of each of the first two forms and the 1,635 worksheet-function cases of the date layer |
+| `tests/derivations/` | Scripts that compute expected values from the documented method ([derivation scripts](methodology/TEST_CASES.md#derivation-scripts)) | Present, with one illustrative script for each illustrative case, `date_core_reference.py`, the reference of the date core's tests, and `date_layer_reference.py`, the reference of the worksheet-function cases |
+| `tests/accuracy/` | The [accuracy contracts](methodology/TEST_CASES.md#accuracy-contracts) of the calculations | Present, with the illustrative draft contract `ACC-01` and the draft `exact` contracts `ACC-02` to `ACC-23` of the 22 date-layer functions |
 | `tests/independent/` | The adapters that run an [independent implementation](methodology/TEST_CASES.md#independent-implementations) on the test cases, and their registry `adapters.json` | Reserved |
-| `tools/` | Repository checks, setup and build tooling, in Python; `tools/devbuild/` builds a workbook from source ([building a workbook from source](../INSTALLATION.md#building-a-workbook-from-source)) | Present |
+| `tools/` | Repository checks, setup and build tooling, in Python; `tools/devbuild/` builds a workbook from source ([building a workbook from source](../INSTALLATION.md#building-a-workbook-from-source)); the Windows launchers `Build-KPR-Workbook.cmd`, `Run-KPR.cmd` and `Verify-KPR-Branch.cmd` ([Windows launchers](../INSTALLATION.md#windows-launchers)) | Present |
 | `examples/modules/` | Synthetic VBA examples that use only the supported API | Reserved |
 | `test-results/` | Disposable output of local and CI runs, and the mutants that `tools/make_mutant.py` writes under `test-results/mutants/` | Ignored by Git |
 
 - **Source first.** The exported source is authoritative. A change made in a
   workbook is exported and reviewed like any other change.
 - **No built workbooks.** Workbooks are ignored, except
-  `src/workbook/Template.xlsx`, a macro-free template, and the copies under
+  `src/workbook/KPR_Template.xlsx`, a macro-free template generated from source, and the copies under
   `docs/methodology/sources/`. A built workbook is saved outside the checkout
   or under `test-results/`.
 - **No unreviewed binaries.** **Repository integrity** runs
@@ -86,7 +86,7 @@ review.
 ## Public API inventory
 
 [PUBLIC_API.txt](PUBLIC_API.txt) lists every `Public` declaration under
-`src/`, in two tiers; both are empty until the project adds its own.
+`src/`, in two tiers; `[supported]` lists the 22 `KPR_Dates_*` worksheet functions, and `[project-public]` the core and the adapters.
 
 - **`[supported]`:** the supported API, the public declarations of the
   standard modules in `src/modules/`. A `Public` declaration is supported
@@ -149,8 +149,9 @@ same pull request, to:
 - the [calculation contract](methodology/CALCULATION_CONTRACTS.md);
 - the tests.
 
-There are no supported entry points until these are reviewed together with
-the implementation.
+The supported entry points are the 22 `KPR_Dates_*` worksheet functions of
+`src/modules/KPR_DATES_DAYS.bas`; their contract is in the
+[calculation contracts](methodology/CALCULATION_CONTRACTS.md).
 
 ## Native declarations
 

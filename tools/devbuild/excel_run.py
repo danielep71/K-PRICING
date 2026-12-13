@@ -3,14 +3,20 @@
 
 Usage: python tools/devbuild/excel_run.py [--evidence FOLDER] [--timeout SECONDS]
                                          [--enable-timeout SECONDS] [--operator NAME]
+                                         [--add-in]
 
 Run it in a clean checkout of the candidate commit, on Windows with Excel
 installed. It replaces the steps of a run by hand
 (docs/repo_governance/EXCEL_RUN.md), and never needs Trust access to the VBA
 project object model:
 
-1. builds the development workbook with build_workbook.py, and stops if the
-   build is not evidence-grade (a change in the checkout);
+1. builds the development workbook with build_workbook.py, or with --add-in
+   the development add-in (.xlam), and stops if the build is not
+   evidence-grade (a change in the checkout). An add-in is opened as Excel
+   opens one, with its sheets hidden; the worksheet suites then call the
+   functions from their scratch workbooks without a prefix, as a user of the
+   add-in writes them, and where Excel asks, you click Enable Macros in its
+   security notice;
 2. empties the evidence folder (default test-results/excel-run, which Git
    ignores; a folder under test-results/ is emptied, any other must be empty
    or absent);
@@ -76,6 +82,7 @@ import vba_project  # noqa: E402
 
 DEFAULT_EVIDENCE = Path("test-results") / "excel-run"
 WORKBOOK = Path("test-results") / "build" / "Workbook-development.xlsm"
+ADD_IN = Path("test-results") / "build" / "Workbook-development.xlam"
 FIXTURES = Path("tests") / "fixtures"
 # References every VBA project in Excel has, besides those the build writes.
 IMPLICIT_REFERENCES = ("Visual Basic For Applications", "Microsoft Excel 16.0 Object Library")
@@ -86,6 +93,9 @@ WINDOWS_11_BUILD = 22000
 # before its process is ended; then seconds to wait for it to end.
 QUIT_WAIT = 30
 STOP_WAIT = 10
+# At most this many workbooks a suite left open are closed before Quit, so that a
+# workbook that refuses to close cannot hold the run in a loop.
+LEFT_OPEN_LIMIT = 50
 # How the Excel instance the run started ended, as the script prints it
 # (EXCEL-QUIT=): what the command then tells you.
 QUIT_RESULTS = {
@@ -293,7 +303,9 @@ def powershell_script(workbook: Path, folder: Path, fixtures: Path,
     changes a macro setting: when the workbook opens with macros disabled (HB-02), a
     person enables them with Enable Content, without reopening it (HB-04). Once Excel
     has started it prints its version, build, folder and AutomationSecurity, which it
-    only reads, for the host record. It records the process id of that instance, from
+    only reads, for the host record. Every COM object it creates is held in a variable
+    and released before it waits for Excel to exit; a workbook a suite left open is
+    closed without saving first, and their number is printed as EXCEL-LEFT-OPEN=. It records the process id of that instance, from
     its window, and the process start time. After Quit it waits up to ``quit_wait``
     seconds for that process to exit, then ends it, but only while its name is EXCEL
     and its start time is the one recorded, so that a process that reuses the id is
@@ -312,7 +324,9 @@ $workbookPath = {quoted(str(workbook))}
 $evidence = {quoted(str(folder))}
 $fixtures = {quoted(str(fixtures))}
 $excel = $null
+$workbooks = $null
 $book = $null
+$session = $null
 $failure = $null
 $stopped = $null
 $excelId = $null
@@ -350,9 +364,19 @@ public static class ExcelRunWindow {{
     Write-Output ("EXCEL-AUTOMATION-SECURITY=" + [int]$excel.AutomationSecurity)
     $excel.Visible = $true
     $excel.DisplayAlerts = $false
+    # Every COM object the script creates is held in a variable and released in the
+    # finally block: a reference left to the collection keeps Excel alive after Quit.
+    $workbooks = $excel.Workbooks
     # UpdateLinks 0, ReadOnly: the workbook on disk stays the build.
-    $book = $excel.Workbooks.Open($workbookPath, 0, $true)
-    [void]$book.Activate()
+    $book = $workbooks.Open($workbookPath, 0, $true)
+    # An add-in has no window to activate and its sheets stay hidden: a blank
+    # workbook, closed without saving, gives the suites the active workbook that a
+    # user of the add-in has.
+    if ($book.IsAddin) {{
+        $session = $workbooks.Add()
+    }} else {{
+        [void]$book.Activate()
+    }}
     $prefix = "'" + $book.Name.Replace("'", "''") + "'!"
     # Wait until the workbook's macros run: at once where Excel enables them, or
     # after a person clicks Enable Content. The probe only reads harness state.
@@ -379,12 +403,37 @@ public static class ExcelRunWindow {{
 }} finally {{
     $started = $null -ne $excel
     try {{
+        if ($null -ne $session) {{
+            $session.Close($false)
+            [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($session)
+            $session = $null
+        }}
         if ($null -ne $book) {{
             $book.Close($false)
             [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($book)
             $book = $null
         }}
+        if ($null -ne $workbooks) {{
+            # A workbook still open here was left by a suite: it is counted, then
+            # closed without saving, so that none keeps Excel from exiting. An add-in
+            # is not in the collection, and Excel started by automation opens no
+            # startup workbook. A failed close does not stop the run from quitting.
+            $left = 0
+            while ($workbooks.Count -gt 0 -and $left -lt {LEFT_OPEN_LIMIT}) {{
+                $item = $workbooks.Item(1)
+                $left = $left + 1
+                try {{ $item.Close($false) }} catch {{ }} finally {{
+                    [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($item)
+                    $item = $null
+                }}
+            }}
+            Write-Output ("EXCEL-LEFT-OPEN=" + $left)
+            [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($workbooks)
+            $workbooks = $null
+        }}
         if ($null -ne $excel) {{
+            # A suite may have changed it; Quit must not stop on a prompt.
+            $excel.DisplayAlerts = $false
             $excel.Quit()
             [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($excel)
             $excel = $null
@@ -482,13 +531,17 @@ ENABLE_HINT = ("Excel opens the workbook now. If it shows a yellow bar SECURITY 
                "Macros have been disabled, click Enable Content (or File > Info > Enable "
                "Content > Enable All Content). Change nothing else, and leave Excel alone "
                "until it closes.")
+ADD_IN_HINT = ("Excel opens the add-in now. If it shows a Microsoft Excel Security Notice, "
+               "click Enable Macros. Change nothing else, and leave Excel alone until it "
+               "closes.")
 
 
 def record(root: Path, folder: Path, timeout: int, enable_timeout: int = 300,
-           operator: str | None = None) -> int:
+           operator: str | None = None, add_in: bool = False) -> int:
     policy = check_excel_run.working_policy(root)
-    workbook = root / WORKBOOK
-    built = build_workbook.build(root, check_excel_run.REBUILT_CONFIGURATION, workbook)
+    workbook = root / (ADD_IN if add_in else WORKBOOK)
+    built = build_workbook.build(root, check_excel_run.REBUILT_CONFIGURATION, workbook,
+                                 add_in=add_in)
     print(f"built {workbook}: commit {built.commit}")
     if not built.clean:
         raise RunError("the checkout has local changes, so the build is not evidence-grade: "
@@ -498,7 +551,7 @@ def record(root: Path, folder: Path, timeout: int, enable_timeout: int = 300,
     script = powershell_script(workbook, folder.resolve(), (root / FIXTURES).resolve(),
                                entry_points(policy), probe, enable_timeout)
     print(f"running {', '.join(entry_points(policy))} in Excel ...")
-    print(ENABLE_HINT)
+    print(ADD_IN_HINT if add_in else ENABLE_HINT)
     host = {"operator": operator or getpass.getuser(), "started": now(),
             "references": "; ".join(built_references()),
             "compile": check_excel_run.COMPILE_ON_DEMAND}
@@ -544,6 +597,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="seconds to wait for Enable Content (default: 300)")
     parser.add_argument("--operator", default=None,
                         help="who runs it, for the host record (default: the Windows user)")
+    parser.add_argument("--add-in", action="store_true",
+                        help="build and run the development add-in (.xlam) instead of the "
+                             "development workbook, so that the worksheet suites call the "
+                             "functions from another workbook without a prefix")
     parser.add_argument("--root", type=Path, default=ROOT)
     args = parser.parse_args(argv)
     if args.enable_timeout >= args.timeout:
@@ -554,7 +611,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     root = args.root.resolve()
     folder = args.evidence if args.evidence is not None else root / DEFAULT_EVIDENCE
     try:
-        return record(root, folder, args.timeout, args.enable_timeout, args.operator)
+        return record(root, folder, args.timeout, args.enable_timeout, args.operator,
+                      args.add_in)
     except (RunError, build_workbook.BuildError, check_excel_run.PolicyError, OSError) as error:
         print(f"FAIL: {error}")
         return 1

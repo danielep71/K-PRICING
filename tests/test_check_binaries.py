@@ -82,7 +82,7 @@ class BinaryCheckTest(unittest.TestCase):
         self.assertEqual(self.repository({
             "docs/methodology/sources/SRC-01_rule.pdf": b"%PDF-1.7\0",
             "docs/methodology/sources/templates/SRC-02_template.xlsx": b"PK\x03\x04\0",
-            "src/workbook/Template.xlsx": b"PK\x03\x04\0",
+            "src/workbook/KPR_Template.xlsx": b"PK\x03\x04\0",
             "src/forms/frmRun.frm": b"VERSION 5.00\r\n",
             "src/forms/frmRun.frx": b"\0\1\2",
             "tests/fixtures/a-case/crlf/positions.csv": b"id\r\nP1\r\n",
@@ -109,7 +109,7 @@ class BinaryCheckTest(unittest.TestCase):
         self.assertFinding(self.repository({"tail.txt": tail}), "tail.txt")
 
     def test_a_clean_office_package_passes(self) -> None:
-        self.assertEqual(self.repository({"src/workbook/Template.xlsx": CLEAN}), [])
+        self.assertEqual(self.repository({"src/workbook/KPR_Template.xlsx": CLEAN}), [])
 
     def test_an_office_package_with_macros_fails(self) -> None:
         cases = {
@@ -125,7 +125,7 @@ class BinaryCheckTest(unittest.TestCase):
         }
         for label, content in cases.items():
             with self.subTest(label=label):
-                self.assertFinding(self.repository({"src/workbook/Template.xlsx": content}),
+                self.assertFinding(self.repository({"src/workbook/KPR_Template.xlsx": content}),
                                    "carries macros")
 
     def test_an_office_package_with_personal_metadata_fails(self) -> None:
@@ -158,8 +158,8 @@ class BinaryCheckTest(unittest.TestCase):
         }
         for kind, parts in cases.items():
             with self.subTest(kind=kind):
-                found = self.repository({"src/workbook/Template.xlsx": package(parts=parts)})
-                self.assertFinding(found, f"src/workbook/Template.xlsx: {next(iter(parts))}: "
+                found = self.repository({"src/workbook/KPR_Template.xlsx": package(parts=parts)})
+                self.assertFinding(found, f"src/workbook/KPR_Template.xlsx: {next(iter(parts))}: "
                                           f"{kind} (")
                 self.assertFalse([finding for finding in found
                                   if "avery" in finding.lower() or "contoso" in finding.lower()],
@@ -182,14 +182,14 @@ class BinaryCheckTest(unittest.TestCase):
         }
         for label, (content, text) in cases.items():
             with self.subTest(label=label):
-                self.assertFinding(self.repository({"src/workbook/Template.xlsx": content}),
+                self.assertFinding(self.repository({"src/workbook/KPR_Template.xlsx": content}),
                                    text)
         clean = package(parts={"docProps/core.xml": utf16(CORE.format(creator="", editor=""))})
-        self.assertEqual(self.repository({"src/workbook/Template.xlsx": clean}), [])
+        self.assertEqual(self.repository({"src/workbook/KPR_Template.xlsx": clean}), [])
 
     def test_a_part_that_is_not_xml_fails(self) -> None:
         broken = package(parts={"docProps/app.xml": "<Properties><Company>"})
-        self.assertFinding(self.repository({"src/workbook/Template.xlsx": broken}),
+        self.assertFinding(self.repository({"src/workbook/KPR_Template.xlsx": broken}),
                            "docProps/app.xml: unreadable (is not well-formed XML, so it "
                            "cannot be checked)")
 

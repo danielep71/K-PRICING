@@ -8,7 +8,7 @@ its file name; ASCII only; Option Explicit, and Option Private Module where
 required; no Option Base; no tab or trailing white space, except in the
 VBE header of a form; string literals closed; forms beside their .frx; LF
 storage with CRLF checkout; no workbook committed except the macro-free
-src/workbook/Template.xlsx and the byte-preserved copies of regulatory
+src/workbook/KPR_Template.xlsx and the byte-preserved copies of regulatory
 sources under docs/methodology/sources/.
 """
 
@@ -42,7 +42,10 @@ NAMING: dict[tuple[str, str], tuple[str, re.Pattern[str]]] = {
     ("src/classes/", ".cls"): ("C<Noun>", re.compile(r"C[A-Z][A-Za-z0-9]*")),
     ("src/workbook/", ".cls"): ("ThisWorkbook or sh<Noun>",
                                 re.compile(r"ThisWorkbook|sh[A-Z][A-Za-z0-9]*")),
-    ("src/workbook/", ".bas"): ("M_<Subject>", re.compile(r"M_[A-Z][A-Za-z0-9_]*")),
+    # An Excel adapter, a menu module (KPR_UI_) or the registration module (KPR_REGISTER_).
+    ("src/workbook/", ".bas"): ("M_<Subject>, KPR_UI_<Subject> or KPR_REGISTER_<SUBJECT>",
+                                re.compile(r"M_[A-Z][A-Za-z0-9_]*|KPR_UI_[A-Z][A-Za-z0-9]*|"
+                                           r"KPR_REGISTER_[A-Z][A-Z0-9_]*")),
     ("src/forms/", ".frm"): ("frm<Noun>", re.compile(r"frm[A-Z][A-Za-z0-9]*")),
     ("tests/modules/", ".bas"): ("TEST_<Subject>", re.compile(r"TEST_[A-Z][A-Za-z0-9_]*")),
     ("examples/modules/", ".bas"): ("EX_<Subject>", re.compile(r"EX_[A-Z][A-Za-z0-9_]*")),
@@ -56,7 +59,7 @@ MAX_NAME = 31  # the VBE rejects a longer component name
 # (docs/REPOSITORY_STRUCTURE.md, Locations).
 WORKBOOK_SUFFIXES = frozenset({".xls", ".xlsx", ".xlsm", ".xlsb", ".xlt", ".xltx", ".xltm",
                                ".xlam", ".xla", ".xlw"})
-APPROVED_WORKBOOKS: frozenset[str] = frozenset({"src/workbook/Template.xlsx"})
+APPROVED_WORKBOOKS: frozenset[str] = frozenset({"src/workbook/KPR_Template.xlsx"})
 SOURCE_COPIES = "docs/methodology/sources/"
 
 VB_NAME = re.compile(r'^Attribute VB_Name = "([^"]*)"[ \t]*$', re.M)
@@ -239,7 +242,7 @@ def check(root: Path) -> tuple[list[Finding], int]:
         if suffix in WORKBOOK_SUFFIXES and path not in APPROVED_WORKBOOKS and \
                 not path.startswith(SOURCE_COPIES):
             findings.append(Finding(path, None, "workbook committed; workbooks are built from "
-                                                "source, and only src/workbook/Template.xlsx "
+                                                "source, and only src/workbook/KPR_Template.xlsx "
                                                 f"and copies under {SOURCE_COPIES} may be "
                                                 "committed"))
     names: dict[str, str] = {}

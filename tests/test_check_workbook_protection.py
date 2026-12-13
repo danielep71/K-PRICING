@@ -102,13 +102,13 @@ class ProtectionCheckTest(unittest.TestCase):
                 self.assertEqual(kinds(name.sheet, *cell), {"output"})
 
     def test_without_a_template_or_a_matrix_the_check_is_inactive(self) -> None:
-        self.assertEqual(run(None, None), ([], "inactive: no src/workbook/Template.xlsx and no "
+        self.assertEqual(run(None, None), ([], "inactive: no src/workbook/KPR_Template.xlsx and no "
                                                "docs/methodology/workbook-protection.json"))
 
     def test_a_template_matching_its_matrix_passes(self) -> None:
         findings, compared = run()
         self.assertEqual(findings, [])
-        self.assertEqual(compared, "2 sheet(s) compared with src/workbook/Template.xlsx")
+        self.assertEqual(compared, "2 sheet(s) compared with src/workbook/KPR_Template.xlsx")
 
     def test_a_differing_lock_flag_fails(self) -> None:
         cases = {
@@ -175,7 +175,7 @@ class ProtectionCheckTest(unittest.TestCase):
     def test_a_template_needs_a_matrix_and_a_matrix_is_read_alone(self) -> None:
         self.assertFinding(run(None)[0], "has no protection matrix")
         self.assertEqual(run(template=None), (
-            [], "2 sheet(s) in the matrix; no src/workbook/Template.xlsx to compare"))
+            [], "2 sheet(s) in the matrix; no src/workbook/KPR_Template.xlsx to compare"))
 
     def test_a_malformed_matrix_fails(self) -> None:
         unknown = copy.deepcopy(MATRIX)

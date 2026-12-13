@@ -190,12 +190,15 @@ It runs these checks, in this order. `OWNER/REPOSITORY` is the repository that
 | `vba-errors` | `python tools/check_vba_errors.py` |
 | `vba-declares` | `python tools/check_vba_declares.py` |
 | `vba-calls` | `python tools/check_vba_calls.py` (advisory: findings warn, never fail the run) |
+| `date-domain` | `python tools/check_date_domain.py` |
 | `data-contract` | `python tools/check_data_contract.py` |
 | `test-cases` | `python tools/check_test_cases.py` |
 | `derivations` | `python tools/check_derivations.py` |
 | `independent-implementations` | `python tools/check_independent.py` |
 | `accuracy` | `python tools/check_accuracy.py` |
+| `workbook-template` | `python tools/gen_workbook_template.py --check` |
 | `workbook-protection` | `python tools/check_workbook_protection.py` |
+| `ribbon` | `python tools/check_ribbon.py` |
 | `changelog` | `python tools/check_changelog.py --repository OWNER/REPOSITORY` |
 | `generated-docs` | `python tools/render_docs.py --check` |
 | `restated-counts` | `python tools/check_restated_counts.py` |
