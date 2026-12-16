@@ -63,6 +63,21 @@ Use only the categories an entry needs.
 
 ## [Unreleased]
 
+### Added
+
+- The calendar methodology, ahead of its code: the calendar, weekend and roll
+  convention arguments of the business-day functions, with the conditions
+  they will return
+  ([data contract](docs/methodology/DATA_CONTRACT.md#calendar-arguments)); the
+  calculation contracts `CALC-11` to `CALC-16` for holidays, business days,
+  business-day shifts and counts, roll conventions and calendar listings,
+  with provisional function names; and the built-in calendars `EUTA`, `USNY`,
+  `USGS`, `NYSE` and `GBLO` from 2000 to 2199, with their holidays,
+  observance rules, exceptions and sources
+  ([built-in calendars](docs/methodology/CALENDARS.md)). `ON` and `TN` stay
+  calendar days in `KPR_Dates_DateFromPillar`. No function exists yet
+  ([#89](https://github.com/danielep71/K-PRICING/issues/89)).
+
 ## [0.2.0] - 2026-12-18
 
 ### Added

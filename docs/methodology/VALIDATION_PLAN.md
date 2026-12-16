@@ -52,6 +52,12 @@ its derivation and its tolerance
 | `CALC-08` Date from pillar | The VBA suite `TEST_CoreDates`, whose values come from a Python reference and are not `published` or `independent`; the worksheet-function cases of [#11](https://github.com/danielep71/K-PRICING/issues/11), `illustrative`, run in Excel in [#13](https://github.com/danielep71/K-PRICING/issues/13); no external implementation defines pillars ([open decisions](#open-decisions)) | Evidence record per release candidate | Not validated |
 | `CALC-09` Pillar from dates | The VBA suite `TEST_CoreDates`, whose values come from a Python reference and are not `published` or `independent`; the worksheet-function cases of [#11](https://github.com/danielep71/K-PRICING/issues/11), `illustrative`, run in Excel in [#13](https://github.com/danielep71/K-PRICING/issues/13); no external implementation defines pillars ([open decisions](#open-decisions)) | Evidence record per release candidate | Not validated |
 | `CALC-10` Host date system | Three worksheet-function cases of [#11](https://github.com/danielep71/K-PRICING/issues/11), one per caller, `illustrative`, run in Excel in [#13](https://github.com/danielep71/K-PRICING/issues/13); Excel host checks ([host behaviour](#host-behaviour)) | Evidence record per release candidate | Not implemented |
+| `CALC-11` Holiday membership | Each built-in calendar against its publisher's list for the years it publishes, `published` values, and every exception row with the days around it ([built-in calendars](CALENDARS.md#validation)); planned in [#90](https://github.com/danielep71/K-PRICING/issues/90) | Evidence record per release candidate | Not implemented |
+| `CALC-12` Weekend and business-day tests | Excel's `WEEKDAY` and `NETWORKDAYS.INTL` over one day, for every weekend number and string, with user holiday lists; the built-in calendars through `CALC-11`; planned in [#91](https://github.com/danielep71/K-PRICING/issues/91) | Evidence record per release candidate | Not implemented |
+| `CALC-13` Business-day shifts | Excel's `WORKDAY.INTL` with the same weekend and the holidays of a user list, or of a built-in calendar written out as a list (`CALC-13` step 4); planned in [#91](https://github.com/danielep71/K-PRICING/issues/91) | Evidence record per release candidate | Not implemented |
+| `CALC-14` Business days between | Excel's `NETWORKDAYS.INTL`, less the start day when it is a business day (`CALC-14` step 5); the round trip of step 4; planned in [#91](https://github.com/danielep71/K-PRICING/issues/91) | Evidence record per release candidate | Not implemented |
+| `CALC-15` Roll conventions | The FpML definitions applied by hand to month ends, month starts and closed runs that cross a month; `FOLLOWING` and `PRECEDING` also as `WORKDAY.INTL(d - 1, 1)` and `WORKDAY.INTL(d + 1, -1)`; planned in [#92](https://github.com/danielep71/K-PRICING/issues/92) | Evidence record per release candidate | Not implemented |
+| `CALC-16` Calendar listings and holiday names | The [codes table](DATA_CONTRACT.md#calendar-codes) and the names of the [built-in calendars](CALENDARS.md#names); `Holidays` against `CALC-11` day by day; planned in [#93](https://github.com/danielep71/K-PRICING/issues/93) | Evidence record per release candidate | Not implemented |
 
 The *Status* of a calculation is the least advanced
 [traceability](#traceability) status of its rules: *Validated* only when every
@@ -235,6 +241,32 @@ reference model; every other check is a literal assertion of a VBA suite.
 
 No case holds a `LongLong`: one cannot be built on a 32-bit host, so a suite
 that held one would not run there.
+
+<a id="business-day-coverage"></a>
+
+### Business-day coverage
+
+The cases of the business-day functions (`CALC-11` to `CALC-16`) cover each
+contract with the [case categories](TEST_CASES.md#categories), and are
+written by the issue that implements the function
+([#90](https://github.com/danielep71/K-PRICING/issues/90) to
+[#93](https://github.com/danielep71/K-PRICING/issues/93)):
+
+| Category | Covers, for the business-day functions |
+| --- | --- |
+| `nominal` | Each built-in calendar in every year its publisher lists; joint calendars of two built-in calendars, and of a built-in calendar and a user list; every weekend number and a weekend string; every convention and alias |
+| `boundary` | Each observance rule, both weekend days; each exception and the days around it; the first year of Juneteenth; 2000-01-01 and 2199-12-31 and one day beyond each; walks that end on a month's last and first day; shifts of 0, 1 and -1 from a closed day; equal dates and dates one day apart; runs of closed days across a month end for the modified conventions |
+| `invalid` | Every planned [calendar condition](DATA_CONTRACT.md#calendar-conditions) of every argument a function takes, and the existing conditions of its date and integer arguments |
+
+- **Oracle:** Excel's `WORKDAY.INTL` and `NETWORKDAYS.INTL` compute the
+  `independent` values of `CALC-12` to `CALC-14`, with user holiday lists. A
+  built-in calendar is passed to them as its list of holidays, so the oracle
+  checks the walk and the counting, and the publishers' lists check the
+  holidays. The implementing issue registers the functions as an `IMPL-`
+  source and adds them to the [allowed functions](EXCEL_ORACLE.md).
+- **Completeness:** the implementing issues add the business-day functions to
+  the [completeness policy](#date-layer-completeness), with the conditions
+  each argument needs, when the conditions join the registry.
 
 ## Traceability
 
