@@ -10,6 +10,7 @@ and the evidence they require, show that the figures are right.
 | [📚 Sources](SOURCES.md) | Every regulatory and technical source a rule relies on, the version used, and whether it has been verified. |
 | [🧾 Data contract](DATA_CONTRACT.md) | The input datasets, their layout, units and validation, and how an import is traced. |
 | [🧮 Calculation contracts](CALCULATION_CONTRACTS.md) | For each calculation: inputs, rules with their sources, outputs, limits and failure behaviour. |
+| [📅 Built-in calendars](CALENDARS.md) | The holidays, observance rules, exceptions and coverage of each built-in calendar, with their sources. |
 | [✅ Validation plan](VALIDATION_PLAN.md) | Who checks what, the reference values and cross-checks for each calculation, how each rule traces to its procedure, cases and status, what an evidence record contains, and which Excel host behaviour has been measured. |
 | [🧪 Numerical test cases](TEST_CASES.md) | The format of the synthetic inputs and expected results, with their provenance and tolerances, that the checks enforce. |
 | [📊 Workbook contract](WORKBOOK_CONTRACT.md) | The workbook's sheets, code names, defined names and areas, what each operation writes, and how a failure marks earlier results. |
@@ -38,7 +39,9 @@ The workbook's scope, feature by feature:
 | Date from a pillar token | Supported | `CALC-08` | `ON` and `TN` are calendar days |
 | Pillar token from two dates | Supported | `CALC-09` | Weeks up to `3W`; `FLOOR`, `CEILING` or `NEAREST` |
 | Date system of the calling workbook | Supported | `CALC-10` | The 1904 date system is refused, never converted |
-| Calendars, holidays and business days | Not supported | — | Later milestones; no `KPR_Dates_*` function takes a calendar |
+| Holiday calendars | Supported | `CALC-11`, `CALC-16` | `EUTA`, `USNY`, `USGS`, `NYSE`, `GBLO` from 2000 to 2199, user holiday lists and joint calendars ([built-in calendars](CALENDARS.md)); planned for v0.3.0 |
+| Weekends and business days | Supported | `CALC-12` to `CALC-14` | Excel's weekend convention; planned for v0.3.0 |
+| Roll conventions | Supported | `CALC-15` | Following, Modified Following, Preceding, Modified Preceding, Unadjusted; planned for v0.3.0 |
 | Day-count conventions and schedules | Not supported | — | Later milestones |
 
 - **Supported:** in scope. The workbook calculates it, as the named
