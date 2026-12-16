@@ -847,7 +847,9 @@ early-close or half-day list; names in English.
 
 **Failure behaviour:** `calendar_listing_status` holds the condition: the
 date value conditions, the calendar conditions, `CALENDAR_COVERAGE`,
-`HOLIDAYS_NONE` and `CAPACITY_EXCEEDED` for a list of more than 100,000 rows.
+`HOLIDAYS_NONE` and `CAPACITY_EXCEEDED` for a list of more than 50,000 rows:
+two columns make 100,001 elements or more, which the
+[common cap](#arrays-and-evaluation) refuses.
 
 **Validation:** the [validation plan](VALIDATION_PLAN.md#business-day-coverage).
 
