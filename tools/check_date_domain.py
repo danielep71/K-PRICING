@@ -30,6 +30,7 @@ show each rule rejecting a defect.
 from __future__ import annotations
 
 import argparse
+import functools
 import re
 import sys
 from collections.abc import Mapping, Sequence
@@ -97,13 +98,14 @@ def split_arguments(text: str) -> list[str]:
     return parts
 
 
-def code_lines(text: str) -> list[tuple[int, str]]:
+@functools.lru_cache(maxsize=256)
+def code_lines(text: str) -> tuple[tuple[int, str], ...]:
     """Each logical line without its comment, strings blanked, with its first line's number.
 
     A statement continued with " _" is one logical line, so a call written over several
-    lines is read whole."""
-    return [(first, code) for first, _, kind, code
-            in logical_units(text.split("\n"), blank_strings=True) if kind == "code"]
+    lines is read whole. Every rule reads the same components, so a text is split once."""
+    return tuple((first, code) for first, _, kind, code
+                 in logical_units(text.split("\n"), blank_strings=True) if kind == "code")
 
 
 NUMBER = re.compile(r"[+-]?\s*(?:(?P<hex>&[hH][0-9A-Fa-f]+)|(?P<octal>&[oO][0-7]+)"

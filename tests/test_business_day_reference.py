@@ -1,0 +1,190 @@
+"""Tests that the business-day reference agrees with Excel's examples and with the suite.
+
+The VBA of CORE_BusinessDays runs only in Excel, so its suite,
+tests/modules/TEST_CoreBusinessDays.bas, holds its expected values as literals. These tests
+keep those literals honest without Excel:
+
+- the reference of tests/derivations/business_day_reference.py reproduces the published
+  examples of WORKDAY.INTL and NETWORKDAYS.INTL (SRC-52, SRC-53);
+- the count of CALC-14 is NETWORKDAYS.INTL without the start date, and is the shift of
+  CALC-13 from the start to the end;
+- every literal call of the suite's text helpers, with its expected text, equals the
+  reference.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import random
+import re
+import sys
+import unittest
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests" / "derivations"))
+
+import business_day_reference as reference  # noqa: E402
+
+SUITE = ROOT / "tests/modules/TEST_CoreBusinessDays.bas"
+
+D = dt.date
+JAN_2_AND_16 = [D(2006, 1, 2), D(2006, 1, 16)]
+
+# The examples of the two Microsoft support pages, read on 2026-12-17.
+WORKDAY_INTL_EXAMPLES = (
+    # SRC-52: =WORKDAY.INTL(DATE(2012,1,1),90,11) is 41013, and
+    # =TEXT(WORKDAY.INTL(DATE(2012,1,1),30,17),"m/dd/yyyy") is 2/05/2012.
+    (D(2012, 1, 1), 90, 11, D(2012, 4, 14)),
+    (D(2012, 1, 1), 30, 17, D(2012, 2, 5)),
+)
+Weekend = int | str
+NETWORKDAYS_INTL_EXAMPLES: tuple[tuple[dt.date, dt.date, Weekend, list[dt.date], int], ...] = (
+    # SRC-53: 22, -21, 22 with weekend 7 and two holidays, 20 with "0010001".
+    (D(2006, 1, 1), D(2006, 1, 31), 1, [], 22),
+    (D(2006, 2, 28), D(2006, 1, 31), 1, [], -21),
+    (D(2006, 1, 1), D(2006, 2, 1), 7, JAN_2_AND_16, 22),
+    (D(2006, 1, 1), D(2006, 2, 1), "0010001", JAN_2_AND_16, 20),
+)
+
+HELPERS = ("WeekendText", "HolidayText", "BusinessText", "AddText", "BetweenText")
+ASSERTION = re.compile(
+    r'TEST_Harness\.AssertEqualText "(?P<name>[^"]+)", "(?P<expected>[^"]*)", '
+    r"(?P<helper>\w+)\((?P<args>.*)\)$")
+LITERAL = re.compile(r'"[^"]*"|-?\d+(?:\.\d+)?#?')
+
+
+def serial(day: dt.date) -> int:
+    return (day - dt.date(1899, 12, 30)).days
+
+
+def statements(path: Path) -> list[str]:
+    """The suite's lines with continued statements joined."""
+    joined, pending = [], ""
+    for line in path.read_text(encoding="cp1252").splitlines():
+        if line.lstrip().startswith("'"):
+            continue
+        if line.endswith(" _"):
+            pending += line[:-2].strip() + " "
+            continue
+        joined.append(pending + line.strip())
+        pending = ""
+    return joined
+
+
+def literal_args(text: str) -> list[Any] | None:
+    """The arguments when every one is a string or number literal, else None."""
+    parts = [part.strip() for part in re.split(r",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", text)]
+    values: list[Any] = []
+    for part in parts:
+        if not LITERAL.fullmatch(part):
+            return None
+        if part.startswith('"'):
+            values.append(part[1:-1])
+        elif "." in part:
+            values.append(float(part.rstrip("#")))
+        else:
+            values.append(int(part.rstrip("#")))
+    return values
+
+
+def mark(text: str) -> str:
+    """The suite's form of a reference result: a condition starts with !."""
+    if text in ("TRUE", "FALSE") or not re.fullmatch(r"[A-Z_]+", text):
+        return text
+    return "!" + text
+
+
+def recompute(helper: str, args: list[Any]) -> str:
+    if helper == "WeekendText":
+        return mark(reference.flags_text(args[0]))
+    if helper == "HolidayText":
+        return mark(reference.is_holiday(*args))
+    if helper == "BusinessText":
+        return mark(reference.is_business_day(*args))
+    if helper == "AddText":
+        return mark(reference.add_business_days(*args))
+    return mark(reference.business_days_between(*args))
+
+
+class PublishedExampleTest(unittest.TestCase):
+    def test_the_reference_gives_the_workday_intl_examples(self) -> None:
+        for start, days, weekend, expected in WORKDAY_INTL_EXAMPLES:
+            with self.subTest(start=start, days=days, weekend=weekend):
+                self.assertEqual(reference.workday_intl(start, days, weekend, []), expected)
+        self.assertEqual(serial(D(2012, 4, 14)), 41013)
+        self.assertEqual(serial(D(2012, 2, 5)), 40944)
+
+    def test_the_reference_gives_the_networkdays_intl_examples(self) -> None:
+        for start, end, weekend, holidays, expected in NETWORKDAYS_INTL_EXAMPLES:
+            with self.subTest(start=start, end=end, weekend=weekend):
+                self.assertEqual(
+                    reference.networkdays_intl(start, end, weekend, holidays), expected)
+
+    def test_a_weekend_number_excel_does_not_know_is_refused(self) -> None:
+        # SRC-52: =WORKDAY.INTL(DATE(2012,1,1),30,0) is #NUM!; the library refuses the control.
+        self.assertEqual(reference.flags_text(0), "CONTROL_TOKEN_UNKNOWN")
+
+
+class ContractTest(unittest.TestCase):
+    def test_the_count_is_networkdays_intl_without_the_start(self) -> None:
+        rng = random.Random(14)
+        for _ in range(300):
+            weekend = rng.choice(list[Weekend]([1, 2, 7, 11, 17, "0010001", "0000000"]))
+            start = D(2000, 1, 1) + dt.timedelta(days=rng.randrange(0, 73000))
+            end = start + dt.timedelta(days=rng.randrange(-60, 61))
+            holidays = [start + dt.timedelta(days=rng.randrange(-60, 61)) for _ in range(3)]
+            spec = "|".join(day.isoformat() for day in holidays)
+            opens = reference.is_business_day(spec, start.isoformat(), weekend) == "TRUE"
+            count = int(reference.business_days_between(
+                spec, start.isoformat(), end.isoformat(), weekend))
+            excel = reference.networkdays_intl(start, end, weekend, holidays)
+            sign = -1 if end < start else 1
+            with self.subTest(start=start, end=end, weekend=weekend):
+                self.assertEqual(excel, count + sign * opens if end != start else int(opens))
+
+    def test_the_count_is_the_shift_that_reaches_the_end(self) -> None:
+        rng = random.Random(13)
+        for _ in range(300):
+            spec = rng.choice(["EUTA", "USNY+GBLO", "NONE", "NYSE|2026-12-28"])
+            weekend = rng.choice(list[Weekend]([1, 7, 11, "0010001"]))
+            start = D(2002, 1, 1) + dt.timedelta(days=rng.randrange(0, 71000))
+            shift = rng.randrange(-300, 301)
+            end = reference.add_business_days(spec, start.isoformat(), shift, weekend)
+            with self.subTest(spec=spec, start=start, shift=shift, weekend=weekend):
+                self.assertEqual(
+                    reference.business_days_between(spec, start.isoformat(), end, weekend),
+                    str(shift))
+
+
+class SuiteLiteralTest(unittest.TestCase):
+    def test_every_literal_call_of_the_suite_is_the_reference(self) -> None:
+        checked = {helper: 0 for helper in HELPERS}
+        for line in statements(SUITE):
+            match = ASSERTION.search(line)
+            if not match or match["helper"] not in HELPERS:
+                continue
+            args = literal_args(match["args"])
+            if args is None:
+                # Only the weekend case passes values that are not literals: types and Empty.
+                self.assertEqual(match["helper"], "WeekendText", line)
+                continue
+            with self.subTest(name=match["name"]):
+                self.assertEqual(match["expected"], recompute(match["helper"], args))
+            checked[match["helper"]] += 1
+        self.assertGreaterEqual(checked["WeekendText"], 30)
+        self.assertGreaterEqual(checked["HolidayText"], 30)
+        self.assertGreaterEqual(checked["BusinessText"], 20)
+        self.assertGreaterEqual(checked["AddText"], 70)
+        self.assertGreaterEqual(checked["BetweenText"], 35)
+
+    def test_the_suite_holds_the_published_examples(self) -> None:
+        text = "\n".join(statements(SUITE))
+        self.assertIn('"2012-04-14", AddText("NONE", "2012-01-01", 90, 11)', text)
+        self.assertIn('"2012-02-05", AddText("NONE", "2012-01-01", 30, 17)', text)
+        self.assertIn('"-20", BetweenText("NONE", "2006-02-28", "2006-01-31", 1)', text)
+
+
+if __name__ == "__main__":
+    unittest.main()
