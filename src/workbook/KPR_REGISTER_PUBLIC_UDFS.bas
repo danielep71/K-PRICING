@@ -8,7 +8,7 @@ Option Private Module
 ' MODULE: KPR_REGISTER_PUBLIC_UDFS
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   The Excel adapter that registers the 22 KPR_Dates_* worksheet functions with the host: a
+'   The Excel adapter that registers the 27 KPR_Dates_* worksheet functions with the host: a
 '   category, a description and one description per argument in the Insert Function dialog.
 '
 ' WHY THIS EXISTS
@@ -24,8 +24,8 @@ Option Private Module
 '
 ' BEHAVIOR
 '   Provides:
-'     - RegisterFunctions        registers the 22 functions under the category CATEGORY_NAME
-'     - UnregisterFunctions      returns the 22 functions to the User Defined category with no
+'     - RegisterFunctions        registers the 27 functions under the category CATEGORY_NAME
+'     - UnregisterFunctions      returns the 27 functions to the User Defined category with no
 '                                description
 '     - TryRegisterFunction      registers one function by its name
 '     - LastReport               the functions Excel refused at the last call, and why
@@ -34,7 +34,7 @@ Option Private Module
 '   Registration is repeatable: every call sets the same options again, so no call adds an
 '   entry.
 '   The descriptions are the purposes and the argument texts of the facade's documentation,
-'   which restate calculation contracts CALC-02 to CALC-10.
+'   which restate calculation contracts CALC-02 to CALC-14.
 '
 ' ERROR POLICY
 '   No member raises; a failure of one function is counted and reported by LastReport, never
@@ -42,7 +42,7 @@ Option Private Module
 '
 ' DEPENDENCIES
 '   The Excel object model (Application.MacroOptions, ThisWorkbook.Name). Calculation
-'   contracts: CALC-02 to CALC-10; public API: docs/PUBLIC_API.txt, [supported]
+'   contracts: CALC-02 to CALC-14; public API: docs/PUBLIC_API.txt, [supported]
 '
 ' NOTES
 '   - The names are those of the facade: the functions are addressed through the workbook
@@ -55,14 +55,14 @@ Option Private Module
 '     empties it
 '
 ' UPDATED
-'   2026-12-02
+'   2026-12-17
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' PUBLIC CONSTANTS
 '------------------------------------------------------------------------------
     'The number of functions the module registers
-    Public Const FUNCTION_COUNT As Long = 22    'The 22 KPR_Dates_* functions
+    Public Const FUNCTION_COUNT As Long = 27    'The 27 KPR_Dates_* functions
 
 '------------------------------------------------------------------------------
 ' PRIVATE CONSTANTS
@@ -87,6 +87,10 @@ Option Private Module
         "A month, 1 to 12; a scalar, an array or a Range."    'Month
     Private Const ARG_WEEKDAY           As String = _
         "A weekday number, 1 to 7, in the weekday base; a scalar, an array or a Range."    'Weekday
+    Private Const ARG_CALENDAR          As String = _
+        "Codes or aliases, joined with + if several, and user holiday dates with an optional description beside each: a scalar, or a Range or array of one or two columns, read whole for the call."    'Calendar
+    Private Const ARG_WEEKEND           As String = _
+        "The weekend, with the convention of WORKDAY.INTL: 1 to 7, 11 to 17, or seven characters 0 or 1, Monday first; one cell or element at most, default 1, Saturday and Sunday."    'Weekend
 
 '------------------------------------------------------------------------------
 ' PRIVATE STATE
@@ -110,7 +114,7 @@ Public Function RegisterFunctions() As Long
 '                            REGISTER THE FUNCTIONS
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Registers the 22 worksheet functions: category, description and argument descriptions.
+'   Registers the 27 worksheet functions: category, description and argument descriptions.
 '
 ' WHY THIS EXISTS
 '   The Insert Function dialog and the argument help read what MacroOptions stores.
@@ -175,7 +179,7 @@ Public Function UnregisterFunctions() As Long
 '                           UNREGISTER THE FUNCTIONS
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Returns the 22 worksheet functions to the User Defined category with no description.
+'   Returns the 27 worksheet functions to the User Defined category with no description.
 '
 ' WHY THIS EXISTS
 '   A workbook that is closed, or a template that is removed, must not leave descriptions
@@ -255,7 +259,7 @@ Public Function TryRegisterFunction(ByVal FunctionName As String) As Boolean
 '
 ' INPUTS
 '   FunctionName
-'     The name of a function; one of the 22 gets its description and argument descriptions,
+'     The name of a function; one of the 27 gets its description and argument descriptions,
 '     any other name only the category.
 '
 ' RETURNS
@@ -264,9 +268,9 @@ Public Function TryRegisterFunction(ByVal FunctionName As String) As Boolean
 '     function and the host's error.
 '
 ' BEHAVIOR
-'   Starts a new report, finds the function among the 22, ignoring case, and gives
+'   Starts a new report, finds the function among the 27, ignoring case, and gives
 '   MacroOptions its category, description and argument descriptions, or the category alone
-'   for a name outside the 22.
+'   for a name outside the 27.
 '
 ' ERROR POLICY
 '   Does not raise.
@@ -297,7 +301,7 @@ Public Function TryRegisterFunction(ByVal FunctionName As String) As Boolean
 '------------------------------------------------------------------------------
     'Start a new report
         mLastReport = vbNullString
-    'Describe one of the 22 functions; any other name keeps no description
+    'Describe one of the 27 functions; any other name keeps no description
         For Index = 1 To FUNCTION_COUNT
             Describe Index, Known, Summary, ArgTexts
             If VBA.StrComp(Known, FunctionName, vbTextCompare) = 0 Then Exit For
@@ -508,7 +512,7 @@ Private Sub Describe( _
 '   - tests/test_register_contract.py compares every text with the facade and its signature
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-17
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -650,6 +654,41 @@ Private Sub Describe( _
                 FunctionName = "KPR_Dates_HostDateSystem"
                 Summary = "Returns the date system of the calling workbook: 1900 or 1904."
                 ArgTexts = Empty
+            Case 23
+                FunctionName = "KPR_Dates_IsWeekend"
+                Summary = "Tests whether a date falls on a closed weekday of the weekend."
+                ArgTexts = VBA.Array( _
+                    ARG_DATE, _
+                    ARG_WEEKEND)
+            Case 24
+                FunctionName = "KPR_Dates_IsHoliday"
+                Summary = "Tests whether a date is a holiday of a calendar."
+                ArgTexts = VBA.Array( _
+                    ARG_DATE, _
+                    ARG_CALENDAR)
+            Case 25
+                FunctionName = "KPR_Dates_IsBusinessDay"
+                Summary = "Tests whether a date is a business day: neither on the weekend nor a holiday of the calendar."
+                ArgTexts = VBA.Array( _
+                    ARG_DATE, _
+                    ARG_CALENDAR, _
+                    ARG_WEEKEND)
+            Case 26
+                FunctionName = "KPR_Dates_AddBusinessDays"
+                Summary = "Returns the date a signed number of business days away."
+                ArgTexts = VBA.Array( _
+                    ARG_DATE, _
+                    "A signed whole number of business days; a scalar, an array or a Range.", _
+                    ARG_CALENDAR, _
+                    ARG_WEEKEND)
+            Case 27
+                FunctionName = "KPR_Dates_BusinessDaysBetween"
+                Summary = "Returns the signed number of business days from one date to another."
+                ArgTexts = VBA.Array( _
+                    ARG_DATE, _
+                    "A date, read as StartDate.", _
+                    ARG_CALENDAR, _
+                    ARG_WEEKEND)
             Case Else
                 'An unknown position describes nothing: the empty texts above stand
         End Select

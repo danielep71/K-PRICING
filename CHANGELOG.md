@@ -98,7 +98,17 @@ Use only the categories an entry needs.
   [conditions table](docs/methodology/DATA_CONTRACT.md#conditions). The VBA
   suite `core-business-days` tests it against a Python reference that walks
   day by day and reproduces Microsoft's published examples; it has not run in
-  Excel yet. No worksheet function uses it yet
+  Excel yet ([#91](https://github.com/danielep71/K-PRICING/issues/91)).
+- Five business-day worksheet functions in the facade
+  `KPR_DATES_BUSINESS_DAYS`: `KPR_Dates_IsWeekend`, `KPR_Dates_IsHoliday`,
+  `KPR_Dates_IsBusinessDay`, `KPR_Dates_AddBusinessDays` and
+  `KPR_Dates_BusinessDaysBetween`, on dates, arrays and Ranges, with a
+  `Calendar` read whole for the call and `Opt_Weekend` as in
+  `WORKDAY.INTL`. They are registered with the other 22, under *KPR Dates*,
+  and the **Functions** menus show them in a *Business days* group. The VBA
+  suite `business-days` calls them as a worksheet would; it has not run in
+  Excel yet, and the comparison with `WORKDAY.INTL` and `NETWORKDAYS.INTL`
+  is still to come
   ([#91](https://github.com/danielep71/K-PRICING/issues/91)).
 
 ## [0.2.0] - 2026-12-18
