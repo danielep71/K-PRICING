@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-result-coverage",
+  "synthetic": true,
+  "description": "A date outside the coverage of GBLO.",
+  "category": "invalid",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:1999-06-01",
+    "str:\"GBLO\""
+  ]
+}

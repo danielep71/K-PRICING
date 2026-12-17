@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isweekend-default-monday",
+  "synthetic": true,
+  "description": "Monday under the omitted weekend, 1.",
+  "category": "nominal",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsWeekend",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-21"
+  ]
+}

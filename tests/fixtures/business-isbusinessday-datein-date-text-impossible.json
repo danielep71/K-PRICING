@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isbusinessday-datein-date-text-impossible",
+  "synthetic": true,
+  "description": "DateIn is an ISO text of a date that does not exist.",
+  "category": "invalid",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsBusinessDay",
+  "context": "direct",
+  "arguments": [
+    "str:\"2026-02-30\"",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

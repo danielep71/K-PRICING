@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-user-list-miss",
+  "synthetic": true,
+  "description": "A date that the user list does not hold.",
+  "category": "nominal",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:2026-06-03",
+    "arr2:2x1[date:2026-06-02;num:46249]"
+  ]
+}

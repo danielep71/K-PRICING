@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-euta-minus-1",
+  "synthetic": true,
+  "description": "One business day before the Monday after Christmas under EUTA.",
+  "category": "nominal",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-28",
+    "num:-1",
+    "str:\"EUTA\""
+  ]
+}

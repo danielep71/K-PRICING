@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-datein-date-text-format",
+  "synthetic": true,
+  "description": "DateIn is text in no date form.",
+  "category": "invalid",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "str:\"25 Dec 2026\"",
+    "str:\"EUTA\""
+  ]
+}

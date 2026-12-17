@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isbusinessday-result-coverage",
+  "synthetic": true,
+  "description": "A date outside the coverage of USGS.",
+  "category": "invalid",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsBusinessDay",
+  "context": "direct",
+  "arguments": [
+    "date:2250-06-01",
+    "str:\"USGS\""
+  ]
+}

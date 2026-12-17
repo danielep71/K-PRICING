@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isbusinessday-none-window-first",
+  "synthetic": true,
+  "description": "The window's first day under NONE.",
+  "category": "boundary",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsBusinessDay",
+  "context": "direct",
+  "arguments": [
+    "date:1900-03-01",
+    "str:\"NONE\""
+  ]
+}

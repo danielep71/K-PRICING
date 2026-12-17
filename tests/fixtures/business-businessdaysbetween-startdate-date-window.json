@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-businessdaysbetween-startdate-date-window",
+  "synthetic": true,
+  "description": "StartDate is serial 60, before 1900-03-01.",
+  "category": "invalid",
+  "calculation": "CALC-14",
+  "function": "KPR_Dates_BusinessDaysBetween",
+  "context": "direct",
+  "arguments": [
+    "num:60",
+    "date:2027-01-04",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-usgs-columbus",
+  "synthetic": true,
+  "description": "Columbus Day under USGS.",
+  "category": "nominal",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:2026-10-12",
+    "str:\"USGS\""
+  ]
+}

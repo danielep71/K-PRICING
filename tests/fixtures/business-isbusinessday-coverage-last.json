@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isbusinessday-coverage-last",
+  "synthetic": true,
+  "description": "The coverage's last day under a joint calendar.",
+  "category": "boundary",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsBusinessDay",
+  "context": "direct",
+  "arguments": [
+    "date:2199-12-31",
+    "str:\"USNY+GBLO\""
+  ]
+}

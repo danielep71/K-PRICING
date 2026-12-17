@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-usny-independence-saturday",
+  "synthetic": true,
+  "description": "The Friday before a Saturday Independence Day under USNY.",
+  "category": "nominal",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:2026-07-03",
+    "str:\"USNY\""
+  ]
+}

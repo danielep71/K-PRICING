@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isweekend-weekend-within-tolerance",
+  "synthetic": true,
+  "description": "A weekend number within the integer tolerance of 1.",
+  "category": "boundary",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsWeekend",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-19",
+    "num:1.0000000001"
+  ]
+}

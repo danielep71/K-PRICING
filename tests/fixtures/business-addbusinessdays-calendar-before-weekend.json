@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-calendar-before-weekend",
+  "synthetic": true,
+  "description": "Calendar is read before Opt_Weekend.",
+  "category": "invalid",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-24",
+    "num:1",
+    "str:\"EUR\"",
+    "num:8"
+  ]
+}

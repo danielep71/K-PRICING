@@ -23,7 +23,8 @@ import gen_excel_oracle_suite  # noqa: E402
 
 POLICY = ROOT / ".github/excel-evidence-policy.json"
 DOC = ROOT / "docs/methodology/EXCEL_ORACLE.md"
-FORMULA = re.compile(r'Sheet\.Evaluate\("([^"]*)"\)')
+# A formula is a VBA string literal: a quote inside it is doubled.
+FORMULA = re.compile(r'Sheet\.Evaluate\("((?:[^"]|"")*)"\)')
 CALLED = re.compile(r"([A-Z][A-Z0-9.]*)\(")
 
 
@@ -36,15 +37,15 @@ class ExcelOracleSuiteTest(unittest.TestCase):
         self.assertEqual(gen_excel_oracle_suite.main(["--check"]), 0)
 
     def test_formulas_call_only_the_allowed_functions(self) -> None:
-        formulas = FORMULA.findall(module_text())
+        formulas = [text.replace('""', '"') for text in FORMULA.findall(module_text())]
         self.assertTrue(formulas)
         called = {name for text in formulas for name in CALLED.findall(text)}
         self.assertLessEqual(called, set(gen_excel_oracle_suite.ALLOWED))
 
     def test_a_formula_outside_the_list_is_seen(self) -> None:
-        called = set(CALLED.findall("DATEVALUE(A1)+NETWORKDAYS.INTL(B1,C1)"))
+        called = set(CALLED.findall("DATEVALUE(A1)+NETWORKDAYS(B1,C1)+WORKDAY.INTL(B1,1)"))
         self.assertEqual(called - set(gen_excel_oracle_suite.ALLOWED),
-                         {"DATEVALUE", "NETWORKDAYS.INTL"})
+                         {"DATEVALUE", "NETWORKDAYS"})
 
     def test_the_module_names_no_procedure_of_the_date_layer(self) -> None:
         text = module_text()
@@ -81,7 +82,10 @@ class ExcelOracleSuiteTest(unittest.TestCase):
             for output in expected.get("outputs", []):
                 if output["reference"]["source"] == "IMPL-01":
                     cited[expected["fixture"]] = output
-        self.assertEqual(sorted(cited), sorted(covered))
+        # The business-day cases (WORKDAY.INTL, NETWORKDAYS.INTL) are covered before an
+        # Excel run computed them: they stay illustrative until one passes (#91).
+        pending = {case_id for case_id, case in covered.items() if ".INTL(" in case["formula"]}
+        self.assertEqual(sorted(cited), sorted(set(covered) - pending))
         for case_id, output in cited.items():
             with self.subTest(case=case_id):
                 case = covered[case_id]

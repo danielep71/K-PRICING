@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isweekend-weekend-token-unknown",
+  "synthetic": true,
+  "description": "Opt_Weekend is weekend number 8, which Excel does not define.",
+  "category": "invalid",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsWeekend",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-19",
+    "num:8"
+  ]
+}

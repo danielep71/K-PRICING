@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-list-window-edges",
+  "synthetic": true,
+  "description": "A user list holding the window's first and last days.",
+  "category": "boundary",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:9999-12-31",
+    "arr2:2x1[date:1900-03-01;date:9999-12-31]"
+  ]
+}

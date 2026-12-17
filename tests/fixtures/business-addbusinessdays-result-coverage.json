@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-result-coverage",
+  "synthetic": true,
+  "description": "A walk from the coverage's last day.",
+  "category": "invalid",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2199-12-31",
+    "num:1",
+    "str:\"NYSE\""
+  ]
+}

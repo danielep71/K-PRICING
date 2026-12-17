@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-gblo-substitute",
+  "synthetic": true,
+  "description": "The substitute day of a Boxing Day that falls on a Sunday under GBLO.",
+  "category": "boundary",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:2027-12-28",
+    "str:\"GBLO\""
+  ]
+}

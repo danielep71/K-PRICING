@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-euta-christmas",
+  "synthetic": true,
+  "description": "Christmas Day under EUTA.",
+  "category": "nominal",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-25",
+    "str:\"EUTA\""
+  ]
+}

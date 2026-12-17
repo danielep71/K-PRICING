@@ -159,10 +159,10 @@ variant, so an `invalid` case needs a `_status` text output in each variant.
 
 ## Worksheet-function cases
 
-The cases of the date layer's 22 worksheet functions call a function, not a
-calculation over datasets. Their arguments are worksheet values, which the
-[fixture format](#fixture-format) cannot hold: an Excel error, `Empty`, a
-`Date`, an array, or a number where a date is expected.
+The cases of the 27 worksheet functions of the date layer and the business
+days call a function, not a calculation over datasets. Their arguments are
+worksheet values, which the [fixture format](#fixture-format) cannot hold: an
+Excel error, `Empty`, a `Date`, an array, or a number where a date is expected.
 
 ```json
 {
@@ -182,7 +182,7 @@ calculation over datasets. Their arguments are worksheet values, which the
 | Rule | Detail |
 | --- | --- |
 | Envelope | `schema_version` (1), `kind` (`test-call-fixture`), `id`, `synthetic` (`true`), `description`, `category`, `calculation`, `function`, `context` and `arguments` are required, and no other key is allowed. Every key is checked in every category: what an `invalid` case breaks is an argument's value, not the fixture |
-| Function | A function of the table of [date-layer contracts](CALCULATION_CONTRACTS.md#date-layer-contracts); `calculation` is its contract |
+| Function | A function of the table of [date-layer contracts](CALCULATION_CONTRACTS.md#date-layer-contracts) or of [business-day contracts](CALCULATION_CONTRACTS.md#business-day-contracts); `calculation` is its contract |
 | Context | The caller: `direct` (a call from VBA, under the 1900 serial contract), `ws1900` or `ws1904` (a worksheet formula in a workbook on that date system) |
 | Arguments | The arguments in signature order, each an encoded value (below), at least the required ones and at most all of them. An optional argument left out is not listed, so only trailing ones can be left out |
 

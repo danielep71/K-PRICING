@@ -130,6 +130,8 @@ Every argument needs a case for each condition of its kind:
 | `Pillar` | pillar | `PILLAR_TYPE_REJECTED`, `PILLAR_TOKEN_MALFORMED`, `PILLAR_DUPLICATE_UNIT`, `PILLAR_ALIAS_SIGNED`, `INPUT_BLANK_REQUIRED`, `INPUT_ERROR_PROPAGATED` |
 | `Opt_WeekBaseMonday`, `Opt_KeepEOM` | bool-control | `CONTROL_TYPE_REJECTED`, `CONTROL_NOT_SCALAR`, `CONTROL_ERROR_PROPAGATED` |
 | `Opt_Rounding` | rounding-control | `CONTROL_TYPE_REJECTED`, `CONTROL_NOT_SCALAR`, `CONTROL_ERROR_PROPAGATED`, `CONTROL_TOKEN_UNKNOWN` |
+| `Calendar` | calendar | `SETTING_BLANK`, `CALENDAR_UNKNOWN`, `CALENDAR_TYPE_REJECTED`, `CALENDAR_LIST_WINDOW`, `CALENDAR_LIST_SHAPE`, `CALENDAR_ERROR_PROPAGATED` |
+| `Opt_Weekend` | weekend-control | `CONTROL_TYPE_REJECTED`, `CONTROL_NOT_SCALAR`, `CONTROL_ERROR_PROPAGATED`, `CONTROL_TOKEN_UNKNOWN`, `WEEKEND_NO_BUSINESS_DAY` |
 
 Every value-taking function also needs `HOST_DATE1904`, `SHAPE_UNSUPPORTED`
 and `CAPACITY_EXCEEDED`, a function of two or more value arguments
@@ -147,6 +149,10 @@ and `CAPACITY_EXCEEDED`, a function of two or more value arguments
 | `KPR_Dates_LastWeekdayOfMonth` | `RESULT_WINDOW` |
 | `KPR_Dates_DateFromPillar` | `PILLAR_AGGREGATE_RANGE` |
 | `KPR_Dates_PillarFromDates` | `RESULT_WINDOW` |
+| `KPR_Dates_IsHoliday` | `CALENDAR_COVERAGE` |
+| `KPR_Dates_IsBusinessDay` | `CALENDAR_COVERAGE` |
+| `KPR_Dates_AddBusinessDays` | `CALENDAR_COVERAGE`, `RESULT_WINDOW` |
+| `KPR_Dates_BusinessDaysBetween` | `CALENDAR_COVERAGE` |
 
 `HOST_UNRESOLVED` needs a worksheet host whose date system cannot be read, and
 `ERR_UNMAPPED_CONDITION` a defect: no case can hold either, so they are VBA
@@ -264,11 +270,14 @@ written by the issue that implements the function
   `independent` values of `CALC-12` to `CALC-14`, with user holiday lists. A
   built-in calendar is passed to them as its list of holidays, so the oracle
   checks the walk and the counting, and the publishers' lists check the
-  holidays. The implementing issue registers the functions as an `IMPL-`
-  source and adds them to the [allowed functions](EXCEL_ORACLE.md).
-- **Completeness:** the implementing issues add the business-day functions to
-  the [completeness policy](#date-layer-completeness), with the conditions
-  each argument needs, when the conditions join the registry.
+  holidays. They are in the [allowed functions](EXCEL_ORACLE.md) from #91,
+  which covers every weekend number and four weekend strings; the values
+  they compute cite an `IMPL-` source of the register once an Excel run has
+  computed them and passed.
+- **Completeness:** the business-day functions join the
+  [completeness policy](#date-layer-completeness) as they are implemented,
+  with the conditions each argument needs: #91 adds `Calendar`,
+  `Opt_Weekend` and the five functions of `CALC-11` to `CALC-14`.
 
 ## Traceability
 
@@ -285,19 +294,19 @@ and to the test cases that test it, with its validation status:
 | `SRC-02` | Gregorian calendar, leap year | `CALC-03.3` | `CORE_Dates.DaysInYear` | — | Not validated |
 | `SRC-02` | Gregorian calendar, leap year | `CALC-03.4` | `CORE_Dates.IsLeapYear` | — | Not validated |
 | `SRC-02` | Gregorian calendar | `CALC-04.3` | `CORE_Dates.EndOfMonth`, `CORE_Dates.EndOfQuarter`, `CORE_Dates.EndOfYear` | — | Not validated |
-| `SRC-18` | Appendix V, point 2 | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | — | Not validated |
-| `SRC-19` | Holiday table and *Saturday and Sunday holidays* | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | — | Not validated |
-| `SRC-25` | Yearly tables | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | — | Not validated |
-| `SRC-34` | Rule 7.2 and footnote 6 | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | — | Not validated |
-| `SRC-41` | Bank holidays and *substitute day* | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | — | Not validated |
-| `SRC-54` | Gregorian algorithm | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | — | Not validated |
-| `SRC-52` | *weekend* argument | `CALC-12.1` | `CORE_BusinessDays.TryParseWeekend`, `CJointCalendar.SetWeekend`, `CJointCalendar.IsWeekend` | — | Not validated |
-| `SRC-52` | *weekend* and *holidays* arguments | `CALC-12.2` | `CORE_BusinessDays.TryIsBusinessDay`, `CJointCalendar.IsWeekend`, `CJointCalendar.IsHoliday` | — | Not validated |
-| `SRC-52` | *days* argument | `CALC-13.1` | `CORE_BusinessDays.TryAddBusinessDays`, `CJointCalendar.CountBusinessDays` | — | Not validated |
-| `SRC-52` | *days* argument | `CALC-13.2` | `CORE_BusinessDays.TryAddBusinessDays`, `CJointCalendar.CountBusinessDays` | — | Not validated |
-| `SRC-52` | *days* argument | `CALC-13.3` | `CORE_BusinessDays.TryAddBusinessDays` | — | Not validated |
-| `SRC-52` | *Syntax* and *Example* | `CALC-13.4` | `CORE_BusinessDays.TryAddBusinessDays`, `CORE_BusinessDays.TryReadCalendar` | — | Not validated |
-| `SRC-53` | *Remarks* and *Example* | `CALC-14.5` | `CORE_BusinessDays.TryBusinessDaysBetween`, `CJointCalendar.CountBusinessDays` | — | Not validated |
+| `SRC-18` | Appendix V, point 2 | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | `business-isholiday-euta-christmas`, `business-isholiday-euta-christmas-eve` | Exercised |
+| `SRC-19` | Holiday table and *Saturday and Sunday holidays* | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | `business-isholiday-usny-independence-saturday`, `business-isholiday-juneteenth-observed` | Exercised |
+| `SRC-25` | Yearly tables | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | `business-isholiday-usgs-columbus` | Exercised |
+| `SRC-34` | Rule 7.2 and footnote 6 | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | `business-isholiday-nyse-independence-saturday` | Exercised |
+| `SRC-41` | Bank holidays and *substitute day* | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | `business-isholiday-gblo-summer`, `business-isholiday-gblo-substitute` | Exercised |
+| `SRC-54` | Gregorian algorithm | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | `business-isholiday-array-dates` | Exercised |
+| `SRC-52` | *weekend* argument | `CALC-12.1` | `CORE_BusinessDays.TryParseWeekend`, `CJointCalendar.SetWeekend`, `CJointCalendar.IsWeekend` | `business-isweekend-code-1-saturday`, `business-isweekend-code-17-saturday`, `business-isweekend-string-friday-closed` | Exercised |
+| `SRC-52` | *weekend* and *holidays* arguments | `CALC-12.2` | `CORE_BusinessDays.TryIsBusinessDay`, `CJointCalendar.IsWeekend`, `CJointCalendar.IsHoliday` | `business-isbusinessday-euta-christmas`, `business-isbusinessday-code-7-sunday` | Exercised |
+| `SRC-52` | *days* argument | `CALC-13.1` | `CORE_BusinessDays.TryAddBusinessDays`, `CJointCalendar.CountBusinessDays` | `business-addbusinessdays-euta-christmas-eve-plus-1`, `business-addbusinessdays-code-1` | Exercised |
+| `SRC-52` | *days* argument | `CALC-13.2` | `CORE_BusinessDays.TryAddBusinessDays`, `CJointCalendar.CountBusinessDays` | `business-addbusinessdays-euta-minus-1`, `business-addbusinessdays-string-0000011` | Exercised |
+| `SRC-52` | *days* argument | `CALC-13.3` | `CORE_BusinessDays.TryAddBusinessDays` | `business-addbusinessdays-zero-on-holiday` | Exercised |
+| `SRC-52` | *Syntax* and *Example* | `CALC-13.4` | `CORE_BusinessDays.TryAddBusinessDays`, `CORE_BusinessDays.TryReadCalendar` | `business-addbusinessdays-user-list` | Exercised |
+| `SRC-53` | *Remarks* and *Example* | `CALC-14.5` | `CORE_BusinessDays.TryBusinessDaysBetween`, `CJointCalendar.CountBusinessDays` | `business-businessdaysbetween-user-list` | Exercised |
 
 - **Source and paragraph:** a `SRC-` ID of the [source register](SOURCES.md)
   and the exact paragraph, as in the step's *Source* column.
