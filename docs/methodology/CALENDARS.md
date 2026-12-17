@@ -41,7 +41,10 @@ Good Friday and Easter Monday are two days before and one day after Easter
 Sunday of the Gregorian calendar, computed for each year with the Gregorian
 Easter algorithm ([SRC-54](SOURCES.md#register)). It holds for every year of
 the coverage, and needs neither a table nor the workbook's date system: Easter
-is computed as a year, month and day, never from a serial.
+is computed as a year, month and day, never from a serial. The tests compare
+it with the published table of Easter dates for 2000 to 2099
+([SRC-55](SOURCES.md#register)); for 2100 to 2199, which no table reached
+covers, with a second, independent formulation of the algorithm.
 
 <a id="observance"></a>
 
@@ -55,7 +58,7 @@ closed (`CALC-11` step 1).
 | --- | --- | --- | --- |
 | `EUTA` | Not moved | Not moved | [SRC-17](SOURCES.md#register), *T2 opening hours*: the closing days are fixed dates, with no substitute day |
 | `USNY` | Not moved: the Reserve Banks are open on the Friday before | Moved to the Monday after | [SRC-19](SOURCES.md#register), *Saturday and Sunday holidays* |
-| `USGS` | Moved to the Friday before, except New Year's Day, which is not moved | Moved to the Monday after | [SRC-25](SOURCES.md#register), the observed dates of each year; [SRC-26](SOURCES.md#register), rows *holiday falls on a Saturday* |
+| `USGS` | Moved to the Friday before, except New Year's Day and Veterans Day, which are not moved | Moved to the Monday after | [SRC-25](SOURCES.md#register), the observed dates of each year; [SRC-26](SOURCES.md#register), rows *holiday falls on a Saturday* and *holiday occurs on a Saturday* |
 | `NYSE` | Moved to the Friday before, except New Year's Day, which is not moved: that Friday ends a yearly accounting period | Moved to the Monday after | [SRC-34](SOURCES.md#register), Rule 7.2 and its footnote 6; [SRC-33](SOURCES.md#register), footnote 2 |
 | `GBLO` | Moved to the next weekday that is not already a bank holiday | Moved to the next weekday that is not already a bank holiday | [SRC-41](SOURCES.md#register), *substitute day*; [SRC-44](SOURCES.md#register), paragraph 1 |
 
@@ -184,6 +187,9 @@ is a business day.
 - **New Year's Day on a Saturday:** 2005, 2011 and 2022 have no closure on the
   Friday before ([SRC-26](SOURCES.md#register), 2004 and 2010;
   [SRC-25](SOURCES.md#register), 2021).
+- **Veterans Day on a Saturday:** 2000, 2006, 2017 and 2023 have no closure on
+  the Friday before ([SRC-26](SOURCES.md#register), 2000 and 2006;
+  [SRC-25](SOURCES.md#register), 2017 and 2023).
 
 <a id="nyse"></a>
 
@@ -271,9 +277,16 @@ against the publisher's own list for the years it publishes, as `published`
 values: gov.uk for `GBLO` ([SRC-42](SOURCES.md#register), 2021 to 2029), the
 NYSE for `NYSE` ([SRC-33](SOURCES.md#register), 2026 to 2028), SIFMA for
 `USGS` ([SRC-25](SOURCES.md#register), 2015 to 2025, and
-[SRC-24](SOURCES.md#register)), the Federal Reserve for `USNY`
+[SRC-24](SOURCES.md#register), 2026), the Federal Reserve for `USNY`
 ([SRC-19](SOURCES.md#register), 2026 to 2030) and the ECB rule for `EUTA`; and
 every exception row above, with the days before and after it.
+
+`tests/derivations/calendar_reference.py` computes every calendar again from
+the tables of this page, apart from the VBA. `tests/test_calendar_reference.py`
+compares it with the publishers' lists, with the Easter table
+([SRC-55](SOURCES.md#register)), with the exception and code tables of
+`CORE_Calendars` and with every literal of the `core-calendars` suite
+(`tests/modules/TEST_CoreCalendars.bas`), which runs the VBA in Excel.
 
 ## Decisions
 
@@ -284,3 +297,6 @@ every exception row above, with the days before and after it.
 | 2026-12-16 | A holiday is a full closure of the calendar's settlement or trading; an early close, and a closure of the publisher's offices that its settlement does not follow, are business days | A business day is a day on which the market settles; an early close settles | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
 | 2026-12-16 | `USNY` follows the Federal Reserve Banks, not the Board: no Good Friday, a Saturday holiday not moved, and Board-only closures open | The Reserve Banks run the settlement that New York banking days serve; the Board's office closures do not stop it | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
 | 2026-12-16 | One holiday has one English name in every calendar, the statute's where there is one, with ` (observed)` on a moved date | A joint calendar names a shared holiday once | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
+| 2026-12-17 | `USGS` does not move Veterans Day from a Saturday to the Friday before, as it does not move New Year's Day | SIFMA's lists show no closure on the Friday before in 2000, 2006, 2017 and 2023, while they move the other Saturday holidays | [#90](https://github.com/danielep71/K-PRICING/issues/90) |
+| 2026-12-17 | The calendar core keeps no cache: each call builds its list of closed days again, and returns new arrays | The core holds no mutable state ([repository structure](../REPOSITORY_STRUCTURE.md)); a year is at most a few dozen dates, and a caller that needs a cache keeps its own | [#90](https://github.com/danielep71/K-PRICING/issues/90) |
+| 2026-12-17 | Easter is tested against the published table for 2000 to 2099 only, and for 2100 to 2199 by two independent formulations of the algorithm that agree | No published table for 2100 to 2199 was reached; the algorithm is the same rule for every year | [#90](https://github.com/danielep71/K-PRICING/issues/90) |

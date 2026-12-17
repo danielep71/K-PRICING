@@ -77,6 +77,17 @@ Use only the categories an entry needs.
   ([built-in calendars](docs/methodology/CALENDARS.md)). `ON` and `TN` stay
   calendar days in `KPR_Dates_DateFromPillar`. No function exists yet
   ([#89](https://github.com/danielep71/K-PRICING/issues/89)).
+- The calendar core, `CORE_Calendars`: the codes and aliases of the built-in
+  calendars, Easter, and the closed days and holiday names of each calendar
+  for any year from 2000 to 2199, with the conditions `CALENDAR_UNKNOWN` and
+  `CALENDAR_COVERAGE` in the
+  [conditions table](docs/methodology/DATA_CONTRACT.md#conditions). The VBA
+  suite `core-calendars` tests it against the publishers' lists and a Python
+  reference; it has not run in Excel yet. `USGS` does not move Veterans Day
+  from a Saturday, as SIFMA's lists show, and the
+  [built-in calendars](docs/methodology/CALENDARS.md#observance) now say so.
+  No worksheet function uses it yet
+  ([#90](https://github.com/danielep71/K-PRICING/issues/90)).
 
 ## [0.2.0] - 2026-12-18
 

@@ -53,13 +53,14 @@ Option Private Module
 '     unchanged without passing through this module. ErrForCondition refuses
 '     the propagation conditions so that a discarded incoming error cannot be
 '     hidden behind a new one
-'   - ErrNA serves the two host conditions only. It is the same Excel value as
-'     an #N/A passed in; the condition identifier tells them apart
+'   - ErrNA serves the two host conditions and CALENDAR_COVERAGE only. It is
+'     the same Excel value as an #N/A passed in; the condition identifier
+'     tells them apart
 '   - Option Private Module keeps every member out of the Excel function list.
 '     Nothing here is supported API
 '
 ' UPDATED
-'   2026-11-25
+'   2026-12-17
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -138,6 +139,10 @@ Option Private Module
         cdPillarDuplicateUnit = 72      'PILLAR_DUPLICATE_UNIT
         cdPillarAliasSigned = 73        'PILLAR_ALIAS_SIGNED
         cdPillarAggregateRange = 74     'PILLAR_AGGREGATE_RANGE
+
+        'Calendar conditions
+        cdCalendarUnknown = 80          'CALENDAR_UNKNOWN
+        cdCalendarCoverage = 85         'CALENDAR_COVERAGE
     End Enum
 
 
@@ -317,7 +322,8 @@ Public Function ErrForCondition(ByVal Condition As KPRCondition) As Variant
 '   - Contract-invalid input conditions map to #VALUE!
 '   - Well-formed input whose answer does not exist or leaves the domain maps
 '     to #NUM!
-'   - The two host date-system conditions map to #N/A
+'   - The two host date-system conditions and a date outside a calendar's
+'     coverage map to #N/A
 '   - Anything else raises
 '
 ' ERROR POLICY
@@ -335,11 +341,12 @@ Public Function ErrForCondition(ByVal Condition As KPRCondition) As Variant
 '   ErrValue, ErrNum, ErrNA. Data contract: Function arguments, Conditions
 '
 ' NOTES
-'   - The two host conditions are the only #N/A the library produces. A
-'     propagated incoming #N/A never passes through this mapper
+'   - The two host conditions and CALENDAR_COVERAGE are the only #N/A the
+'     library produces. A propagated incoming #N/A never passes through this
+'     mapper
 '
 ' UPDATED
-'   2026-11-25
+'   2026-12-17
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -374,7 +381,8 @@ Public Function ErrForCondition(ByVal Condition As KPRCondition) As Variant
                 cdPillarTypeRejected, _
                 cdPillarTokenMalformed, _
                 cdPillarDuplicateUnit, _
-                cdPillarAliasSigned
+                cdPillarAliasSigned, _
+                cdCalendarUnknown
                 ErrForCondition = ErrValue()
 
             'Well formed, but the answer does not exist or leaves the domain
@@ -386,9 +394,10 @@ Public Function ErrForCondition(ByVal Condition As KPRCondition) As Variant
                 cdCapacityExceeded
                 ErrForCondition = ErrNum()
 
-            'Result unavailable in this host configuration
+            'Result unavailable in this host configuration or calendar
             Case cdHostDate1904, _
-                cdHostUnresolved
+                cdHostUnresolved, _
+                cdCalendarCoverage
                 ErrForCondition = ErrNA()
 
             'Success sentinel, propagation conditions and unknown codes
@@ -435,7 +444,7 @@ Public Function ConditionName(ByVal Condition As KPRCondition) As String
 '   None
 '
 ' UPDATED
-'   2026-11-25
+'   2026-12-17
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -505,6 +514,10 @@ Public Function ConditionName(ByVal Condition As KPRCondition) As String
                 ConditionName = "PILLAR_ALIAS_SIGNED"
             Case cdPillarAggregateRange
                 ConditionName = "PILLAR_AGGREGATE_RANGE"
+            Case cdCalendarUnknown
+                ConditionName = "CALENDAR_UNKNOWN"
+            Case cdCalendarCoverage
+                ConditionName = "CALENDAR_COVERAGE"
             Case Else
                 ConditionName = vbNullString
         End Select
