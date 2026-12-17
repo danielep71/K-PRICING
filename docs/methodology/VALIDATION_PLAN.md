@@ -52,7 +52,7 @@ its derivation and its tolerance
 | `CALC-08` Date from pillar | The VBA suite `TEST_CoreDates`, whose values come from a Python reference and are not `published` or `independent`; the worksheet-function cases of [#11](https://github.com/danielep71/K-PRICING/issues/11), `illustrative`, run in Excel in [#13](https://github.com/danielep71/K-PRICING/issues/13); no external implementation defines pillars ([open decisions](#open-decisions)) | Evidence record per release candidate | Not validated |
 | `CALC-09` Pillar from dates | The VBA suite `TEST_CoreDates`, whose values come from a Python reference and are not `published` or `independent`; the worksheet-function cases of [#11](https://github.com/danielep71/K-PRICING/issues/11), `illustrative`, run in Excel in [#13](https://github.com/danielep71/K-PRICING/issues/13); no external implementation defines pillars ([open decisions](#open-decisions)) | Evidence record per release candidate | Not validated |
 | `CALC-10` Host date system | Three worksheet-function cases of [#11](https://github.com/danielep71/K-PRICING/issues/11), one per caller, `illustrative`, run in Excel in [#13](https://github.com/danielep71/K-PRICING/issues/13); Excel host checks ([host behaviour](#host-behaviour)) | Evidence record per release candidate | Not implemented |
-| `CALC-11` Holiday membership | Each built-in calendar against its publisher's list for the years it publishes, `published` values, and every exception row with the days around it ([built-in calendars](CALENDARS.md#validation)); planned in [#90](https://github.com/danielep71/K-PRICING/issues/90) | Evidence record per release candidate | Not implemented |
+| `CALC-11` Holiday membership | The VBA suite `TEST_CoreCalendars` ([#90](https://github.com/danielep71/K-PRICING/issues/90)): each built-in calendar against its publisher's list for the years it publishes, every exception row with the years around it, and Easter against its published table ([built-in calendars](CALENDARS.md#validation)); its literals are the publishers' lists, which `tests/test_calendar_reference.py` checks, but they are assertions of a suite, not `published` test cases; the worksheet-function cases come with `KPR_Dates_IsHoliday` ([#91](https://github.com/danielep71/K-PRICING/issues/91)) | Evidence record per release candidate | Not validated |
 | `CALC-12` Weekend and business-day tests | Excel's `WEEKDAY` and `NETWORKDAYS.INTL` over one day, for every weekend number and string, with user holiday lists; the built-in calendars through `CALC-11`; planned in [#91](https://github.com/danielep71/K-PRICING/issues/91) | Evidence record per release candidate | Not implemented |
 | `CALC-13` Business-day shifts | Excel's `WORKDAY.INTL` with the same weekend and the holidays of a user list, or of a built-in calendar written out as a list (`CALC-13` step 4); planned in [#91](https://github.com/danielep71/K-PRICING/issues/91) | Evidence record per release candidate | Not implemented |
 | `CALC-14` Business days between | Excel's `NETWORKDAYS.INTL`, less the start day when it is a business day (`CALC-14` step 5); the round trip of step 4; planned in [#91](https://github.com/danielep71/K-PRICING/issues/91) | Evidence record per release candidate | Not implemented |
@@ -238,6 +238,7 @@ reference model; every other check is a literal assertion of a VBA suite.
 | Worksheet-function cases | `date-cases` for a VBA caller; `worksheet-cases` for a worksheet caller in either date system |
 | Multi-cell results | `excel-host` (`spill`: a dynamic-array formula spills one result per row, an element's error beside its neighbours, and nothing under 1904) |
 | Function registration | `excel-host` (`registration`: registering and unregistering, each twice, reach the 22 functions and leave the session unchanged) |
+| Calendars | `core-calendars`: the codes and aliases, Easter from 2000 to 2199, the publishers' lists, the exceptions with the years around them, coverage, the holiday of a date, and the invariants of every year of every calendar |
 
 No case holds a `LongLong`: one cannot be built on a 32-bit host, so a suite
 that held one would not run there.
@@ -283,6 +284,12 @@ and to the test cases that test it, with its validation status:
 | `SRC-02` | Gregorian calendar, leap year | `CALC-03.3` | `CORE_Dates.DaysInYear` | — | Not validated |
 | `SRC-02` | Gregorian calendar, leap year | `CALC-03.4` | `CORE_Dates.IsLeapYear` | — | Not validated |
 | `SRC-02` | Gregorian calendar | `CALC-04.3` | `CORE_Dates.EndOfMonth`, `CORE_Dates.EndOfQuarter`, `CORE_Dates.EndOfYear` | — | Not validated |
+| `SRC-18` | Appendix V, point 2 | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | — | Not validated |
+| `SRC-19` | Holiday table and *Saturday and Sunday holidays* | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | — | Not validated |
+| `SRC-25` | Yearly tables | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | — | Not validated |
+| `SRC-34` | Rule 7.2 and footnote 6 | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | — | Not validated |
+| `SRC-41` | Bank holidays and *substitute day* | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | — | Not validated |
+| `SRC-54` | Gregorian algorithm | `CALC-11.1` | `CORE_Calendars.TryClosedDays`, `CORE_Calendars.TryHolidayOf` | — | Not validated |
 
 - **Source and paragraph:** a `SRC-` ID of the [source register](SOURCES.md)
   and the exact paragraph, as in the step's *Source* column.

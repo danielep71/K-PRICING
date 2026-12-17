@@ -44,7 +44,7 @@ Option Private Module
 '   since a LongLong cannot be built on a 32-bit host
 '
 ' UPDATED
-'   2026-11-25
+'   2026-12-17
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -53,7 +53,7 @@ Option Private Module
     'A complete run starts every case and evaluates every assertion once
     Private Const SUITE_NAME            As String = "core-err-parse"    'Suite name in the run log
     Private Const EXPECTED_CASES        As Long = 13                    'Cases a complete run starts
-    Private Const EXPECTED_ASSERTIONS   As Long = 632                   'Assertions a complete run evaluates
+    Private Const EXPECTED_ASSERTIONS   As Long = 636                   'Assertions a complete run evaluates
 
     'The native error numbers that the Conditions table lists
     Private Const ERROR_VALUE_CODE      As Long = 2015                  '#VALUE!
@@ -89,7 +89,7 @@ Public Sub RunCoreErrParseTests()
 ' PURPOSE
 '   Run every case in a fixed order between BeginRun and EndRun. A passing run ends
 '   with RESULT=PASS; suite=core-err-parse; operation=PASS; completeness=COMPLETE;
-'   cases=13; assertions=632; failures=0; cleanup=PASS; recovery=NONE
+'   cases=13; assertions=636; failures=0; cleanup=PASS; recovery=NONE
 '
 ' WHY THIS EXISTS
 '   One entry point runs the suite and reports it through the harness, so that a run
@@ -115,7 +115,7 @@ Public Sub RunCoreErrParseTests()
 '   None
 '
 ' UPDATED
-'   2026-11-25
+'   2026-12-17
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -330,7 +330,7 @@ Private Sub CaseConditionRegistry()
 '                         CHECK THE CONDITION REGISTRY
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Every condition has its identifier and its error, as the data contract lists them. 62 assertions.
+'   Every condition has its identifier and its error, as the data contract lists them. 66 assertions.
 '
 ' WHY THIS EXISTS
 '   Part of the evidence that the date layer reads its arguments as the data contract says
@@ -342,7 +342,7 @@ Private Sub CaseConditionRegistry()
 '   Nothing
 '
 ' BEHAVIOR
-'   Checks the 29 conditions that map to an error, then the identifiers of the success
+'   Checks the 31 conditions that map to an error, then the identifiers of the success
 '   sentinel, the two propagation conditions and an unknown code
 '
 ' ERROR POLICY
@@ -356,7 +356,7 @@ Private Sub CaseConditionRegistry()
 '   None
 '
 ' UPDATED
-'   2026-11-25
+'   2026-12-17
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -375,7 +375,7 @@ Private Sub CaseConditionRegistry()
 '------------------------------------------------------------------------------
 ' RUN CASE
 '------------------------------------------------------------------------------
-    'The 29 conditions of the Conditions table that map to an error
+    'The 31 conditions of the Conditions table that map to an error
         ProbeCondition "DATE_TEXT_FORMAT", cdDateTextFormat, ERROR_VALUE_CODE
         TEST_Harness.AssertEqualText "DATE_TEXT_FORMAT-identifier", mFact(1, 1), mFact(1, 2)
         TEST_Harness.AssertErrorValue "DATE_TEXT_FORMAT-error", mFact(2, 1), mFact(2, 2)
@@ -463,6 +463,12 @@ Private Sub CaseConditionRegistry()
         ProbeCondition "HOST_UNRESOLVED", cdHostUnresolved, ERROR_NA_CODE
         TEST_Harness.AssertEqualText "HOST_UNRESOLVED-identifier", mFact(1, 1), mFact(1, 2)
         TEST_Harness.AssertErrorValue "HOST_UNRESOLVED-error", mFact(2, 1), mFact(2, 2)
+        ProbeCondition "CALENDAR_UNKNOWN", cdCalendarUnknown, ERROR_VALUE_CODE
+        TEST_Harness.AssertEqualText "CALENDAR_UNKNOWN-identifier", mFact(1, 1), mFact(1, 2)
+        TEST_Harness.AssertErrorValue "CALENDAR_UNKNOWN-error", mFact(2, 1), mFact(2, 2)
+        ProbeCondition "CALENDAR_COVERAGE", cdCalendarCoverage, ERROR_NA_CODE
+        TEST_Harness.AssertEqualText "CALENDAR_COVERAGE-identifier", mFact(1, 1), mFact(1, 2)
+        TEST_Harness.AssertErrorValue "CALENDAR_COVERAGE-error", mFact(2, 1), mFact(2, 2)
     'The conditions that map to none: no identifier for success or an unknown code,
     'and an identifier for each propagation condition
         ProbeName cdNone, vbNullString

@@ -479,20 +479,20 @@ case after removing blanks before and after (Decision (#89)):
 
 #### Calendar conditions
 
-These conditions join the [conditions table](#conditions) in the change that
-implements them, with their identifier, error and level unchanged
-([#90](https://github.com/danielep71/K-PRICING/issues/90) and
-[#91](https://github.com/danielep71/K-PRICING/issues/91)); until then they
+`CALENDAR_UNKNOWN` and `CALENDAR_COVERAGE` are in the
+[conditions table](#conditions): the calendar core returns them
+([#90](https://github.com/danielep71/K-PRICING/issues/90)). The conditions
+below join that table in the change that implements them, with their
+identifier, error and level unchanged
+([#91](https://github.com/danielep71/K-PRICING/issues/91)); until then they
 are planned and no code returns them:
 
 | Condition | When | Error | Level |
 | --- | --- | --- | --- |
-| `CALENDAR_UNKNOWN` | Text in `Calendar` that is no code, alias or exact ISO date, or an empty part between `+` | `#VALUE!` | Call |
 | `CALENDAR_TYPE_REJECTED` | A Boolean, `Null` or another rejected type in `Calendar` | `#VALUE!` | Call |
 | `CALENDAR_LIST_WINDOW` | A user holiday outside 1900-03-01 to 9999-12-31 | `#NUM!` | Call |
 | `CALENDAR_LIST_SHAPE` | A third column, a description beside a code or a blank, or a description that is not text | `#VALUE!` | Call |
 | `CALENDAR_ERROR_PROPAGATED` | An Excel error in `Calendar`, returned unchanged | The error passed in | Call |
-| `CALENDAR_COVERAGE` | A date that a built-in calendar of the call must judge outside the years it covers ([coverage](CALENDARS.md#coverage)) | `#N/A` | Element |
 | `HOLIDAYS_NONE` | `KPR_Dates_Holidays` with no holiday from `StartDate` to `EndDate`, or with `StartDate` after `EndDate` | `#N/A` | Call |
 | `CONVENTION_UNKNOWN` | `Convention` text that is no token or alias | `#VALUE!` | Call |
 | `CONVENTION_TYPE_REJECTED` | A `Convention` that is not text | `#VALUE!` | Call |
@@ -574,6 +574,8 @@ cases and evidence can name what the Excel value cannot (Decision (#4)):
 | `CAPACITY_EXCEEDED` | A result of 100,001 elements or more | `#NUM!` | Call |
 | `HOST_DATE1904` | A worksheet caller in a workbook on the 1904 date system | `#N/A` | Call |
 | `HOST_UNRESOLVED` | A worksheet caller whose workbook's date system cannot be read | `#N/A` | Call |
+| `CALENDAR_UNKNOWN` | Text in `Calendar` that is no code, alias or exact ISO date, or an empty part between `+` | `#VALUE!` | Call |
+| `CALENDAR_COVERAGE` | A date that a built-in calendar of the call must judge outside the years it covers ([coverage](CALENDARS.md#coverage)) | `#N/A` | Element |
 
 <a id="internal-failures"></a>
 

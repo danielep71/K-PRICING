@@ -43,7 +43,7 @@ Option Private Module
 '     its evidence, as INSTALLATION.md describes
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-17
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -54,6 +54,7 @@ Option Private Module
         "core-err-parse=TEST_CoreErrParse.RunCoreErrParseTests;" & _
         "core-dates=TEST_CoreDates.RunCoreDatesTests;" & _
         "core-array=TEST_CoreArray.RunCoreArrayTests;" & _
+        "core-calendars=TEST_CoreCalendars.RunCoreCalendarsTests;" & _
         "ranges=TEST_Ranges.RunRangeTests;" & _
         "dates=TEST_Dates.RunDateTests;" & _
         "date-cases=TEST_DateCases.RunDateCaseTests;" & _

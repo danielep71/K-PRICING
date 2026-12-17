@@ -76,6 +76,22 @@ CORE_Array	Function	TryUnwrapControl
 # SIG	CORE_Array	Function	TryUnwrapControl	Public Function TryUnwrapControl(ByVal ValueIn As Variant, ByRef ScalarOut As Variant, ByRef Condition As KPRCondition) As Boolean
 CORE_Array	Function	TryUnwrapScalar
 # SIG	CORE_Array	Function	TryUnwrapScalar	Public Function TryUnwrapScalar(ByVal ValueIn As Variant, ByRef ScalarOut As Variant) As Boolean
+CORE_Calendars	Function	AliasList
+# SIG	CORE_Calendars	Function	AliasList	Public Function AliasList() As Variant
+CORE_Calendars	Function	CalendarList
+# SIG	CORE_Calendars	Function	CalendarList	Public Function CalendarList() As Variant
+CORE_Calendars	Const	COVERAGE_FIRST_YEAR
+# SIG	CORE_Calendars	Const	COVERAGE_FIRST_YEAR	Public Const COVERAGE_FIRST_YEAR As Long = 2000
+CORE_Calendars	Const	COVERAGE_LAST_YEAR
+# SIG	CORE_Calendars	Const	COVERAGE_LAST_YEAR	Public Const COVERAGE_LAST_YEAR As Long = 2199
+CORE_Calendars	Function	EasterSunday
+# SIG	CORE_Calendars	Function	EasterSunday	Public Function EasterSunday(ByVal YearIn As Long) As Date
+CORE_Calendars	Function	TryClosedDays
+# SIG	CORE_Calendars	Function	TryClosedDays	Public Function TryClosedDays(ByVal Code As String, ByVal YearIn As Long, ByRef Dates() As Date, ByRef DayNames() As String, ByRef Count As Long, ByRef Condition As KPRCondition) As Boolean
+CORE_Calendars	Function	TryHolidayOf
+# SIG	CORE_Calendars	Function	TryHolidayOf	Public Function TryHolidayOf(ByVal Code As String, ByVal DateIn As Date, ByRef IsHoliday As Boolean, ByRef NameOut As String, ByRef Condition As KPRCondition) As Boolean
+CORE_Calendars	Function	TryResolveCalendar
+# SIG	CORE_Calendars	Function	TryResolveCalendar	Public Function TryResolveCalendar(ByVal TextIn As String, ByRef CodeOut As String, ByRef Condition As KPRCondition) As Boolean
 CORE_Dates	Function	BeginOfMonth
 # SIG	CORE_Dates	Function	BeginOfMonth	Public Function BeginOfMonth(ByVal DateIn As Date) As Date
 CORE_Dates	Function	BeginOfQuarter
@@ -141,7 +157,7 @@ CORE_Err	Function	ErrNum
 CORE_Err	Function	ErrValue
 # SIG	CORE_Err	Function	ErrValue	Public Function ErrValue() As Variant
 CORE_Err	Enum	KPRCondition
-# SIG	CORE_Err	Enum	KPRCondition	Public Enum KPRCondition | cdNone = 0 | cdDateTextFormat = 1 | cdDateTextLocale = 2 | cdDateTextNumeric = 3 | cdDateTextImpossible = 4 | cdDateTypeRejected = 5 | cdDateWindow = 6 | cdInputBlankRequired = 10 | cdInputErrorPropagated = 11 | cdIntegerFraction = 20 | cdIntegerTypeRejected = 21 | cdIntegerRange = 22 | cdDomainYear = 30 | cdDomainMonth = 31 | cdDomainWeekday = 32 | cdDomainOccurrence = 33 | cdOccurrenceAbsent = 34 | cdResultWindow = 35 | cdControlTypeRejected = 40 | cdControlErrorPropagated = 41 | cdControlTokenUnknown = 42 | cdControlNotScalar = 43 | cdShapeUnsupported = 50 | cdShapeMismatch = 51 | cdCapacityExceeded = 52 | cdHostDate1904 = 60 | cdHostUnresolved = 61 | cdPillarTypeRejected = 70 | cdPillarTokenMalformed = 71 | cdPillarDuplicateUnit = 72 | cdPillarAliasSigned = 73 | cdPillarAggregateRange = 74 | End Enum
+# SIG	CORE_Err	Enum	KPRCondition	Public Enum KPRCondition | cdNone = 0 | cdDateTextFormat = 1 | cdDateTextLocale = 2 | cdDateTextNumeric = 3 | cdDateTextImpossible = 4 | cdDateTypeRejected = 5 | cdDateWindow = 6 | cdInputBlankRequired = 10 | cdInputErrorPropagated = 11 | cdIntegerFraction = 20 | cdIntegerTypeRejected = 21 | cdIntegerRange = 22 | cdDomainYear = 30 | cdDomainMonth = 31 | cdDomainWeekday = 32 | cdDomainOccurrence = 33 | cdOccurrenceAbsent = 34 | cdResultWindow = 35 | cdControlTypeRejected = 40 | cdControlErrorPropagated = 41 | cdControlTokenUnknown = 42 | cdControlNotScalar = 43 | cdShapeUnsupported = 50 | cdShapeMismatch = 51 | cdCapacityExceeded = 52 | cdHostDate1904 = 60 | cdHostUnresolved = 61 | cdPillarTypeRejected = 70 | cdPillarTokenMalformed = 71 | cdPillarDuplicateUnit = 72 | cdPillarAliasSigned = 73 | cdPillarAggregateRange = 74 | cdCalendarUnknown = 80 | cdCalendarCoverage = 85 | End Enum
 CORE_Parse	Function	AsciiTrim
 # SIG	CORE_Parse	Function	AsciiTrim	Public Function AsciiTrim(ByVal TextIn As String) As String
 CORE_Parse	Function	AsciiUpper
