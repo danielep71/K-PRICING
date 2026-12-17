@@ -88,6 +88,18 @@ Use only the categories an entry needs.
   [built-in calendars](docs/methodology/CALENDARS.md#observance) now say so.
   No worksheet function uses it yet
   ([#90](https://github.com/danielep71/K-PRICING/issues/90)).
+- The business-day core, `CORE_BusinessDays` with the class `CJointCalendar`:
+  the weekend argument of `WORKDAY.INTL`, the calendar argument read as a
+  joint calendar of built-in codes and user holiday dates with their
+  descriptions, holiday and business-day tests, business-day shifts and
+  signed counts, with the conditions `WEEKEND_NO_BUSINESS_DAY`,
+  `CALENDAR_TYPE_REJECTED`, `CALENDAR_LIST_WINDOW`, `CALENDAR_LIST_SHAPE`,
+  `CALENDAR_ERROR_PROPAGATED` and `SETTING_BLANK` in the
+  [conditions table](docs/methodology/DATA_CONTRACT.md#conditions). The VBA
+  suite `core-business-days` tests it against a Python reference that walks
+  day by day and reproduces Microsoft's published examples; it has not run in
+  Excel yet. No worksheet function uses it yet
+  ([#91](https://github.com/danielep71/K-PRICING/issues/91)).
 
 ## [0.2.0] - 2026-12-18
 

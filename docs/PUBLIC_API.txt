@@ -54,6 +54,32 @@ KPR_DATES_DAYS	Function	KPR_Dates_HostDateSystem
 # SIG	KPR_DATES_DAYS	Function	KPR_Dates_HostDateSystem	Public Function KPR_Dates_HostDateSystem() As Variant
 
 [project-public]
+CJointCalendar	Sub	AddHoliday
+# SIG	CJointCalendar	Sub	AddHoliday	Public Sub AddHoliday(ByVal DateIn As Date, ByVal Label As String)
+CJointCalendar	Function	CountBusinessDays
+# SIG	CJointCalendar	Function	CountBusinessDays	Public Function CountBusinessDays(ByVal FromDay As Date, ByVal ToDay As Date) As Long
+CJointCalendar	Function	FirstDay
+# SIG	CJointCalendar	Function	FirstDay	Public Function FirstDay() As Date
+CJointCalendar	Function	HasBuiltIn
+# SIG	CJointCalendar	Function	HasBuiltIn	Public Function HasBuiltIn() As Boolean
+CJointCalendar	Function	HolidayLabel
+# SIG	CJointCalendar	Function	HolidayLabel	Public Function HolidayLabel(ByVal DateIn As Date) As String
+CJointCalendar	Function	IsBlank
+# SIG	CJointCalendar	Function	IsBlank	Public Function IsBlank() As Boolean
+CJointCalendar	Function	IsCovered
+# SIG	CJointCalendar	Function	IsCovered	Public Function IsCovered(ByVal DateIn As Date) As Boolean
+CJointCalendar	Function	IsHoliday
+# SIG	CJointCalendar	Function	IsHoliday	Public Function IsHoliday(ByVal DateIn As Date) As Boolean
+CJointCalendar	Function	IsWeekend
+# SIG	CJointCalendar	Function	IsWeekend	Public Function IsWeekend(ByVal DateIn As Date) As Boolean
+CJointCalendar	Function	LastDay
+# SIG	CJointCalendar	Function	LastDay	Public Function LastDay() As Date
+CJointCalendar	Function	OpenPerWeek
+# SIG	CJointCalendar	Function	OpenPerWeek	Public Function OpenPerWeek() As Long
+CJointCalendar	Sub	SetWeekend
+# SIG	CJointCalendar	Sub	SetWeekend	Public Sub SetWeekend(ByRef Closed() As Boolean)
+CJointCalendar	Function	TryAddCode
+# SIG	CJointCalendar	Function	TryAddCode	Public Function TryAddCode(ByVal TextIn As String, ByRef Condition As KPRCondition) As Boolean
 CORE_Array	Function	AccumulateShape
 # SIG	CORE_Array	Function	AccumulateShape	Public Function AccumulateShape(ByRef OutKind As KPRArgShape, ByRef OutRows As Long, ByRef OutCols As Long, ByVal ArgKind As KPRArgShape, ByVal ArgRows As Long, ByVal ArgCols As Long, ByRef Condition As KPRCondition) As Boolean
 CORE_Array	Function	ArrayRank
@@ -76,6 +102,24 @@ CORE_Array	Function	TryUnwrapControl
 # SIG	CORE_Array	Function	TryUnwrapControl	Public Function TryUnwrapControl(ByVal ValueIn As Variant, ByRef ScalarOut As Variant, ByRef Condition As KPRCondition) As Boolean
 CORE_Array	Function	TryUnwrapScalar
 # SIG	CORE_Array	Function	TryUnwrapScalar	Public Function TryUnwrapScalar(ByVal ValueIn As Variant, ByRef ScalarOut As Variant) As Boolean
+CORE_BusinessDays	Function	LowerBound
+# SIG	CORE_BusinessDays	Function	LowerBound	Public Function LowerBound(ByRef Days() As Long, ByVal Count As Long, ByVal Serial As Long) As Long
+CORE_BusinessDays	Sub	SortSerials
+# SIG	CORE_BusinessDays	Sub	SortSerials	Public Sub SortSerials(ByRef Days() As Long, ByRef Labels() As String, ByVal Count As Long)
+CORE_BusinessDays	Function	SortUniqueSerials
+# SIG	CORE_BusinessDays	Function	SortUniqueSerials	Public Function SortUniqueSerials(ByRef Days() As Long, ByVal Count As Long) As Long
+CORE_BusinessDays	Function	TryAddBusinessDays
+# SIG	CORE_BusinessDays	Function	TryAddBusinessDays	Public Function TryAddBusinessDays(ByVal Calendar As CJointCalendar, ByVal DateIn As Date, ByVal Shift As Long, ByRef Result As Date, ByRef Condition As KPRCondition) As Boolean
+CORE_BusinessDays	Function	TryBusinessDaysBetween
+# SIG	CORE_BusinessDays	Function	TryBusinessDaysBetween	Public Function TryBusinessDaysBetween(ByVal Calendar As CJointCalendar, ByVal StartDate As Date, ByVal EndDate As Date, ByRef Result As Long, ByRef Condition As KPRCondition) As Boolean
+CORE_BusinessDays	Function	TryIsBusinessDay
+# SIG	CORE_BusinessDays	Function	TryIsBusinessDay	Public Function TryIsBusinessDay(ByVal Calendar As CJointCalendar, ByVal DateIn As Date, ByRef Result As Boolean, ByRef Condition As KPRCondition) As Boolean
+CORE_BusinessDays	Function	TryIsHoliday
+# SIG	CORE_BusinessDays	Function	TryIsHoliday	Public Function TryIsHoliday(ByVal Calendar As CJointCalendar, ByVal DateIn As Date, ByRef Result As Boolean, ByRef Condition As KPRCondition) As Boolean
+CORE_BusinessDays	Function	TryParseWeekend
+# SIG	CORE_BusinessDays	Function	TryParseWeekend	Public Function TryParseWeekend(ByVal ScalarIn As Variant, ByRef Closed() As Boolean, ByRef Condition As KPRCondition) As Boolean
+CORE_BusinessDays	Function	TryReadCalendar
+# SIG	CORE_BusinessDays	Function	TryReadCalendar	Public Function TryReadCalendar(ByRef Payload As Variant, ByVal Kind As KPRArgShape, ByVal RowCount As Long, ByVal ColCount As Long, ByVal Calendar As CJointCalendar, ByRef PassedError As Variant, ByRef Condition As KPRCondition) As Boolean
 CORE_Calendars	Function	AliasList
 # SIG	CORE_Calendars	Function	AliasList	Public Function AliasList() As Variant
 CORE_Calendars	Function	CalendarList
@@ -157,7 +201,7 @@ CORE_Err	Function	ErrNum
 CORE_Err	Function	ErrValue
 # SIG	CORE_Err	Function	ErrValue	Public Function ErrValue() As Variant
 CORE_Err	Enum	KPRCondition
-# SIG	CORE_Err	Enum	KPRCondition	Public Enum KPRCondition | cdNone = 0 | cdDateTextFormat = 1 | cdDateTextLocale = 2 | cdDateTextNumeric = 3 | cdDateTextImpossible = 4 | cdDateTypeRejected = 5 | cdDateWindow = 6 | cdInputBlankRequired = 10 | cdInputErrorPropagated = 11 | cdIntegerFraction = 20 | cdIntegerTypeRejected = 21 | cdIntegerRange = 22 | cdDomainYear = 30 | cdDomainMonth = 31 | cdDomainWeekday = 32 | cdDomainOccurrence = 33 | cdOccurrenceAbsent = 34 | cdResultWindow = 35 | cdControlTypeRejected = 40 | cdControlErrorPropagated = 41 | cdControlTokenUnknown = 42 | cdControlNotScalar = 43 | cdShapeUnsupported = 50 | cdShapeMismatch = 51 | cdCapacityExceeded = 52 | cdHostDate1904 = 60 | cdHostUnresolved = 61 | cdPillarTypeRejected = 70 | cdPillarTokenMalformed = 71 | cdPillarDuplicateUnit = 72 | cdPillarAliasSigned = 73 | cdPillarAggregateRange = 74 | cdCalendarUnknown = 80 | cdCalendarCoverage = 85 | End Enum
+# SIG	CORE_Err	Enum	KPRCondition	Public Enum KPRCondition | cdNone = 0 | cdDateTextFormat = 1 | cdDateTextLocale = 2 | cdDateTextNumeric = 3 | cdDateTextImpossible = 4 | cdDateTypeRejected = 5 | cdDateWindow = 6 | cdInputBlankRequired = 10 | cdInputErrorPropagated = 11 | cdIntegerFraction = 20 | cdIntegerTypeRejected = 21 | cdIntegerRange = 22 | cdDomainYear = 30 | cdDomainMonth = 31 | cdDomainWeekday = 32 | cdDomainOccurrence = 33 | cdOccurrenceAbsent = 34 | cdResultWindow = 35 | cdControlTypeRejected = 40 | cdControlErrorPropagated = 41 | cdControlTokenUnknown = 42 | cdControlNotScalar = 43 | cdWeekendNoBusinessDay = 44 | cdShapeUnsupported = 50 | cdShapeMismatch = 51 | cdCapacityExceeded = 52 | cdHostDate1904 = 60 | cdHostUnresolved = 61 | cdPillarTypeRejected = 70 | cdPillarTokenMalformed = 71 | cdPillarDuplicateUnit = 72 | cdPillarAliasSigned = 73 | cdPillarAggregateRange = 74 | cdCalendarUnknown = 80 | cdCalendarTypeRejected = 81 | cdCalendarListWindow = 82 | cdCalendarListShape = 83 | cdCalendarErrorPropagated = 84 | cdCalendarCoverage = 85 | cdSettingBlank = 90 | End Enum
 CORE_Parse	Function	AsciiTrim
 # SIG	CORE_Parse	Function	AsciiTrim	Public Function AsciiTrim(ByVal TextIn As String) As String
 CORE_Parse	Function	AsciiUpper

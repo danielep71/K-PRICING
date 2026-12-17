@@ -55,6 +55,7 @@ Option Private Module
         "core-dates=TEST_CoreDates.RunCoreDatesTests;" & _
         "core-array=TEST_CoreArray.RunCoreArrayTests;" & _
         "core-calendars=TEST_CoreCalendars.RunCoreCalendarsTests;" & _
+        "core-business-days=TEST_CoreBusinessDays.RunCoreBusinessDaysTests;" & _
         "ranges=TEST_Ranges.RunRangeTests;" & _
         "dates=TEST_Dates.RunDateTests;" & _
         "date-cases=TEST_DateCases.RunDateCaseTests;" & _

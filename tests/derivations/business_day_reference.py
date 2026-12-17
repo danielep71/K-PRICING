@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Reference rules of the business-day core, for tests/modules/TEST_CoreBusinessDays.bas.
+
+A second implementation of CALC-11 to CALC-14 (docs/methodology/CALCULATION_CONTRACTS.md)
+and of the weekend and calendar arguments (docs/methodology/DATA_CONTRACT.md), written
+from those documents and not from the VBA. It walks day by day, where CORE_BusinessDays
+counts whole weeks and bisects, so that the two agree only when both are right. Its
+author also wrote CORE_BusinessDays, so it is a cross-check, not an independent
+reference: the values it derives stay illustrative (docs/methodology/TEST_CASES.md,
+Reference classes). The published examples of WORKDAY.INTL and NETWORKDAYS.INTL
+(SRC-52, SRC-53), which tests/test_business_day_reference.py holds, check it.
+
+The holidays of the built-in calendars come from tests/derivations/calendar_reference.py.
+
+Run it with a calendar, a date, a shift and a weekend to print the shifted date:
+    python tests/derivations/business_day_reference.py "EUTA" 2026-12-24 1 1
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import functools
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import calendar_reference  # noqa: E402
+
+WINDOW_FIRST = dt.date(1900, 3, 1)
+WINDOW_LAST = dt.date(9999, 12, 31)
+COVERAGE_FIRST = dt.date(calendar_reference.FIRST_YEAR, 1, 1)
+COVERAGE_LAST = dt.date(calendar_reference.LAST_YEAR, 12, 31)
+
+
+class Refused(Exception):
+    """A rule refused the input: the condition identifier of the data contract."""
+
+
+def weekend(value: int | float | str) -> tuple[bool, ...]:
+    """The closed weekdays of an Opt_Weekend, Monday first (DATA_CONTRACT.md, Weekend argument)."""
+    if isinstance(value, str):
+        if len(value) != 7 or any(ch not in "01" for ch in value):
+            raise Refused("CONTROL_TOKEN_UNKNOWN")
+        if value == "1111111":
+            raise Refused("WEEKEND_NO_BUSINESS_DAY")
+        return tuple(ch == "1" for ch in value)
+    whole = round(value)
+    if abs(value - whole) > 1e-9:
+        raise Refused("CONTROL_TOKEN_UNKNOWN")
+    # Excel's numbering: 1 Saturday-Sunday ... 7 Friday-Saturday, 11 Sunday ... 17 Saturday.
+    pairs = {1: (5, 6), 2: (6, 0), 3: (0, 1), 4: (1, 2), 5: (2, 3), 6: (3, 4), 7: (4, 5)}
+    singles = {11: 6, 12: 0, 13: 1, 14: 2, 15: 3, 16: 4, 17: 5}
+    if whole in pairs:
+        closed = set(pairs[whole])
+    elif whole in singles:
+        closed = {singles[whole]}
+    else:
+        raise Refused("CONTROL_TOKEN_UNKNOWN")
+    return tuple(day in closed for day in range(7))
+
+
+def flags_text(value: int | float | str) -> str:
+    """The closed weekdays as seven characters 0 or 1, Monday first, or the condition."""
+    try:
+        return "".join("1" if closed else "0" for closed in weekend(value))
+    except Refused as refused:
+        return str(refused)
+
+
+@functools.lru_cache(maxsize=None)
+def closed_set(code: str, year: int) -> frozenset[dt.date]:
+    return frozenset(day for day, _ in calendar_reference.closed_days(code, year))
+
+
+class Joint:
+    """A joint calendar of codes and user holidays, read from rows of text."""
+
+    def __init__(self, spec: str) -> None:
+        self.codes: set[str] = set()
+        self.users: set[dt.date] = set()
+        for row in spec.split("|"):
+            try:
+                self.users.add(dt.date.fromisoformat(row))
+                continue
+            except ValueError:
+                pass
+            for part in row.split("+"):
+                code = calendar_reference.resolve(part)
+                if code is None:
+                    raise Refused("CALENDAR_UNKNOWN")
+                if code != "NONE":
+                    self.codes.add(code)
+
+    def covered(self, day: dt.date) -> bool:
+        return not self.codes or COVERAGE_FIRST <= day <= COVERAGE_LAST
+
+    def first(self) -> dt.date:
+        return COVERAGE_FIRST if self.codes else WINDOW_FIRST
+
+    def last(self) -> dt.date:
+        return COVERAGE_LAST if self.codes else WINDOW_LAST
+
+    def holiday(self, day: dt.date) -> bool:
+        return day in self.users or any(day in closed_set(code, day.year) for code in self.codes)
+
+
+def _check(joint: Joint, *days: dt.date) -> None:
+    for day in days:
+        if not joint.covered(day):
+            raise Refused("CALENDAR_COVERAGE")
+
+
+def is_holiday(spec: str, iso: str) -> str:
+    """CALC-11 as the suite writes it: TRUE, FALSE or the condition."""
+    joint, day = Joint(spec), dt.date.fromisoformat(iso)
+    try:
+        _check(joint, day)
+    except Refused as refused:
+        return str(refused)
+    return "TRUE" if joint.holiday(day) else "FALSE"
+
+
+def is_business_day(spec: str, iso: str, opt_weekend: int | str) -> str:
+    """CALC-12 step 2 as the suite writes it: TRUE, FALSE or the condition."""
+    joint, day, closed = Joint(spec), dt.date.fromisoformat(iso), weekend(opt_weekend)
+    try:
+        _check(joint, day)
+    except Refused as refused:
+        return str(refused)
+    return "FALSE" if closed[day.weekday()] or joint.holiday(day) else "TRUE"
+
+
+def _open(joint: Joint, closed: tuple[bool, ...], day: dt.date) -> bool:
+    return not closed[day.weekday()] and not joint.holiday(day)
+
+
+def add_business_days(spec: str, iso: str, shift: int, opt_weekend: int | str) -> str:
+    """CALC-13, day by day: the shifted date in ISO form, or the condition."""
+    joint, day, closed = Joint(spec), dt.date.fromisoformat(iso), weekend(opt_weekend)
+    try:
+        _check(joint, day)
+    except Refused as refused:
+        return str(refused)
+    limit = "CALENDAR_COVERAGE" if joint.codes else "RESULT_WINDOW"
+    step = dt.timedelta(days=1 if shift > 0 else -1)
+    remaining = abs(shift)
+    while remaining:
+        if day == (joint.last() if shift > 0 else joint.first()):
+            return limit
+        day += step
+        if _open(joint, closed, day):
+            remaining -= 1
+    return day.isoformat()
+
+
+def business_days_between(spec: str, start: str, end: str, opt_weekend: int | str) -> str:
+    """CALC-14, day by day: the signed count as text, or the condition."""
+    joint, closed = Joint(spec), weekend(opt_weekend)
+    first, last = dt.date.fromisoformat(start), dt.date.fromisoformat(end)
+    try:
+        _check(joint, first, last)
+    except Refused as refused:
+        return str(refused)
+    if first == last:
+        return "0"
+    one = dt.timedelta(days=1)
+    low, high = (first + one, last) if first < last else (last, first - one)
+    count = sum(_open(joint, closed, low + dt.timedelta(days=offset))
+                for offset in range((high - low).days + 1))
+    return str(count if first < last else -count)
+
+
+def workday_intl(start: dt.date, days: int, opt_weekend: int | str,
+                 holidays: list[dt.date]) -> dt.date:
+    """Excel's WORKDAY.INTL (SRC-52), for the published examples."""
+    spec = "|".join(day.isoformat() for day in holidays) or "NONE"
+    return dt.date.fromisoformat(add_business_days(spec, start.isoformat(), days, opt_weekend))
+
+
+def networkdays_intl(start: dt.date, end: dt.date, opt_weekend: int | str,
+                     holidays: list[dt.date]) -> int:
+    """Excel's NETWORKDAYS.INTL (SRC-53), both ends counted, for the published examples."""
+    joint = Joint("|".join(day.isoformat() for day in holidays) or "NONE")
+    closed = weekend(opt_weekend)
+    low, high = min(start, end), max(start, end)
+    count = sum(_open(joint, closed, low + dt.timedelta(days=offset))
+                for offset in range((high - low).days + 1))
+    return count if start <= end else -count
+
+
+if __name__ == "__main__":
+    print(add_business_days(sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])))

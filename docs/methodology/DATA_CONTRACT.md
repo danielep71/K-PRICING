@@ -481,25 +481,24 @@ case after removing blanks before and after (Decision (#89)):
 
 `CALENDAR_UNKNOWN` and `CALENDAR_COVERAGE` are in the
 [conditions table](#conditions): the calendar core returns them
-([#90](https://github.com/danielep71/K-PRICING/issues/90)). The conditions
+([#90](https://github.com/danielep71/K-PRICING/issues/90)). The calendar
+argument's conditions, `SETTING_BLANK` for `Calendar` and
+`WEEKEND_NO_BUSINESS_DAY` joined it with the business-day core
+([#91](https://github.com/danielep71/K-PRICING/issues/91)). The conditions
 below join that table in the change that implements them, with their
-identifier, error and level unchanged
-([#91](https://github.com/danielep71/K-PRICING/issues/91)); until then they
-are planned and no code returns them:
+identifier, error and level unchanged: `HOLIDAYS_NONE` with
+[#93](https://github.com/danielep71/K-PRICING/issues/93), the others with
+[#92](https://github.com/danielep71/K-PRICING/issues/92). Until then they are
+planned and no code returns them; `SETTING_BLANK` covers `Convention` from
+#92 on:
 
 | Condition | When | Error | Level |
 | --- | --- | --- | --- |
-| `CALENDAR_TYPE_REJECTED` | A Boolean, `Null` or another rejected type in `Calendar` | `#VALUE!` | Call |
-| `CALENDAR_LIST_WINDOW` | A user holiday outside 1900-03-01 to 9999-12-31 | `#NUM!` | Call |
-| `CALENDAR_LIST_SHAPE` | A third column, a description beside a code or a blank, or a description that is not text | `#VALUE!` | Call |
-| `CALENDAR_ERROR_PROPAGATED` | An Excel error in `Calendar`, returned unchanged | The error passed in | Call |
 | `HOLIDAYS_NONE` | `KPR_Dates_Holidays` with no holiday from `StartDate` to `EndDate`, or with `StartDate` after `EndDate` | `#N/A` | Call |
 | `CONVENTION_UNKNOWN` | `Convention` text that is no token or alias | `#VALUE!` | Call |
 | `CONVENTION_TYPE_REJECTED` | A `Convention` that is not text | `#VALUE!` | Call |
 | `CONVENTION_ERROR_PROPAGATED` | An Excel error passed as `Convention`, returned unchanged | The error passed in | Call |
-| `SETTING_BLANK` | `Calendar` or `Convention` omitted, blank, or a list with no code and no date | `#VALUE!` | Call |
 | `SETTING_NOT_SCALAR` | A `Convention` of more than one cell or element | `#VALUE!` | Call |
-| `WEEKEND_NO_BUSINESS_DAY` | `Opt_Weekend` `1111111`, which closes every day | `#VALUE!` | Call |
 
 `CONTROL_TOKEN_UNKNOWN`, `CONTROL_TYPE_REJECTED`, `CONTROL_NOT_SCALAR` and
 `CONTROL_ERROR_PROPAGATED` keep their identifiers and also cover
@@ -566,16 +565,22 @@ cases and evidence can name what the Excel value cannot (Decision (#4)):
 | `PILLAR_ALIAS_SIGNED` | An alias with a sign | `#VALUE!` | Element |
 | `PILLAR_AGGREGATE_RANGE` | A valid token whose total or resulting date leaves the domain | `#NUM!` | Element |
 | `CONTROL_TYPE_REJECTED` | A control of a rejected type | `#VALUE!` | Call |
-| `CONTROL_TOKEN_UNKNOWN` | `Opt_Rounding` text that is not `NEAREST`, `FLOOR` or `CEILING` | `#VALUE!` | Call |
+| `CONTROL_TOKEN_UNKNOWN` | `Opt_Rounding` text that is not `NEAREST`, `FLOOR` or `CEILING`, or an `Opt_Weekend` that is no weekend number or string | `#VALUE!` | Call |
 | `CONTROL_NOT_SCALAR` | A control of more than one cell or element | `#VALUE!` | Call |
 | `CONTROL_ERROR_PROPAGATED` | An Excel error passed as a control, returned unchanged | The error passed in | Call |
+| `WEEKEND_NO_BUSINESS_DAY` | `Opt_Weekend` `1111111`, which closes every day | `#VALUE!` | Call |
 | `SHAPE_UNSUPPORTED` | A multi-area Range, a jagged, empty or higher-dimensional array, or an object that is not a Range | `#VALUE!` | Call |
 | `SHAPE_MISMATCH` | Non-scalar value arguments of different dimensions | `#VALUE!` | Call |
-| `CAPACITY_EXCEEDED` | A result of 100,001 elements or more | `#NUM!` | Call |
+| `CAPACITY_EXCEEDED` | A result of 100,001 elements or more, or a `Calendar` of 100,001 cells or more | `#NUM!` | Call |
 | `HOST_DATE1904` | A worksheet caller in a workbook on the 1904 date system | `#N/A` | Call |
 | `HOST_UNRESOLVED` | A worksheet caller whose workbook's date system cannot be read | `#N/A` | Call |
 | `CALENDAR_UNKNOWN` | Text in `Calendar` that is no code, alias or exact ISO date, or an empty part between `+` | `#VALUE!` | Call |
+| `CALENDAR_TYPE_REJECTED` | A Boolean, `Null` or another rejected type in `Calendar` | `#VALUE!` | Call |
+| `CALENDAR_LIST_WINDOW` | A user holiday outside 1900-03-01 to 9999-12-31 | `#NUM!` | Call |
+| `CALENDAR_LIST_SHAPE` | A third column, a description beside a code or a blank, or a description that is not text | `#VALUE!` | Call |
+| `CALENDAR_ERROR_PROPAGATED` | An Excel error in `Calendar`, returned unchanged | The error passed in | Call |
 | `CALENDAR_COVERAGE` | A date that a built-in calendar of the call must judge outside the years it covers ([coverage](CALENDARS.md#coverage)) | `#N/A` | Element |
+| `SETTING_BLANK` | `Calendar` omitted, blank, or a list with no code and no date | `#VALUE!` | Call |
 
 <a id="internal-failures"></a>
 

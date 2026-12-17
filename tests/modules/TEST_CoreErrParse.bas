@@ -53,7 +53,7 @@ Option Private Module
     'A complete run starts every case and evaluates every assertion once
     Private Const SUITE_NAME            As String = "core-err-parse"    'Suite name in the run log
     Private Const EXPECTED_CASES        As Long = 13                    'Cases a complete run starts
-    Private Const EXPECTED_ASSERTIONS   As Long = 636                   'Assertions a complete run evaluates
+    Private Const EXPECTED_ASSERTIONS   As Long = 650                   'Assertions a complete run evaluates
 
     'The native error numbers that the Conditions table lists
     Private Const ERROR_VALUE_CODE      As Long = 2015                  '#VALUE!
@@ -89,7 +89,7 @@ Public Sub RunCoreErrParseTests()
 ' PURPOSE
 '   Run every case in a fixed order between BeginRun and EndRun. A passing run ends
 '   with RESULT=PASS; suite=core-err-parse; operation=PASS; completeness=COMPLETE;
-'   cases=13; assertions=636; failures=0; cleanup=PASS; recovery=NONE
+'   cases=13; assertions=650; failures=0; cleanup=PASS; recovery=NONE
 '
 ' WHY THIS EXISTS
 '   One entry point runs the suite and reports it through the harness, so that a run
@@ -330,7 +330,7 @@ Private Sub CaseConditionRegistry()
 '                         CHECK THE CONDITION REGISTRY
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Every condition has its identifier and its error, as the data contract lists them. 66 assertions.
+'   Every condition has its identifier and its error, as the data contract lists them. 77 assertions.
 '
 ' WHY THIS EXISTS
 '   Part of the evidence that the date layer reads its arguments as the data contract says
@@ -342,8 +342,8 @@ Private Sub CaseConditionRegistry()
 '   Nothing
 '
 ' BEHAVIOR
-'   Checks the 31 conditions that map to an error, then the identifiers of the success
-'   sentinel, the two propagation conditions and an unknown code
+'   Checks the 36 conditions that map to an error, then the identifiers of the success
+'   sentinel, the three propagation conditions and an unknown code
 '
 ' ERROR POLICY
 '   An unexpected error is recorded against the case by
@@ -375,7 +375,7 @@ Private Sub CaseConditionRegistry()
 '------------------------------------------------------------------------------
 ' RUN CASE
 '------------------------------------------------------------------------------
-    'The 31 conditions of the Conditions table that map to an error
+    'The 36 conditions of the Conditions table that map to an error
         ProbeCondition "DATE_TEXT_FORMAT", cdDateTextFormat, ERROR_VALUE_CODE
         TEST_Harness.AssertEqualText "DATE_TEXT_FORMAT-identifier", mFact(1, 1), mFact(1, 2)
         TEST_Harness.AssertErrorValue "DATE_TEXT_FORMAT-error", mFact(2, 1), mFact(2, 2)
@@ -469,6 +469,21 @@ Private Sub CaseConditionRegistry()
         ProbeCondition "CALENDAR_COVERAGE", cdCalendarCoverage, ERROR_NA_CODE
         TEST_Harness.AssertEqualText "CALENDAR_COVERAGE-identifier", mFact(1, 1), mFact(1, 2)
         TEST_Harness.AssertErrorValue "CALENDAR_COVERAGE-error", mFact(2, 1), mFact(2, 2)
+        ProbeCondition "WEEKEND_NO_BUSINESS_DAY", cdWeekendNoBusinessDay, ERROR_VALUE_CODE
+        TEST_Harness.AssertEqualText "WEEKEND_NO_BUSINESS_DAY-identifier", mFact(1, 1), mFact(1, 2)
+        TEST_Harness.AssertErrorValue "WEEKEND_NO_BUSINESS_DAY-error", mFact(2, 1), mFact(2, 2)
+        ProbeCondition "CALENDAR_TYPE_REJECTED", cdCalendarTypeRejected, ERROR_VALUE_CODE
+        TEST_Harness.AssertEqualText "CALENDAR_TYPE_REJECTED-identifier", mFact(1, 1), mFact(1, 2)
+        TEST_Harness.AssertErrorValue "CALENDAR_TYPE_REJECTED-error", mFact(2, 1), mFact(2, 2)
+        ProbeCondition "CALENDAR_LIST_WINDOW", cdCalendarListWindow, ERROR_NUM_CODE
+        TEST_Harness.AssertEqualText "CALENDAR_LIST_WINDOW-identifier", mFact(1, 1), mFact(1, 2)
+        TEST_Harness.AssertErrorValue "CALENDAR_LIST_WINDOW-error", mFact(2, 1), mFact(2, 2)
+        ProbeCondition "CALENDAR_LIST_SHAPE", cdCalendarListShape, ERROR_VALUE_CODE
+        TEST_Harness.AssertEqualText "CALENDAR_LIST_SHAPE-identifier", mFact(1, 1), mFact(1, 2)
+        TEST_Harness.AssertErrorValue "CALENDAR_LIST_SHAPE-error", mFact(2, 1), mFact(2, 2)
+        ProbeCondition "SETTING_BLANK", cdSettingBlank, ERROR_VALUE_CODE
+        TEST_Harness.AssertEqualText "SETTING_BLANK-identifier", mFact(1, 1), mFact(1, 2)
+        TEST_Harness.AssertErrorValue "SETTING_BLANK-error", mFact(2, 1), mFact(2, 2)
     'The conditions that map to none: no identifier for success or an unknown code,
     'and an identifier for each propagation condition
         ProbeName cdNone, vbNullString
@@ -479,6 +494,8 @@ Private Sub CaseConditionRegistry()
         TEST_Harness.AssertEqualText "INPUT_ERROR_PROPAGATED-identifier", mFact(1, 1), mFact(1, 2)
         ProbeName cdControlErrorPropagated, "CONTROL_ERROR_PROPAGATED"
         TEST_Harness.AssertEqualText "CONTROL_ERROR_PROPAGATED-identifier", mFact(1, 1), mFact(1, 2)
+        ProbeName cdCalendarErrorPropagated, "CALENDAR_ERROR_PROPAGATED"
+        TEST_Harness.AssertEqualText "CALENDAR_ERROR_PROPAGATED-identifier", mFact(1, 1), mFact(1, 2)
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -502,7 +519,7 @@ Private Sub CaseUnmappedConditions()
 '                        CHECK THE UNMAPPED CONDITIONS
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   A condition with no worksheet error raises the one documented error. 12 assertions.
+'   A condition with no worksheet error raises the one documented error. 15 assertions.
 '
 ' WHY THIS EXISTS
 '   Part of the evidence that the date layer reads its arguments as the data contract says
@@ -514,7 +531,7 @@ Private Sub CaseUnmappedConditions()
 '   Nothing
 '
 ' BEHAVIOR
-'   Maps the success sentinel, the two propagation conditions and an unknown code, and
+'   Maps the success sentinel, the three propagation conditions and an unknown code, and
 '   asserts the raised number, source and description
 '
 ' ERROR POLICY
@@ -560,6 +577,10 @@ Private Sub CaseUnmappedConditions()
         TEST_Harness.AssertRaised "control-error-propagated-number", mFact(1, 1), mFact(1, 2)
         TEST_Harness.AssertEqualText "control-error-propagated-source", mFact(2, 1), mFact(2, 2)
         TEST_Harness.AssertEqualText "control-error-propagated-description", mFact(3, 1), mFact(3, 2)
+        ProbeUnmapped cdCalendarErrorPropagated
+        TEST_Harness.AssertRaised "calendar-error-propagated-number", mFact(1, 1), mFact(1, 2)
+        TEST_Harness.AssertEqualText "calendar-error-propagated-source", mFact(2, 1), mFact(2, 2)
+        TEST_Harness.AssertEqualText "calendar-error-propagated-description", mFact(3, 1), mFact(3, 2)
         ProbeUnmapped 99
         TEST_Harness.AssertRaised "unknown-number", mFact(1, 1), mFact(1, 2)
         TEST_Harness.AssertEqualText "unknown-source", mFact(2, 1), mFact(2, 2)
