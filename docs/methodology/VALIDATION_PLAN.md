@@ -237,9 +237,9 @@ reference model; every other check is a literal assertion of a VBA suite.
 | Array and scalar parity | 10 `regression-parity-*` cases; every array case states each element's value, derived element by element |
 | Worksheet-function cases | `date-cases` for a VBA caller; `worksheet-cases` for a worksheet caller in either date system |
 | Multi-cell results | `excel-host` (`spill`: a dynamic-array formula spills one result per row, an element's error beside its neighbours, and nothing under 1904) |
-| Function registration | `excel-host` (`registration`: registering and unregistering, each twice, reach the 22 functions and leave the session unchanged) |
+| Function registration | `excel-host` (`registration`: registering and unregistering, each twice, reach the 27 functions and leave the session unchanged) |
 | Calendars | `core-calendars`: the codes and aliases, Easter from 2000 to 2199, the publishers' lists, the exceptions with the years around them, coverage, the holiday of a date, and the invariants of every year of every calendar |
-| Business days | `core-business-days`: the weekend and calendar arguments with every condition they return, joint calendars, shifts and counts to the limits of the coverage and the window, sampled shifts and counts, and one calendar reused across years |
+| Business days | `business-days`: the five worksheet functions called as a worksheet calls them, every condition of `Calendar` and `Opt_Weekend` and the order of the call-level stages, arrays and lists; `core-business-days`: the weekend and calendar arguments with every condition they return, joint calendars, shifts and counts to the limits of the coverage and the window, sampled shifts and counts, and one calendar reused across years |
 
 No case holds a `LongLong`: one cannot be built on a 32-bit host, so a suite
 that held one would not run there.

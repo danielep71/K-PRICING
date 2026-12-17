@@ -58,6 +58,7 @@ Option Private Module
         "core-business-days=TEST_CoreBusinessDays.RunCoreBusinessDaysTests;" & _
         "ranges=TEST_Ranges.RunRangeTests;" & _
         "dates=TEST_Dates.RunDateTests;" & _
+        "business-days=TEST_BusinessDays.RunBusinessDaysTests;" & _
         "date-cases=TEST_DateCases.RunDateCaseTests;" & _
         "worksheet-cases=TEST_WorksheetCases.RunWorksheetCaseTests;" & _
         "excel-host=TEST_Host.RunHostTests;" & _

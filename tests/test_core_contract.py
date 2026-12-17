@@ -198,6 +198,16 @@ class FacadeTest(unittest.TestCase):
         self.assertEqual(public, listed)
         self.assertTrue(all(name.startswith("KPR_Dates_") for name in public))
 
+    def test_the_business_day_facade_exposes_exactly_its_5_functions(self) -> None:
+        facade = read(ROOT / "src/modules/KPR_DATES_BUSINESS_DAYS.bas")
+        public = re.findall(r"^Public (?:Function|Sub|Property \w+) (\w+)", facade, re.M)
+        listed = re.findall(r"^KPR_DATES_BUSINESS_DAYS\tFunction\t(\w+)$",
+                            read(ROOT / "docs/PUBLIC_API.txt"), re.M)
+        self.assertEqual(public, ["KPR_Dates_IsWeekend", "KPR_Dates_IsHoliday",
+                                  "KPR_Dates_IsBusinessDay", "KPR_Dates_AddBusinessDays",
+                                  "KPR_Dates_BusinessDaysBetween"])
+        self.assertEqual(public, listed)
+
 
 class WindowTest(unittest.TestCase):
     def test_the_window_constants_are_the_excel_serials_of_its_edges(self) -> None:

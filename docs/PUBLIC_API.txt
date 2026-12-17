@@ -1,7 +1,7 @@
 # Public VBA API inventory.
 # [supported]: the supported API, the public declarations of src/modules/.
 # [project-public]: every other public declaration under src/.
-# [supported] lists the 22 KPR_Dates_* worksheet functions; [project-public] the rest of src/.
+# [supported] lists the 27 KPR_Dates_* worksheet functions; [project-public] the rest of src/.
 # Format and change policy: docs/REPOSITORY_STRUCTURE.md, "Public API inventory".
 # Project-public members that no other src/ component calls stay public on purpose:
 # the test suites call ArrayRank, ConditionName, ErrNA, ErrNum, TryReadScalar and
@@ -52,6 +52,16 @@ KPR_DATES_DAYS	Function	KPR_Dates_DateFromPillar
 # SIG	KPR_DATES_DAYS	Function	KPR_Dates_DateFromPillar	Public Function KPR_Dates_DateFromPillar(ByVal StartDate As Variant, ByVal Pillar As Variant) As Variant
 KPR_DATES_DAYS	Function	KPR_Dates_HostDateSystem
 # SIG	KPR_DATES_DAYS	Function	KPR_Dates_HostDateSystem	Public Function KPR_Dates_HostDateSystem() As Variant
+KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_IsWeekend
+# SIG	KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_IsWeekend	Public Function KPR_Dates_IsWeekend(ByVal DateIn As Variant, Optional ByVal Opt_Weekend As Variant = 1) As Variant
+KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_IsHoliday
+# SIG	KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_IsHoliday	Public Function KPR_Dates_IsHoliday(ByVal DateIn As Variant, ByVal Calendar As Variant) As Variant
+KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_IsBusinessDay
+# SIG	KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_IsBusinessDay	Public Function KPR_Dates_IsBusinessDay(ByVal DateIn As Variant, ByVal Calendar As Variant, Optional ByVal Opt_Weekend As Variant = 1) As Variant
+KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_AddBusinessDays
+# SIG	KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_AddBusinessDays	Public Function KPR_Dates_AddBusinessDays(ByVal DateIn As Variant, ByVal nDays As Variant, ByVal Calendar As Variant, Optional ByVal Opt_Weekend As Variant = 1) As Variant
+KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_BusinessDaysBetween
+# SIG	KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_BusinessDaysBetween	Public Function KPR_Dates_BusinessDaysBetween(ByVal StartDate As Variant, ByVal EndDate As Variant, ByVal Calendar As Variant, Optional ByVal Opt_Weekend As Variant = 1) As Variant
 
 [project-public]
 CJointCalendar	Sub	AddHoliday
@@ -223,7 +233,7 @@ CORE_Parse	Const	WINDOW_MIN_SERIAL
 CORE_Parse	Const	WINDOW_MIN_YEAR
 # SIG	CORE_Parse	Const	WINDOW_MIN_YEAR	Public Const WINDOW_MIN_YEAR As Long = 1900
 KPR_REGISTER_PUBLIC_UDFS	Const	FUNCTION_COUNT
-# SIG	KPR_REGISTER_PUBLIC_UDFS	Const	FUNCTION_COUNT	Public Const FUNCTION_COUNT As Long = 22
+# SIG	KPR_REGISTER_PUBLIC_UDFS	Const	FUNCTION_COUNT	Public Const FUNCTION_COUNT As Long = 27
 KPR_REGISTER_PUBLIC_UDFS	Function	LastReport
 # SIG	KPR_REGISTER_PUBLIC_UDFS	Function	LastReport	Public Function LastReport() As String
 KPR_REGISTER_PUBLIC_UDFS	Function	RegisteredArgumentCount

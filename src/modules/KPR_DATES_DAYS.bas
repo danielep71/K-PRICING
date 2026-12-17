@@ -7,7 +7,7 @@ Option Explicit
 ' MODULE: KPR_DATES_DAYS
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   The worksheet functions of the date layer: the 22 KPR_Dates_* functions, the supported API.
+'   The worksheet functions of the date layer: 22 of the KPR_Dates_* functions of the supported API.
 '
 ' WHY THIS EXISTS
 '   A worksheet calls these functions by name. Each one checks the calling workbook, reads its
@@ -44,7 +44,7 @@ Option Explicit
 '   contract: docs/methodology/DATA_CONTRACT.md, Function arguments
 '
 ' NOTES
-'   - The public functions are exactly the 22 names of docs/PUBLIC_API.txt, [supported]. Every
+'   - The public functions are exactly the 22 names of docs/PUBLIC_API.txt, [supported], for this module. Every
 '     other member is Private
 '   - Only KPR_Dates_HostDateSystem calls Application.Volatile
 '   - The facade never reads a Range: it passes every argument to M_Ranges unread

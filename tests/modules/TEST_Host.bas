@@ -10,7 +10,7 @@ Option Private Module
 ' PURPOSE
 '   Tests of the date layer in its Excel host: a worksheet caller whose workbook changes date
 '   system, a multi-cell result spilled by a dynamic-array formula, the read of a block of a
-'   workbook's cells, and the registration of the 22 worksheet functions
+'   workbook's cells, and the registration of the 27 worksheet functions
 '
 ' WHY THIS EXISTS
 '   The date system, the spill and MacroOptions exist only in Excel: no call from VBA and no
@@ -45,7 +45,7 @@ Option Private Module
 '   date system, read through TEST_WorksheetSupport.EncodeCell
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-17
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -615,7 +615,7 @@ Private Sub CaseRegistration()
 '                       CHECK THE FUNCTION REGISTRATION
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Registering twice, unregistering twice and registering again each reach the 22 functions,
+'   Registering twice, unregistering twice and registering again each reach the 27 functions,
 '   with nothing to report, and leave the workbook's saved state, the application settings,
 '   the active workbook and sheet and the selection as they were. A name the host cannot find
 '   is refused, and the report names it with the host's error. 15 assertions.
@@ -684,11 +684,11 @@ Private Sub CaseRegistration()
         SheetName = ActiveSheet.Name
         Selected = SelectionText()
     'Each call reaches every function, whatever came before
-        TEST_Harness.AssertEqualDouble "register-1", 22, KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions()
-        TEST_Harness.AssertEqualDouble "register-2", 22, KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions()
-        TEST_Harness.AssertEqualDouble "unregister-1", 22, KPR_REGISTER_PUBLIC_UDFS.UnregisterFunctions()
-        TEST_Harness.AssertEqualDouble "unregister-2", 22, KPR_REGISTER_PUBLIC_UDFS.UnregisterFunctions()
-        TEST_Harness.AssertEqualDouble "register-3", 22, KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions()
+        TEST_Harness.AssertEqualDouble "register-1", 27, KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions()
+        TEST_Harness.AssertEqualDouble "register-2", 27, KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions()
+        TEST_Harness.AssertEqualDouble "unregister-1", 27, KPR_REGISTER_PUBLIC_UDFS.UnregisterFunctions()
+        TEST_Harness.AssertEqualDouble "unregister-2", 27, KPR_REGISTER_PUBLIC_UDFS.UnregisterFunctions()
+        TEST_Harness.AssertEqualDouble "register-3", 27, KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions()
         TEST_Harness.AssertEqualText "report-empty", vbNullString, KPR_REGISTER_PUBLIC_UDFS.LastReport()
     'A name the host cannot find is refused and reported with the host's error
         TEST_Harness.AssertTrue "refusal-reported", _
