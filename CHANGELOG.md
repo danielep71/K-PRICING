@@ -114,8 +114,13 @@ Use only the categories an entry needs.
   24 times, the most the VBE loads: past that, Excel cannot load the module
   and gives no line. It found the `Case` of `CORE_Err.ErrForCondition` that
   the business-day conditions had brought to 25, which now groups related
-  conditions on one line; no condition or error changed. Not run in Excel
-  in this change ([#100](https://github.com/danielep71/K-PRICING/issues/100)).
+  conditions on one line; no condition or error changed. The build now
+  stores a class module with the attributes the VBE writes (`VB_Base`,
+  `VB_TemplateDerived`, `VB_Customizable`), which an exported `.cls` leaves
+  out: without them Excel loaded `CJointCalendar` but could not compile the
+  project. A build with these attributes compiled in Excel; the full Excel
+  run is still to come
+  ([#100](https://github.com/danielep71/K-PRICING/issues/100)).
 
 ## [0.2.0] - 2026-12-18
 

@@ -244,6 +244,30 @@ class ProjectStorage(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unknown kind"):
             vba_project.Module("X", "", kind="form")
 
+    def test_a_class_is_stored_with_the_attributes_the_vbe_writes(self) -> None:
+        # Without VB_Base, Excel loads the class but cannot compile the project.
+        exported = ('Attribute VB_Name = "CPair"\r\nAttribute VB_GlobalNameSpace = False\r\n'
+                    'Attribute VB_Creatable = False\r\nAttribute VB_PredeclaredId = False\r\n'
+                    'Attribute VB_Exposed = False\r\n\r\nOption Explicit\r\n')
+        module = vba_project.Module("CPair", exported, kind=vba_project.CLASS)
+        cfb = CompoundFile(vba_project.build_vba_project([module], self.project_id))
+        stored = decompress(cfb.read("VBA/CPair")).decode("cp1252")
+        self.assertEqual(stored.split("\r\n")[:8], [
+            'Attribute VB_Name = "CPair"',
+            'Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"',
+            "Attribute VB_GlobalNameSpace = False", "Attribute VB_Creatable = False",
+            "Attribute VB_PredeclaredId = False", "Attribute VB_Exposed = False",
+            "Attribute VB_TemplateDerived = False", "Attribute VB_Customizable = False"])
+        self.assertTrue(stored.endswith("\r\n\r\nOption Explicit\r\n"))
+        # A source that already has them keeps them once; other kinds are unchanged.
+        self.assertEqual(vba_project.stored_source(
+            vba_project.Module("CPair", stored, kind=vba_project.CLASS)), stored)
+        standard = vba_project.Module("CORE_A", 'Attribute VB_Name = "CORE_A"\r\n')
+        self.assertEqual(vba_project.stored_source(standard), standard.source)
+        with self.assertRaisesRegex(ValueError, "no Attribute VB_Name"):
+            vba_project.stored_source(vba_project.Module("C", "Option Explicit\r\n",
+                                                         kind=vba_project.CLASS))
+
 
 def contract_rows(heading: str) -> list[list[str]]:
     """The body rows of the first table under a heading of the workbook contract,
@@ -452,9 +476,11 @@ class Workbook(unittest.TestCase):
         self.assertTrue(result.components)
         for path in result.components:
             with self.subTest(component=path.stem):
-                self.assertEqual(decompress(cfb.read(f"VBA/{path.stem}")).decode("cp1252"),
-                                 build_workbook.module_text(path))
                 record = "Class" if path.suffix.lower() == ".cls" else "Module"
+                kind = vba_project.CLASS if record == "Class" else vba_project.STANDARD
+                self.assertEqual(decompress(cfb.read(f"VBA/{path.stem}")).decode("cp1252"),
+                                 vba_project.stored_source(vba_project.Module(
+                                     path.stem, build_workbook.module_text(path), kind=kind)))
                 self.assertIn(f"{record}={path.stem}", project)
 
     def test_production_holds_no_test_module(self) -> None:
@@ -521,6 +547,9 @@ class ProjectSource(unittest.TestCase):
         project = cfb.read("PROJECT").decode("cp1252")
         for record in ("Module=CORE_Demo", "Class=CPair", "Document=shInputs/&H00000000"):
             self.assertIn(record, project)
+        pair = decompress(cfb.read("VBA/CPair")).decode("cp1252")
+        self.assertTrue(pair.startswith('Attribute VB_Name = "CPair"\r\nAttribute VB_Base = '
+                                        '"0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"\r\n'))
         sheet = decompress(cfb.read("VBA/shInputs")).decode("cp1252")
         self.assertIn("Private Sub Worksheet_Change", sheet)
         self.assertTrue(sheet.startswith('Attribute VB_Name = "shInputs"'))
