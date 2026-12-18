@@ -110,6 +110,12 @@ Use only the categories an entry needs.
   Excel yet, and the comparison with `WORKDAY.INTL` and `NETWORKDAYS.INTL`
   is still to come
   ([#91](https://github.com/danielep71/K-PRICING/issues/91)).
+- `tools/check_vba_source.py` fails on a VBA statement continued more than
+  24 times, the most the VBE loads: past that, Excel cannot load the module
+  and gives no line. It found the `Case` of `CORE_Err.ErrForCondition` that
+  the business-day conditions had brought to 25, which now groups related
+  conditions on one line; no condition or error changed. Not run in Excel
+  in this change ([#100](https://github.com/danielep71/K-PRICING/issues/100)).
 
 ## [0.2.0] - 2026-12-18
 

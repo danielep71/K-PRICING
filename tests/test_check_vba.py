@@ -392,6 +392,29 @@ class SourceTest(unittest.TestCase):
                                    'Debug.Print "Open\n        Debug.Print "It'),
                            "string literal not closed")
 
+    def test_line_continuation_limit(self) -> None:
+        def continued(count: int) -> dict[str, str | bytes]:
+            statement = "        Debug.Print 0" + "".join(f" + _\n            {n}"
+                                                       for n in range(1, count + 1))
+            return changed("tests/modules/TEST_Harness.bas", "End Sub",
+                           statement + "\nEnd Sub")
+        self.assertEqual(self.findings(continued(24)), [])
+        findings = self.findings(continued(25))
+        self.assertEqual(len(findings), 1, findings)
+        self.assertIn("25 line continuations in one statement; VBA allows at most 24",
+                      findings[0])
+        # The finding names the statement's first line.
+        text = continued(25)["tests/modules/TEST_Harness.bas"]
+        assert isinstance(text, str)
+        first = text.split("\n").index("        Debug.Print 0 + _") + 1
+        self.assertIn(f"TEST_Harness.bas:{first}:", findings[0])
+        # A continued comment counts too, and so does one that ends the file.
+        comment = "        ' Note _\n" + "        more _\n" * 24 + "        end\n"
+        self.assertFinding(changed("tests/modules/TEST_Harness.bas", "End Sub",
+                                   comment + "End Sub"), "25 line continuations")
+        self.assertEqual(len(check_vba_source.continuations(
+            "x.bas", "Sub A()\n" + "x _\n" * 25)), 1)
+
     def test_comment_continuation_is_comment(self) -> None:
         source = changed("tests/modules/TEST_Harness.bas", "End Sub",
                          "        ' A comment that continues _\n        on \" this line\nEnd Sub")

@@ -369,30 +369,20 @@ Public Function ErrForCondition(ByVal Condition As KPRCondition) As Variant
         Select Case Condition
 
             'Contract-invalid input: the value cannot be interpreted
-            Case cdDateTextFormat, _
-                cdDateTextLocale, _
-                cdDateTextNumeric, _
-                cdDateTextImpossible, _
+            Case cdDateTextFormat, cdDateTextLocale, _
+                cdDateTextNumeric, cdDateTextImpossible, _
                 cdDateTypeRejected, _
                 cdInputBlankRequired, _
-                cdIntegerFraction, _
-                cdIntegerTypeRejected, _
-                cdDomainYear, _
-                cdDomainMonth, _
-                cdDomainWeekday, _
-                cdDomainOccurrence, _
-                cdControlTypeRejected, _
-                cdControlTokenUnknown, _
+                cdIntegerFraction, cdIntegerTypeRejected, _
+                cdDomainYear, cdDomainMonth, _
+                cdDomainWeekday, cdDomainOccurrence, _
+                cdControlTypeRejected, cdControlTokenUnknown, _
                 cdControlNotScalar, _
                 cdWeekendNoBusinessDay, _
-                cdShapeUnsupported, _
-                cdShapeMismatch, _
-                cdPillarTypeRejected, _
-                cdPillarTokenMalformed, _
-                cdPillarDuplicateUnit, _
-                cdPillarAliasSigned, _
-                cdCalendarUnknown, _
-                cdCalendarTypeRejected, _
+                cdShapeUnsupported, cdShapeMismatch, _
+                cdPillarTypeRejected, cdPillarTokenMalformed, _
+                cdPillarDuplicateUnit, cdPillarAliasSigned, _
+                cdCalendarUnknown, cdCalendarTypeRejected, _
                 cdCalendarListShape, _
                 cdSettingBlank
                 ErrForCondition = ErrValue()
