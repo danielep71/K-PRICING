@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-coverage-first",
+  "synthetic": true,
+  "description": "The first day of the coverage.",
+  "category": "boundary",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:2000-01-01",
+    "str:\"EUTA\""
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-coverage-after",
+  "synthetic": true,
+  "description": "One day after the coverage: CALENDAR_COVERAGE.",
+  "category": "boundary",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:2200-01-01",
+    "str:\"EUTA\""
+  ]
+}

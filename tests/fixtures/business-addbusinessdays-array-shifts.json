@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-array-shifts",
+  "synthetic": true,
+  "description": "Four shifts from one date under GBLO.",
+  "category": "nominal",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-23",
+    "arr2:1x4[num:-2;num:-1;num:1;num:2]",
+    "str:\"GBLO\""
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-juneteenth-before",
+  "synthetic": true,
+  "description": "The 2021 Juneteenth, when the Reserve Banks did not close.",
+  "category": "boundary",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:2021-06-18",
+    "str:\"USNY\""
+  ]
+}

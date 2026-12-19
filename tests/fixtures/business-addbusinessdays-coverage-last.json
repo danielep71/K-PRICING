@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-coverage-last",
+  "synthetic": true,
+  "description": "A walk to the coverage's last day.",
+  "category": "boundary",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2199-12-30",
+    "num:1",
+    "str:\"EUTA\""
+  ]
+}

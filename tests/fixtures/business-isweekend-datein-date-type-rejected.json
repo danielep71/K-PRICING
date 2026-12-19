@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isweekend-datein-date-type-rejected",
+  "synthetic": true,
+  "description": "DateIn is a Boolean.",
+  "category": "invalid",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsWeekend",
+  "context": "direct",
+  "arguments": [
+    "bool:TRUE"
+  ]
+}

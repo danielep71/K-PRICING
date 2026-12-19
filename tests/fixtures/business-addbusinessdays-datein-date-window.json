@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-datein-date-window",
+  "synthetic": true,
+  "description": "DateIn is serial 60, before 1900-03-01.",
+  "category": "invalid",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "num:60",
+    "num:1",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

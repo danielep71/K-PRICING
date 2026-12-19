@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isbusinessday-weekend-no-business-day",
+  "synthetic": true,
+  "description": "Opt_Weekend is 1111111, which closes every day.",
+  "category": "invalid",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsBusinessDay",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-28",
+    "str:\"EUTA\"",
+    "str:\"1111111\""
+  ]
+}

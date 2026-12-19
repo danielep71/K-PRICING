@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-string-0000011",
+  "synthetic": true,
+  "description": "Four business days back from a Thursday under GBLO and weekend 0000011.",
+  "category": "nominal",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-17",
+    "num:-4",
+    "str:\"GBLO\"",
+    "str:\"0000011\""
+  ]
+}

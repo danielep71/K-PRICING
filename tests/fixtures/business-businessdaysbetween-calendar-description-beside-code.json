@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-businessdaysbetween-calendar-description-beside-code",
+  "synthetic": true,
+  "description": "Calendar is a description beside a code.",
+  "category": "invalid",
+  "calculation": "CALC-14",
+  "function": "KPR_Dates_BusinessDaysBetween",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-24",
+    "date:2027-01-04",
+    "arr2:1x2[str:\"EUTA\";str:\"Note\"]",
+    "num:1"
+  ]
+}

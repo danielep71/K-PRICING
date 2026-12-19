@@ -107,8 +107,16 @@ Use only the categories an entry needs.
   `WORKDAY.INTL`. They are registered with the other 22, under *KPR Dates*,
   and the **Functions** menus show them in a *Business days* group. The VBA
   suite `business-days` calls them as a worksheet would; it has not run in
-  Excel yet, and the comparison with `WORKDAY.INTL` and `NETWORKDAYS.INTL`
-  is still to come
+  Excel yet ([#91](https://github.com/danielep71/K-PRICING/issues/91)).
+- 290 worksheet-function cases of the five business-day functions, derived
+  by the reference model of the date layer, which now reads `Calendar` and
+  `Opt_Weekend`: every condition of every argument, the walks to the edges of
+  the coverage and the window, every weekend number and four weekend strings,
+  and six worksheet callers; the completeness policy now requires them. The
+  Excel oracle computes 100 of them again with `WORKDAY.INTL` and
+  `NETWORKDAYS.INTL`, which join its allowed functions, passing a calendar as
+  its list of holidays. Neither suite has run them in Excel yet, so their
+  values stay illustrative
   ([#91](https://github.com/danielep71/K-PRICING/issues/91)).
 - `tools/check_vba_source.py` fails on a VBA statement continued more than
   24 times, the most the VBE loads: past that, Excel cannot load the module

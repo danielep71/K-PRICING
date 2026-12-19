@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Derive the expected results of the date-layer test cases from the contracts.
 
-A reference model of the 22 KPR_Dates_* worksheet functions, written with
+A reference model of the 27 KPR_Dates_* worksheet functions, written with
 Python standard-library date arithmetic from the calculation contracts CALC-02
-to CALC-10 and the data contract's Function arguments. It never imports, runs
-or translates the VBA. Run on one call fixture, it prints the result of the
+to CALC-14 and the data contract's Function arguments and Calendar arguments.
+It never imports, runs or translates the VBA; the holidays and the business-day
+walks come from calendar_reference.py and business_day_reference.py beside it. Run on one call fixture, it prints the result of the
 call and, when the call fails, its condition, as docs/methodology/TEST_CASES.md
 (Derivation scripts and Worksheet-function cases) defines:
 
@@ -32,7 +33,12 @@ import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterable, NamedTuple, Union
+from typing import Any, Callable, Iterable, NamedTuple, Union
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import business_day_reference as business  # noqa: E402
+import calendar_reference  # noqa: E402
 
 MIN_DATE = dt.date(1900, 3, 1)
 MAX_DATE = dt.date(9999, 12, 31)
@@ -70,6 +76,12 @@ CONTRACTS: dict[str, tuple[str, str, str]] = {
     "KPR_Dates_DateFromPillar": ("CALC-08", "pillar_date", "date_from_pillar_status"),
     "KPR_Dates_PillarFromDates": ("CALC-09", "pillar_token", "pillar_from_dates_status"),
     "KPR_Dates_HostDateSystem": ("CALC-10", "host_date_system", "host_date_system_status"),
+    "KPR_Dates_IsHoliday": ("CALC-11", "is_holiday", "holiday_status"),
+    "KPR_Dates_IsWeekend": ("CALC-12", "is_weekend", "business_day_test_status"),
+    "KPR_Dates_IsBusinessDay": ("CALC-12", "is_business_day", "business_day_test_status"),
+    "KPR_Dates_AddBusinessDays": ("CALC-13", "business_day_date", "business_day_shift_status"),
+    "KPR_Dates_BusinessDaysBetween": ("CALC-14", "business_day_count",
+                                      "business_days_between_status"),
 }
 
 
@@ -567,7 +579,9 @@ def date_from_pillar(start: dt.date, pillar: tuple[int, int]) -> Val | Fail:
 
 
 # Element semantics: parsed value arguments plus resolved controls -> result.
-Compute = Callable[[list[Parsed], list[Union[bool, str]]], Union[Val, Fail]]
+# A rule of a function: its parsed value arguments and its resolved controls
+# (Booleans and tokens, or a business-day call's Setting), to its result.
+Compute = Callable[[list[Parsed], list[Any]], Union[Val, Fail]]
 
 
 def _d(values: list[Parsed], index: int) -> dt.date:
@@ -614,6 +628,9 @@ class Spec:
     params: tuple[tuple[str, str], ...]
     compute: Compute
     controls: tuple[tuple[str, str], ...] = ()
+    # A setting argument (Business-day contracts), read whole between the
+    # value arguments and the controls: its name and kind.
+    setting: tuple[tuple[str, str], ...] = ()
 
 
 FUNCTIONS: dict[str, Spec] = {
@@ -663,6 +680,180 @@ FUNCTIONS: dict[str, Spec] = {
         (("StartDate", "date"), ("Pillar", "pillar")),
         lambda v, c: date_from_pillar(_d(v, 0), _pillar_value(v))),
 }
+# ---------------------------------------------------------------------------
+# The business-day functions (CALC-11 to CALC-14)
+# ---------------------------------------------------------------------------
+#
+# A business-day function reads its Calendar whole for the call, then its
+# weekend, before any value argument (Business-day contracts, Arguments). The
+# holidays come from tests/derivations/calendar_reference.py and the walks
+# from tests/derivations/business_day_reference.py, day by day.
+
+
+@dataclass
+class Setting:
+    """What a business-day call resolved: its joint calendar and closed weekdays."""
+
+    joint: business.Joint
+    closed: tuple[bool, ...]
+
+
+def read_calendar_row(first: Val, label: Val, joint: business.Joint) -> bool | Fail:
+    """One row of a Calendar argument: whether it named a code or a date, or its failure."""
+    kind = first.kind
+    if kind == "empty":
+        return fail("#VALUE!", "CALENDAR_LIST_SHAPE") if label.kind != "empty" else False
+    if kind == "err":
+        return fail(first.payload, "CALENDAR_ERROR_PROPAGATED")
+    if kind in {"null", "bool"}:
+        return fail("#VALUE!", "CALENDAR_TYPE_REJECTED")
+    parsed = parse_date(first)
+    if isinstance(parsed, dt.date):
+        if label.kind not in {"empty", "str"}:
+            return fail("#VALUE!", "CALENDAR_LIST_SHAPE")
+        joint.users.add(parsed)
+        return True
+    if parsed.condition == "DATE_WINDOW":
+        return fail("#NUM!", "CALENDAR_LIST_WINDOW")
+    if kind != "str":
+        return fail("#VALUE!", "CALENDAR_TYPE_REJECTED")
+    for part in first.payload.split("+"):
+        code = calendar_reference.resolve(part)
+        if code is None:
+            return fail("#VALUE!", "CALENDAR_UNKNOWN")
+        if code != "NONE":
+            joint.codes.add(code)
+    if label.kind != "empty":
+        return fail("#VALUE!", "CALENDAR_LIST_SHAPE")
+    return True
+
+
+def read_calendar(value: Val) -> business.Joint | Fail:
+    """The Calendar argument (data contract, Calendar argument), read by rows."""
+    if value.kind in ARRAY_KINDS:
+        rows, cols = (1, len(value.items)) if value.kind == "arr1" else (value.rows, value.cols)
+    else:
+        rows, cols = 1, 1
+    if cols > 2:
+        return fail("#VALUE!", "CALENDAR_LIST_SHAPE")
+    joint = business.Joint("NONE")
+    named = False
+    for row in range(rows):
+        label = element_at(value, row, 1) if cols == 2 else EMPTY
+        read = read_calendar_row(element_at(value, row, 0), label, joint)
+        if isinstance(read, Fail):
+            return read
+        named = named or read
+    if not named:
+        return fail("#VALUE!", "SETTING_BLANK")
+    return joint
+
+
+def read_weekend(value: Val, context: str) -> tuple[bool, ...] | Fail:
+    """Opt_Weekend (data contract, Weekend argument), once unwrapped."""
+    # A one-cell Range control is read as Value2: a date in a cell is a number.
+    if context != "direct" and value.kind in {"date", "datetime"}:
+        moment = dt.datetime.fromisoformat(value.payload)
+        serial = (moment - dt.datetime(1899, 12, 30)) / dt.timedelta(days=1)
+        value = N(repr(serial))
+    kind = value.kind
+    if kind == "err":
+        return fail(value.payload, "CONTROL_ERROR_PROPAGATED")
+    if kind in {"missing", "empty"}:
+        return business.weekend(1)
+    if kind in {"null", "bool", "date", "datetime"}:
+        return fail("#VALUE!", "CONTROL_TYPE_REJECTED")
+    if kind == "str":
+        text = value.payload
+    else:
+        number = parse_long(value)
+        if isinstance(number, Fail):
+            return fail("#VALUE!", "CONTROL_TOKEN_UNKNOWN")
+        text = None
+    try:
+        return business.weekend(text if text is not None else number)  # type: ignore[arg-type]
+    except business.Refused as refused:
+        return fail("#VALUE!", str(refused))
+
+
+def _covered(setting: Setting, *days: dt.date) -> bool:
+    return all(setting.joint.covered(day) for day in days)
+
+
+def _open(setting: Setting, day: dt.date) -> bool:
+    return not setting.closed[day.weekday()] and not setting.joint.holiday(day)
+
+
+def is_holiday(setting: Setting, day: dt.date) -> Val | Fail:
+    if not _covered(setting, day):
+        return fail("#N/A", "CALENDAR_COVERAGE")
+    return B(setting.joint.holiday(day))
+
+
+def is_business_day(setting: Setting, day: dt.date) -> Val | Fail:
+    if not _covered(setting, day):
+        return fail("#N/A", "CALENDAR_COVERAGE")
+    return B(_open(setting, day))
+
+
+def add_business_days(setting: Setting, day: dt.date, shift: int) -> Val | Fail:
+    """CALC-13, day by day, stopping at the first day outside the coverage or the window."""
+    if not _covered(setting, day):
+        return fail("#N/A", "CALENDAR_COVERAGE")
+    joint = setting.joint
+    limit = fail("#N/A", "CALENDAR_COVERAGE") if joint.codes else fail("#NUM!", "RESULT_WINDOW")
+    edge = joint.last() if shift > 0 else joint.first()
+    step = dt.timedelta(days=1 if shift > 0 else -1)
+    remaining = abs(shift)
+    while remaining:
+        if day == edge:
+            return limit
+        day += step
+        if _open(setting, day):
+            remaining -= 1
+    return D(day.isoformat())
+
+
+def business_days_between(setting: Setting, start: dt.date, end: dt.date) -> Val | Fail:
+    """CALC-14: the business days after the start up to and including the end, signed."""
+    if not _covered(setting, start, end):
+        return fail("#N/A", "CALENDAR_COVERAGE")
+    one = dt.timedelta(days=1)
+    low, high = (start + one, end) if start < end else (end, start - one)
+    count = sum(_open(setting, low + dt.timedelta(days=offset))
+                for offset in range((high - low).days + 1))
+    return L(count if start < end else -count)
+
+
+def _setting(controls: list[Any]) -> Setting:
+    setting = controls[0]
+    if not isinstance(setting, Setting):
+        raise FixtureError("a business-day function was evaluated without its setting")
+    return setting
+
+
+CALENDAR = (("Calendar", "calendar"),)
+WEEKEND = (("Opt_Weekend", "weekend-control"),)
+BUSINESS_FUNCTIONS: dict[str, Spec] = {
+    "KPR_Dates_IsHoliday": Spec(
+        (("DateIn", "date"),), lambda v, c: is_holiday(_setting(c), _d(v, 0)),
+        (), CALENDAR),
+    "KPR_Dates_IsWeekend": Spec(
+        (("DateIn", "date"),),
+        lambda v, c: B(_setting(c).closed[_d(v, 0).weekday()]), WEEKEND),
+    "KPR_Dates_IsBusinessDay": Spec(
+        (("DateIn", "date"),), lambda v, c: is_business_day(_setting(c), _d(v, 0)),
+        WEEKEND, CALENDAR),
+    "KPR_Dates_AddBusinessDays": Spec(
+        (("DateIn", "date"), ("nDays", "int")),
+        lambda v, c: add_business_days(_setting(c), _d(v, 0), _i(v, 1)), WEEKEND, CALENDAR),
+    "KPR_Dates_BusinessDaysBetween": Spec(
+        (("StartDate", "date"), ("EndDate", "date")),
+        lambda v, c: business_days_between(_setting(c), _d(v, 0), _d(v, 1)), WEEKEND, CALENDAR),
+}
+FUNCTIONS.update(BUSINESS_FUNCTIONS)
+
+
 HOST_FUNCTION = "KPR_Dates_HostDateSystem"
 ALL_FUNCTIONS = tuple(FUNCTIONS) + (HOST_FUNCTION,)
 
@@ -726,6 +917,8 @@ def evaluate(function: str, args: list[Val], context: str) -> Outcome:
     spec = FUNCTIONS[function]
     if context == "ws1904":
         return call_level("#N/A", "HOST_DATE1904")
+    if function in BUSINESS_FUNCTIONS:
+        return evaluate_business(spec, args, context)
     width = len(spec.params)
     values = args[:width]
     controls_in = args[width:] + [MISSING] * (len(spec.controls) - len(args[width:]))
@@ -752,6 +945,65 @@ def evaluate(function: str, args: list[Val], context: str) -> Outcome:
         return call_level("#NUM!", "CAPACITY_EXCEEDED")
     # An array held as an element is found only when the elements are read,
     # after the capacity check, and refuses the whole call.
+    if any(holds_array(v) for v in values):
+        return call_level("#VALUE!", "SHAPE_UNSUPPORTED")
+    if not shapes:
+        return as_outcome(evaluate_element(spec, [unwrap(v) for v in values], controls))
+    return evaluate_array(spec, values, controls, rows, cols)
+
+
+def dimensions(value: Val) -> tuple[int, int]:
+    """An argument's rows and columns from its type alone; a scalar is 1 by 1."""
+    if value.kind == "arr1":
+        return 1, len(value.items)
+    if value.kind in {"arr2", "fill2"}:
+        return value.rows, value.cols
+    return 1, 1
+
+
+def evaluate_business(spec: Spec, args: list[Val], context: str) -> Outcome:
+    """The stages of a business-day call: the shapes of the value arguments and of
+    Calendar, Calendar read whole, then the weekend, then the value arguments."""
+    width = len(spec.params)
+    values = args[:width]
+    rest = args[width:]
+    calendar = rest[0] if spec.setting else None
+    controls_in = rest[1:] if spec.setting else rest
+    weekend_in = controls_in[0] if controls_in else MISSING
+    # Stage 2: every value argument, then Calendar, from type and dimensions alone.
+    described = [*values, *([calendar] if calendar is not None else [])]
+    if any(v.kind == "arr1" and not v.items for v in described):
+        return call_level("#VALUE!", "SHAPE_UNSUPPORTED")
+    # Stage 3: Calendar, its capacity first, then its elements, then its rows.
+    joint = business.Joint("NONE")
+    if calendar is not None:
+        rows, cols = dimensions(calendar)
+        if rows * cols > CAPACITY:
+            return call_level("#NUM!", "CAPACITY_EXCEEDED")
+        if holds_array(calendar):
+            return call_level("#VALUE!", "SHAPE_UNSUPPORTED")
+        read = read_calendar(calendar)
+        if isinstance(read, Fail):
+            return call_level(read.error, read.condition)
+        joint = read
+    # Stage 3: Opt_Weekend, one element at most.
+    if weekend_in.kind == "arr1" and not weekend_in.items:
+        return call_level("#VALUE!", "SHAPE_UNSUPPORTED")
+    if weekend_in.kind in ARRAY_KINDS and shape_of(weekend_in) is not None:
+        return call_level("#VALUE!", "CONTROL_NOT_SCALAR")
+    if holds_array(weekend_in):
+        return call_level("#VALUE!", "SHAPE_UNSUPPORTED")
+    closed = read_weekend(unwrap(weekend_in), context)
+    if isinstance(closed, Fail):
+        return call_level(closed.error, closed.condition)
+    controls: list[Any] = [Setting(joint, closed)]
+    # Stage 3: the resolved shape, then the capacity, then the values are read.
+    shapes = {shape for shape in map(shape_of, values) if shape is not None}
+    if len(shapes) > 1:
+        return call_level("#VALUE!", "SHAPE_MISMATCH")
+    rows, cols = next(iter(shapes)) if shapes else (1, 1)
+    if rows * cols > CAPACITY:
+        return call_level("#NUM!", "CAPACITY_EXCEEDED")
     if any(holds_array(v) for v in values):
         return call_level("#VALUE!", "SHAPE_UNSUPPORTED")
     if not shapes:

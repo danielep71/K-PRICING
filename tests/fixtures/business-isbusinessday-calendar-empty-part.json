@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isbusinessday-calendar-empty-part",
+  "synthetic": true,
+  "description": "Calendar is an empty part after +.",
+  "category": "invalid",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsBusinessDay",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-28",
+    "str:\"EUTA+\"",
+    "num:1"
+  ]
+}

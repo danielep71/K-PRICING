@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-call-shape-mismatch",
+  "synthetic": true,
+  "description": "A row and a column at the value arguments.",
+  "category": "invalid",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "arr1:[date:2026-12-24;date:2026-12-24]",
+    "arr2:2x1[num:1;num:1]",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

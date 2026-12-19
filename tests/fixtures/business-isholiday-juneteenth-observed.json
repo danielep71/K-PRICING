@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-juneteenth-observed",
+  "synthetic": true,
+  "description": "The Monday that observes the first Juneteenth under USNY.",
+  "category": "boundary",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:2022-06-20",
+    "str:\"USNY\""
+  ]
+}

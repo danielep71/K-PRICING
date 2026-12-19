@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isweekend-ws-string",
+  "synthetic": true,
+  "description": "A weekend string in a cell stays text.",
+  "category": "nominal",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsWeekend",
+  "context": "ws1900",
+  "arguments": [
+    "date:2026-12-18",
+    "str:\"0000100\""
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isbusinessday-ws-code-cell",
+  "synthetic": true,
+  "description": "A calendar code in a cell.",
+  "category": "nominal",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsBusinessDay",
+  "context": "ws1900",
+  "arguments": [
+    "date:2026-12-28",
+    "str:\"EUTA\""
+  ]
+}

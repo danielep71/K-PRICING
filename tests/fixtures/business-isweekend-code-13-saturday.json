@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isweekend-code-13-saturday",
+  "synthetic": true,
+  "description": "Saturday 2026-12-19 under weekend number 13.",
+  "category": "nominal",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsWeekend",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-19",
+    "num:13"
+  ]
+}

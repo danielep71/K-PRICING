@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-juneteenth-first-year",
+  "synthetic": true,
+  "description": "Juneteenth in its first year under USNY, a Sunday.",
+  "category": "boundary",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:2022-06-19",
+    "str:\"USNY\""
+  ]
+}

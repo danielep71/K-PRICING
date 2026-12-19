@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-call-shape-unsupported",
+  "synthetic": true,
+  "description": "An empty array at the first value argument.",
+  "category": "invalid",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "arr1:[]",
+    "str:\"EUTA\""
+  ]
+}

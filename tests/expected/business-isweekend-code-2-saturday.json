@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "kind": "test-expected",
+  "fixture": "business-isweekend-code-2-saturday",
+  "outputs": [
+    {
+      "quantity": "is_weekend",
+      "scope": null,
+      "rule": "CALC-12.1",
+      "text": "bool:FALSE",
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "Computed by the reference model of the date-layer and business-day contracts, which takes the holidays of the built-in calendars from tests/derivations/calendar_reference.py and walks day by day as tests/derivations/business_day_reference.py does (#91)",
+        "script": "tests/derivations/date_layer_reference.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-17"
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-list-outside-coverage",
+  "synthetic": true,
+  "description": "A user list covers the whole window.",
+  "category": "boundary",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:1950-01-02",
+    "arr2:1x1[date:1950-01-02]"
+  ]
+}

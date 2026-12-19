@@ -1,8 +1,8 @@
 # 🧮 Excel oracle
 
-The Excel oracle computes the worksheet-function cases of the date layer a
-second time, with Excel's own worksheet functions, and compares each result
-with the case's expected file. Microsoft wrote those functions; the date
+The Excel oracle computes the worksheet-function cases of the date layer and of
+the business-day functions a second time, with Excel's own worksheet functions,
+and compares each result with the case's expected file. Microsoft wrote those functions; the date
 layer's code and the reference model of `tests/derivations/` never compute an
 oracle result. An error that the derivation of the expected values and the
 date layer's code could share therefore shows up as a disagreement, wherever
@@ -32,9 +32,11 @@ each excluded case with its reason.
 
 ## Allowed functions
 
-A formula calls only `DATE`, `YEAR`, `MONTH`, `DAY`, `EOMONTH`, `EDATE`, `WEEKDAY`, `INT`, `MOD`, `IF`, with arithmetic and
-comparison operators. Every argument is a literal: a date as `DATE(y,m,d)`, a
-serial or a whole number as itself, a Boolean as `TRUE` or `FALSE`.
+A formula calls only `DATE`, `YEAR`, `MONTH`, `DAY`, `EOMONTH`, `EDATE`, `WEEKDAY`, `INT`, `MOD`, `IF`, `WORKDAY.INTL` and
+`NETWORKDAYS.INTL`, with arithmetic and comparison operators. Every argument is
+a literal: a date as `DATE(y,m,d)`, a serial or a whole number as itself, a
+Boolean as `TRUE` or `FALSE`, a weekend as its number or its string, and a
+holiday list as an array constant of serials, `{46381,46382}`.
 
 | Function | Identity | Notes |
 | --- | --- | --- |
@@ -53,6 +55,21 @@ serial or a whole number as itself, a Boolean as `TRUE` or `FALSE`.
 | `KPR_Dates_AddMonths`, `AddYears` | `EDATE(d,n)`, `EDATE(d,12*n)`; with `Opt_KeepEOM` `TRUE`, `EOMONTH(d,n)` when `d` is a month end | |
 | `KPR_Dates_NthWeekdayOfMonth` | `DATE(y,m,1)+MOD(w-WEEKDAY(DATE(y,m,1),b),7)+7*(n-1)` | `b` is 2, or 1 for a Sunday base |
 | `KPR_Dates_LastWeekdayOfMonth` | `EOMONTH(DATE(y,m,1),0)-MOD(WEEKDAY(EOMONTH(DATE(y,m,1),0),b)-w,7)` | As above |
+
+| `KPR_Dates_IsWeekend` | `NETWORKDAYS.INTL(d,d,w)=0` | `w` is `Opt_Weekend`, 1 when omitted |
+| `KPR_Dates_IsHoliday` | `NETWORKDAYS.INTL(d,d,"0000000",H)=0` | A user list or `NONE` only |
+| `KPR_Dates_IsBusinessDay` | `NETWORKDAYS.INTL(d,d,w,H)=1` | |
+| `KPR_Dates_AddBusinessDays` | `WORKDAY.INTL(d,n,w,H)` | `CALC-13` step 4 |
+| `KPR_Dates_BusinessDaysBetween` | `NETWORKDAYS.INTL(s,e,w,H)-NETWORKDAYS.INTL(s,s,w,H)`, with `+` when `s` is after `e` | `CALC-14` step 5: `NETWORKDAYS.INTL` counts both ends |
+
+`H` is the calendar as a list of holidays ([validation plan](VALIDATION_PLAN.md#business-day-coverage)):
+the dates of a user list, and the holidays that a built-in calendar closes
+between the case's dates and its result, from
+`tests/derivations/calendar_reference.py`; it is left out when it is empty.
+Excel checks the walk and the count under the weekend; the publishers' lists
+check the holidays themselves ([built-in calendars](CALENDARS.md)). So a
+holiday test of a built-in calendar, which would only compare the list with
+itself, is not covered.
 
 `KPR_Dates_PillarFromDates`, `KPR_Dates_DateFromPillar` and
 `KPR_Dates_HostDateSystem` have no Excel worksheet function: the pillar
@@ -76,6 +93,10 @@ case is excluded, with its reason, when:
   Excel converts differently;
 - it asks `KPR_Dates_IsLeapYear` or `KPR_Dates_DaysInYear` about 1900, which
   Excel counts as a leap year ([SRC-04](SOURCES.md)).
+- it asks `KPR_Dates_IsHoliday` about a built-in calendar, whose holidays the
+  publishers' lists check;
+- its formula is longer than the 255 characters that `Worksheet.Evaluate`
+  reads, as a holiday list over many years makes it.
 
 <!-- excel-oracle-coverage:start -->
 | Function | Covered | Excluded |
@@ -102,17 +123,24 @@ case is excluded, with its reason, when:
 | `KPR_Dates_PillarFromDates` | 0 | 366 |
 | `KPR_Dates_DateFromPillar` | 0 | 144 |
 | `KPR_Dates_HostDateSystem` | 0 | 3 |
-| **Total** | **416** | **1219** |
+| `KPR_Dates_IsWeekend` | 23 | 22 |
+| `KPR_Dates_IsHoliday` | 6 | 46 |
+| `KPR_Dates_IsBusinessDay` | 9 | 33 |
+| `KPR_Dates_AddBusinessDays` | 34 | 45 |
+| `KPR_Dates_BusinessDaysBetween` | 28 | 44 |
+| **Total** | **516** | **1409** |
 
 | Reason a case is excluded | Cases |
 | --- | --- |
-| A 1904 workbook: the refusal is the date layer's own rule | 50 |
+| A 1904 workbook: the refusal is the date layer's own rule | 55 |
 | No Excel worksheet function computes it | 508 |
-| An expected error: Excel has no such condition | 527 |
-| A text input: Excel converts text by the regional settings | 49 |
-| An array input: the oracle evaluates one value per case | 71 |
-| A fractional number or a date with a time | 8 |
+| An expected error: Excel has no such condition | 685 |
+| A text input: Excel converts text by the regional settings | 50 |
+| An array input: the oracle evaluates one value per case | 76 |
+| A fractional number or a date with a time | 10 |
 | Year 1900, which Excel counts as a leap year | 6 |
+| A holiday test of a built-in calendar, whose holidays the publishers' lists check | 18 |
+| A formula longer than the 255 characters that Evaluate reads | 1 |
 <!-- excel-oracle-coverage:end -->
 
 ## What it proves
@@ -126,6 +154,12 @@ Excel run that computed it and the step of the calculation contract it tests
 `tests/test_excel_oracle_suite.py` fails when a covered case and its value
 disagree, so a changed formula or expected value cites `IMPL-01` only after a
 new passing run. The holdouts of `ACC-02` to `ACC-20` hold only covered cases.
+
+The business-day cases are covered from
+[#91](https://github.com/danielep71/K-PRICING/issues/91): their values stay
+`illustrative` until an Excel run computes them and passes, and only then cite
+an `IMPL-` source of the register; `tests/test_excel_oracle_suite.py` holds the
+other covered cases to `IMPL-01`.
 
 The oracle says nothing about an excluded case, whose value stays
 `illustrative`, and both computations read a date as a serial of the 1900

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-businessdaysbetween-month-code-11",
+  "synthetic": true,
+  "description": "A month under weekend number 11, Sunday only.",
+  "category": "nominal",
+  "calculation": "CALC-14",
+  "function": "KPR_Dates_BusinessDaysBetween",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-01",
+    "date:2026-12-31",
+    "str:\"NONE\"",
+    "num:11"
+  ]
+}

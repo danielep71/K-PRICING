@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isweekend-weekend-short-string",
+  "synthetic": true,
+  "description": "Opt_Weekend is a string of five characters.",
+  "category": "invalid",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsWeekend",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-19",
+    "str:\"00011\""
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-businessdaysbetween-coverage-whole",
+  "synthetic": true,
+  "description": "The whole coverage of EUTA.",
+  "category": "boundary",
+  "calculation": "CALC-14",
+  "function": "KPR_Dates_BusinessDaysBetween",
+  "context": "direct",
+  "arguments": [
+    "date:2000-01-01",
+    "date:2199-12-31",
+    "str:\"EUTA\""
+  ]
+}

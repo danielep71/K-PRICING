@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-user-list",
+  "synthetic": true,
+  "description": "Three business days over two user holidays.",
+  "category": "nominal",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2026-06-01",
+    "num:3",
+    "arr2:2x1[date:2026-06-02;date:2026-06-04]"
+  ]
+}
