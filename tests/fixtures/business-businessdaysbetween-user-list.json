@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-businessdaysbetween-user-list",
+  "synthetic": true,
+  "description": "Over two user holidays.",
+  "category": "nominal",
+  "calculation": "CALC-14",
+  "function": "KPR_Dates_BusinessDaysBetween",
+  "context": "direct",
+  "arguments": [
+    "date:2026-06-01",
+    "date:2026-06-12",
+    "arr2:2x1[date:2026-06-02;date:2026-06-04]"
+  ]
+}

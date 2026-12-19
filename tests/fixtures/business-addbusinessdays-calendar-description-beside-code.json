@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-calendar-description-beside-code",
+  "synthetic": true,
+  "description": "Calendar is a description beside a code.",
+  "category": "invalid",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-24",
+    "num:1",
+    "arr2:1x2[str:\"EUTA\";str:\"Note\"]",
+    "num:1"
+  ]
+}

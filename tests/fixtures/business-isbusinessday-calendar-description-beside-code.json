@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isbusinessday-calendar-description-beside-code",
+  "synthetic": true,
+  "description": "Calendar is a description beside a code.",
+  "category": "invalid",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsBusinessDay",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-28",
+    "arr2:1x2[str:\"EUTA\";str:\"Note\"]",
+    "num:1"
+  ]
+}

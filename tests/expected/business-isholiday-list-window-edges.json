@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "kind": "test-expected",
+  "fixture": "business-isholiday-list-window-edges",
+  "outputs": [
+    {
+      "quantity": "is_holiday",
+      "scope": null,
+      "rule": "CALC-11.2",
+      "text": "bool:TRUE",
+      "reference": {
+        "class": "independent",
+        "source": "IMPL-02",
+        "locator": "excel-oracle case business-isholiday-list-window-edges: NETWORKDAYS.INTL(DATE(9999,12,31),DATE(9999,12,31),\"0000000\",{2958465})=0",
+        "derivation": "Computed by Excel's worksheet functions as the formula of the locator, in the project suite excel-oracle (docs/methodology/EXCEL_ORACLE.md), in the Excel run of b9a79da58a40, which passed (https://github.com/danielep71/K-PRICING/pull/98#issuecomment-7866798779); the reference model of the date-layer and business-day contracts gives the same value",
+        "script": "tests/derivations/date_layer_reference.py",
+        "derived_by": "Microsoft Excel 16.0 build 20527, 64-bit",
+        "reviewed_by": null,
+        "date": "2026-12-19"
+      }
+    }
+  ]
+}

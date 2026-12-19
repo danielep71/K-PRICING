@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-nyse-good-friday",
+  "synthetic": true,
+  "description": "One business day after the Thursday before Good Friday under the alias XNYS.",
+  "category": "nominal",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2026-04-02",
+    "num:1",
+    "str:\"XNYS\""
+  ]
+}

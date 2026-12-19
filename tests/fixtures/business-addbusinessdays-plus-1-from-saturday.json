@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-plus-1-from-saturday",
+  "synthetic": true,
+  "description": "One business day after a Saturday.",
+  "category": "boundary",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-19",
+    "num:1",
+    "str:\"EUTA\""
+  ]
+}

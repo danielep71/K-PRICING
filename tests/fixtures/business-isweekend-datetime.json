@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isweekend-datetime",
+  "synthetic": true,
+  "description": "A Saturday with a time of day, which is removed.",
+  "category": "boundary",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsWeekend",
+  "context": "direct",
+  "arguments": [
+    "datetime:2026-12-19T23:59:59"
+  ]
+}

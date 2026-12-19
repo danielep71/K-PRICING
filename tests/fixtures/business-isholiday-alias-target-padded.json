@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-alias-target-padded",
+  "synthetic": true,
+  "description": "An alias in lower case with blanks, on 26 December.",
+  "category": "nominal",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-26",
+    "str:\" target \""
+  ]
+}

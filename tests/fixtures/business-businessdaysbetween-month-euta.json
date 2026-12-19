@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-businessdaysbetween-month-euta",
+  "synthetic": true,
+  "description": "From one month end to the next under EUTA.",
+  "category": "nominal",
+  "calculation": "CALC-14",
+  "function": "KPR_Dates_BusinessDaysBetween",
+  "context": "direct",
+  "arguments": [
+    "date:2026-01-31",
+    "date:2026-02-28",
+    "str:\"EUTA\""
+  ]
+}

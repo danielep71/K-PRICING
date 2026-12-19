@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-datein-date-text-impossible",
+  "synthetic": true,
+  "description": "DateIn is an ISO text of a date that does not exist.",
+  "category": "invalid",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "str:\"2026-02-30\"",
+    "num:1",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

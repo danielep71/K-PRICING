@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isweekend-outside-coverage",
+  "synthetic": true,
+  "description": "A Sunday outside the built-in calendars' coverage: IsWeekend takes no calendar.",
+  "category": "boundary",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsWeekend",
+  "context": "direct",
+  "arguments": [
+    "date:2300-01-06"
+  ]
+}

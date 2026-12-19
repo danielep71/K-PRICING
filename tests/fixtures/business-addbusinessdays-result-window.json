@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-result-window",
+  "synthetic": true,
+  "description": "A walk back past the window's first day.",
+  "category": "invalid",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:1900-03-02",
+    "num:-5",
+    "str:\"NONE\""
+  ]
+}

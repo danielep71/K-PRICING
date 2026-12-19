@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isweekend-array-week",
+  "synthetic": true,
+  "description": "A week from Monday under weekend number 7, Friday and Saturday.",
+  "category": "nominal",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsWeekend",
+  "context": "direct",
+  "arguments": [
+    "arr2:1x7[date:2026-12-14;date:2026-12-15;date:2026-12-16;date:2026-12-17;date:2026-12-18;date:2026-12-19;date:2026-12-20]",
+    "num:7"
+  ]
+}

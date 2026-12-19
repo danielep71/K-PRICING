@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isweekend-string-sunday-open",
+  "synthetic": true,
+  "description": "Sunday under the string 0000010, which closes Saturday only.",
+  "category": "nominal",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsWeekend",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-20",
+    "str:\"0000010\""
+  ]
+}

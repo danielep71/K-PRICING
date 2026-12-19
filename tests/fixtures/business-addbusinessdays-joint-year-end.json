@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-joint-year-end",
+  "synthetic": true,
+  "description": "Five business days over the year end under EUTA and USNY.",
+  "category": "nominal",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-24",
+    "num:5",
+    "str:\"EUTA+USNY\""
+  ]
+}

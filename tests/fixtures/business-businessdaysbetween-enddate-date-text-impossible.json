@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-businessdaysbetween-enddate-date-text-impossible",
+  "synthetic": true,
+  "description": "EndDate is an ISO text of a date that does not exist.",
+  "category": "invalid",
+  "calculation": "CALC-14",
+  "function": "KPR_Dates_BusinessDaysBetween",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-24",
+    "str:\"2026-02-30\"",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

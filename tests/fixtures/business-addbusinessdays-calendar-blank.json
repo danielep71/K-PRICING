@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-calendar-blank",
+  "synthetic": true,
+  "description": "Calendar is Empty, which names no calendar: SETTING_BLANK.",
+  "category": "invalid",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-24",
+    "num:1",
+    "empty",
+    "num:1"
+  ]
+}

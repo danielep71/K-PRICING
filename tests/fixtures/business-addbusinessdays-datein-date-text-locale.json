@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-datein-date-text-locale",
+  "synthetic": true,
+  "description": "DateIn is a regional date text.",
+  "category": "invalid",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "str:\"25/12/2026\"",
+    "num:1",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

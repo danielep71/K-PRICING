@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-blank-row-skipped",
+  "synthetic": true,
+  "description": "Blank rows of a list are skipped.",
+  "category": "boundary",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:2026-06-02",
+    "arr2:3x1[empty;date:2026-06-02;empty]"
+  ]
+}

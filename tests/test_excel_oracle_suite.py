@@ -19,11 +19,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
+import gen_date_case_suite  # noqa: E402
 import gen_excel_oracle_suite  # noqa: E402
 
 POLICY = ROOT / ".github/excel-evidence-policy.json"
 DOC = ROOT / "docs/methodology/EXCEL_ORACLE.md"
-FORMULA = re.compile(r'Sheet\.Evaluate\("([^"]*)"\)')
+# A formula is a VBA string literal: a quote inside it is doubled.
+FORMULA = re.compile(r'Sheet\.Evaluate\("((?:[^"]|"")*)"\)')
 CALLED = re.compile(r"([A-Z][A-Z0-9.]*)\(")
 
 
@@ -36,15 +38,15 @@ class ExcelOracleSuiteTest(unittest.TestCase):
         self.assertEqual(gen_excel_oracle_suite.main(["--check"]), 0)
 
     def test_formulas_call_only_the_allowed_functions(self) -> None:
-        formulas = FORMULA.findall(module_text())
+        formulas = [text.replace('""', '"') for text in FORMULA.findall(module_text())]
         self.assertTrue(formulas)
         called = {name for text in formulas for name in CALLED.findall(text)}
         self.assertLessEqual(called, set(gen_excel_oracle_suite.ALLOWED))
 
     def test_a_formula_outside_the_list_is_seen(self) -> None:
-        called = set(CALLED.findall("DATEVALUE(A1)+NETWORKDAYS.INTL(B1,C1)"))
+        called = set(CALLED.findall("DATEVALUE(A1)+NETWORKDAYS(B1,C1)+WORKDAY.INTL(B1,1)"))
         self.assertEqual(called - set(gen_excel_oracle_suite.ALLOWED),
-                         {"DATEVALUE", "NETWORKDAYS.INTL"})
+                         {"DATEVALUE", "NETWORKDAYS"})
 
     def test_the_module_names_no_procedure_of_the_date_layer(self) -> None:
         text = module_text()
@@ -79,17 +81,58 @@ class ExcelOracleSuiteTest(unittest.TestCase):
         for path in (ROOT / "tests/expected").glob("*.json"):
             expected = json.loads(path.read_text(encoding="utf-8"))
             for output in expected.get("outputs", []):
-                if output["reference"]["source"] == "IMPL-01":
+                if output["reference"]["source"] in ("IMPL-01", "IMPL-02"):
                     cited[expected["fixture"]] = output
         self.assertEqual(sorted(cited), sorted(covered))
         for case_id, output in cited.items():
             with self.subTest(case=case_id):
                 case = covered[case_id]
+                # WORKDAY.INTL and NETWORKDAYS.INTL computed the business-day values in a
+                # later run than the date functions (#91), so they cite their own source.
+                source = "IMPL-02" if ".INTL(" in case["formula"] else "IMPL-01"
+                self.assertEqual(output["reference"]["source"], source)
                 self.assertEqual(output["reference"]["class"], "independent")
                 self.assertEqual(output["reference"]["locator"],
                                  f"excel-oracle case {case_id}: {case['formula']}")
                 self.assertEqual((output["rule"], output["text"]),
                                  (case["rule"], case["expected"]))
+
+    def test_a_case_that_names_its_step_keeps_the_contract_of_its_function(self) -> None:
+        found, _ = gen_excel_oracle_suite.cases(ROOT, gen_date_case_suite.load_model(ROOT))
+        for case in found:
+            with self.subTest(case=case["id"]):
+                derived = gen_excel_oracle_suite.rule(case["function"], case["formula"])
+                named = case["rule"] or derived
+                self.assertEqual(named.split(".")[0], derived.split(".")[0])
+
+    def test_a_date_given_as_a_serial_gives_the_same_formula_with_the_serial(self) -> None:
+        model = gen_date_case_suite.load_model(ROOT)
+        found, _ = gen_excel_oracle_suite.cases(ROOT, model)
+        seen = set()
+        for case in found:
+            short = case["function"].removeprefix("KPR_Dates_")
+            if short not in gen_excel_oracle_suite.BUSINESS_FUNCTIONS or short in seen:
+                continue
+            fixture = json.loads((ROOT / "tests/fixtures" / f"{case['id']}.json").read_text(
+                encoding="utf-8"))
+            expected = json.loads((ROOT / "tests/expected" / f"{case['id']}.json").read_text(
+                encoding="utf-8"))
+            spec = model.FUNCTIONS[case["function"]]
+            numeric = dict(fixture, arguments=list(fixture["arguments"]))
+            formula = case["formula"]
+            for index, (_, kind) in enumerate(spec.params):
+                text = fixture["arguments"][index]
+                if kind != "date" or not text.startswith("date:"):
+                    continue
+                day = model.dt.date.fromisoformat(text[5:])
+                serial = day.toordinal() - model.EPOCH_ORD
+                numeric["arguments"][index] = f"num:{serial}"
+                formula = formula.replace(f"DATE({day.year},{day.month},{day.day})", str(serial))
+            seen.add(short)
+            with self.subTest(case=case["id"]):
+                self.assertEqual(gen_excel_oracle_suite.business_formula(numeric, expected, model),
+                                 (formula, None))
+        self.assertEqual(seen, set(gen_excel_oracle_suite.BUSINESS_FUNCTIONS))
 
     def test_holdouts_hold_only_independent_values_where_excel_covers(self) -> None:
         covered = {case["id"] for case in gen_excel_oracle_suite.coverage(ROOT)["covered"]}

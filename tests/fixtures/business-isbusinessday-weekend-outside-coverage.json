@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isbusinessday-weekend-outside-coverage",
+  "synthetic": true,
+  "description": "A Saturday outside the coverage is refused: which inputs are refused never depends on the answer.",
+  "category": "boundary",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsBusinessDay",
+  "context": "direct",
+  "arguments": [
+    "date:1999-12-25",
+    "str:\"EUTA\""
+  ]
+}

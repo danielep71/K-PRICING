@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-businessdaysbetween-weekend-error",
+  "synthetic": true,
+  "description": "Opt_Weekend is an Excel error.",
+  "category": "invalid",
+  "calculation": "CALC-14",
+  "function": "KPR_Dates_BusinessDaysBetween",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-24",
+    "date:2027-01-04",
+    "str:\"EUTA\"",
+    "err:#N/A"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-businessdaysbetween-enddate-input-blank",
+  "synthetic": true,
+  "description": "EndDate is Empty.",
+  "category": "invalid",
+  "calculation": "CALC-14",
+  "function": "KPR_Dates_BusinessDaysBetween",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-24",
+    "empty",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

@@ -83,10 +83,10 @@ Use only the categories an entry needs.
   `CALENDAR_COVERAGE` in the
   [conditions table](docs/methodology/DATA_CONTRACT.md#conditions). The VBA
   suite `core-calendars` tests it against the publishers' lists and a Python
-  reference; it has not run in Excel yet. `USGS` does not move Veterans Day
+  reference, and passes in Excel. `USGS` does not move Veterans Day
   from a Saturday, as SIFMA's lists show, and the
   [built-in calendars](docs/methodology/CALENDARS.md#observance) now say so.
-  No worksheet function uses it yet
+  The business-day functions use it
   ([#90](https://github.com/danielep71/K-PRICING/issues/90)).
 - The business-day core, `CORE_BusinessDays` with the class `CJointCalendar`:
   the weekend argument of `WORKDAY.INTL`, the calendar argument read as a
@@ -97,8 +97,8 @@ Use only the categories an entry needs.
   `CALENDAR_ERROR_PROPAGATED` and `SETTING_BLANK` in the
   [conditions table](docs/methodology/DATA_CONTRACT.md#conditions). The VBA
   suite `core-business-days` tests it against a Python reference that walks
-  day by day and reproduces Microsoft's published examples; it has not run in
-  Excel yet ([#91](https://github.com/danielep71/K-PRICING/issues/91)).
+  day by day and reproduces Microsoft's published examples, and passes in
+  Excel ([#91](https://github.com/danielep71/K-PRICING/issues/91)).
 - Five business-day worksheet functions in the facade
   `KPR_DATES_BUSINESS_DAYS`: `KPR_Dates_IsWeekend`, `KPR_Dates_IsHoliday`,
   `KPR_Dates_IsBusinessDay`, `KPR_Dates_AddBusinessDays` and
@@ -106,9 +106,20 @@ Use only the categories an entry needs.
   `Calendar` read whole for the call and `Opt_Weekend` as in
   `WORKDAY.INTL`. They are registered with the other 22, under *KPR Dates*,
   and the **Functions** menus show them in a *Business days* group. The VBA
-  suite `business-days` calls them as a worksheet would; it has not run in
-  Excel yet, and the comparison with `WORKDAY.INTL` and `NETWORKDAYS.INTL`
-  is still to come
+  suite `business-days` calls them as a worksheet would, and passes in Excel
+  ([#91](https://github.com/danielep71/K-PRICING/issues/91)).
+- 290 worksheet-function cases of the five business-day functions, derived
+  by the reference model of the date layer, which now reads `Calendar` and
+  `Opt_Weekend`: every condition of every argument, the walks to the edges of
+  the coverage and the window, every weekend number and four weekend strings,
+  and six worksheet callers; the completeness policy now requires them. The
+  Excel oracle computes 100 of them again with `WORKDAY.INTL` and
+  `NETWORKDAYS.INTL`, which join its allowed functions, passing a calendar as
+  its list of holidays. Both suites pass in Excel. `IMPL-02` in the source
+  register is Excel's `WORKDAY.INTL` and `NETWORKDAYS.INTL`, in Excel 16.0
+  build 20527, 64-bit: the 100 values the oracle confirmed are `independent`,
+  each citing `IMPL-02`, its formula, the passing run and the step of its
+  contract; the other 190 stay `illustrative`
   ([#91](https://github.com/danielep71/K-PRICING/issues/91)).
 - `tools/check_vba_source.py` fails on a VBA statement continued more than
   24 times, the most the VBE loads: past that, Excel cannot load the module
@@ -118,9 +129,8 @@ Use only the categories an entry needs.
   stores a class module with the attributes the VBE writes (`VB_Base`,
   `VB_TemplateDerived`, `VB_Customizable`), which an exported `.cls` leaves
   out: without them Excel loaded `CJointCalendar` but could not compile the
-  project. A build with these attributes compiled in Excel; the full Excel
-  run is still to come
-  ([#100](https://github.com/danielep71/K-PRICING/issues/100)).
+  project. The Excel run of the fix loads every module and passes every
+  suite ([#100](https://github.com/danielep71/K-PRICING/issues/100)).
 
 ## [0.2.0] - 2026-12-18
 
