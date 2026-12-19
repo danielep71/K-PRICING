@@ -296,7 +296,9 @@ def business_rule(short: str, text: str) -> str:
 
 
 def rule(function: str, text: str) -> str:
-    """The step a covered case's result tests, from its function and its formula."""
+    """The step a covered case's result tests, from its function and its formula: the
+    step of a case whose expected output names none. A case that names its step keeps it,
+    which can be finer, such as the identity with WORKDAY.INTL of CALC-13.4."""
     short = function.removeprefix("KPR_Dates_")
     if short in BUSINESS_FUNCTIONS:
         return business_rule(short, text)
@@ -356,7 +358,8 @@ def cases(root: Path, model: ModuleType) -> tuple[list[dict[str, Any]], list[dic
             continue
         result = expected["outputs"][0]["text"]
         covered.append({**item, "formula": text, "expected": result,
-                        "kind": result.split(":", 1)[0]})
+                        "kind": result.split(":", 1)[0],
+                        "rule": expected["outputs"][0]["rule"]})
     key = lambda case: (order.index(case["function"]), case["id"])  # noqa: E731
     return sorted(covered, key=key), sorted(excluded, key=key)
 
@@ -587,7 +590,7 @@ def coverage(root: Path) -> dict[str, Any]:
     for case in excluded:
         counts[(case["function"], case["reason"])] += 1
     return {"covered": [{**{key: case[key] for key in ("id", "formula", "expected")},
-                         "rule": rule(case["function"], case["formula"])}
+                         "rule": case["rule"] or rule(case["function"], case["formula"])}
                         for case in covered],
             "excluded": [{key: case[key] for key in ("id", "reason")} for case in excluded],
             "counts": [{"function": function, "outcome": outcome, "cases": number}

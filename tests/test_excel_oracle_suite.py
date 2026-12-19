@@ -19,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
+import gen_date_case_suite  # noqa: E402
 import gen_excel_oracle_suite  # noqa: E402
 
 POLICY = ROOT / ".github/excel-evidence-policy.json"
@@ -80,20 +81,29 @@ class ExcelOracleSuiteTest(unittest.TestCase):
         for path in (ROOT / "tests/expected").glob("*.json"):
             expected = json.loads(path.read_text(encoding="utf-8"))
             for output in expected.get("outputs", []):
-                if output["reference"]["source"] == "IMPL-01":
+                if output["reference"]["source"] in ("IMPL-01", "IMPL-02"):
                     cited[expected["fixture"]] = output
-        # The business-day cases (WORKDAY.INTL, NETWORKDAYS.INTL) are covered before an
-        # Excel run computed them: they stay illustrative until one passes (#91).
-        pending = {case_id for case_id, case in covered.items() if ".INTL(" in case["formula"]}
-        self.assertEqual(sorted(cited), sorted(set(covered) - pending))
+        self.assertEqual(sorted(cited), sorted(covered))
         for case_id, output in cited.items():
             with self.subTest(case=case_id):
                 case = covered[case_id]
+                # WORKDAY.INTL and NETWORKDAYS.INTL computed the business-day values in a
+                # later run than the date functions (#91), so they cite their own source.
+                source = "IMPL-02" if ".INTL(" in case["formula"] else "IMPL-01"
+                self.assertEqual(output["reference"]["source"], source)
                 self.assertEqual(output["reference"]["class"], "independent")
                 self.assertEqual(output["reference"]["locator"],
                                  f"excel-oracle case {case_id}: {case['formula']}")
                 self.assertEqual((output["rule"], output["text"]),
                                  (case["rule"], case["expected"]))
+
+    def test_a_case_that_names_its_step_keeps_the_contract_of_its_function(self) -> None:
+        found, _ = gen_excel_oracle_suite.cases(ROOT, gen_date_case_suite.load_model(ROOT))
+        for case in found:
+            with self.subTest(case=case["id"]):
+                derived = gen_excel_oracle_suite.rule(case["function"], case["formula"])
+                named = case["rule"] or derived
+                self.assertEqual(named.split(".")[0], derived.split(".")[0])
 
     def test_holdouts_hold_only_independent_values_where_excel_covers(self) -> None:
         covered = {case["id"] for case in gen_excel_oracle_suite.coverage(ROOT)["covered"]}
