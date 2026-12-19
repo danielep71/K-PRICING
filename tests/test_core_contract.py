@@ -74,7 +74,7 @@ class ConditionRegistryTest(unittest.TestCase):
         text = read(ERR)
         body = text[text.index("Public Function ErrForCondition"):text.index("Public Function ConditionName")]
         mapped: dict[str, str] = {}
-        for cases, call in re.findall(r"Case ((?:cd\w+,? _\n\s*)+cd\w+|cd\w+)\n\s+ErrForCondition = (Err\w+)\(\)",
+        for cases, call in re.findall(r"Case ((?:cd\w+(?:, cd\w+)*,? _\n\s*)*cd\w+(?:, cd\w+)*)\n\s+ErrForCondition = (Err\w+)\(\)",
                                       body):
             for member in re.findall(r"cd\w+", cases):
                 mapped[identifier_of(member)] = call

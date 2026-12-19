@@ -175,6 +175,36 @@ class Module:
         self.document = self.kind == DOCUMENT
 
 
+# The base a class module's stored source names: the VBE writes it in every
+# class it saves, and leaves it out of an exported .cls. Without it, Excel loads
+# the class but cannot compile the project ("Invalid procedure call or
+# argument", reported at the first signature that names a project type).
+CLASS_BASE = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
+# The attributes the VBE stores after VB_Exposed in a class module.
+CLASS_TRAILER = ("Attribute VB_TemplateDerived = False", "Attribute VB_Customizable = False")
+
+
+def stored_source(module: Module) -> str:
+    """The source as the VBE stores the module. A class module gets the
+    VB_Base attribute after VB_Name and the two attributes after VB_Exposed,
+    each only when its source lacks it; other modules are stored unchanged."""
+    if module.kind != CLASS:
+        return module.source
+    lines = module.source.split("\r\n")
+    names = [index for index, line in enumerate(lines) if line.startswith("Attribute VB_Name ")]
+    if not names:
+        raise ValueError(f"class module {module.name}: no Attribute VB_Name line")
+    if not any(line.startswith("Attribute VB_Base ") for line in lines):
+        lines.insert(names[0] + 1, f'Attribute VB_Base = "{CLASS_BASE}"')
+    attributes = [index for index, line in enumerate(lines) if line.startswith("Attribute VB_")]
+    exposed = [index for index, line in enumerate(lines) if line.startswith("Attribute VB_Exposed ")]
+    at = (exposed[0] if exposed else attributes[-1]) + 1
+    for trailer in reversed(CLASS_TRAILER):
+        if not any(line.startswith(trailer.split(" = ")[0] + " ") for line in lines):
+            lines.insert(at, trailer)
+    return "\r\n".join(lines)
+
+
 def document_module(name: str, workbook: bool) -> Module:
     base = WORKBOOK_BASE if workbook else WORKSHEET_BASE
     text = "\r\n".join([
@@ -422,7 +452,7 @@ def build_vba_project(modules: list[Module], project_id: str | None = None) -> b
            "dir": compress(build_dir("VBAProject", modules))}
     for m in modules:
         try:
-            vba[m.name] = compress(m.source.encode("cp1252"))
+            vba[m.name] = compress(stored_source(m).encode("cp1252"))
         except ValueError as error:
             raise ValueError(f"module {m.name}: {error}; import it by hand as described in "
                              "INSTALLATION.md (Importing VBA into Excel)") from error
