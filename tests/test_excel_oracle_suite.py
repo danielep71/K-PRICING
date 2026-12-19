@@ -105,6 +105,35 @@ class ExcelOracleSuiteTest(unittest.TestCase):
                 named = case["rule"] or derived
                 self.assertEqual(named.split(".")[0], derived.split(".")[0])
 
+    def test_a_date_given_as_a_serial_gives_the_same_formula_with_the_serial(self) -> None:
+        model = gen_date_case_suite.load_model(ROOT)
+        found, _ = gen_excel_oracle_suite.cases(ROOT, model)
+        seen = set()
+        for case in found:
+            short = case["function"].removeprefix("KPR_Dates_")
+            if short not in gen_excel_oracle_suite.BUSINESS_FUNCTIONS or short in seen:
+                continue
+            fixture = json.loads((ROOT / "tests/fixtures" / f"{case['id']}.json").read_text(
+                encoding="utf-8"))
+            expected = json.loads((ROOT / "tests/expected" / f"{case['id']}.json").read_text(
+                encoding="utf-8"))
+            spec = model.FUNCTIONS[case["function"]]
+            numeric = dict(fixture, arguments=list(fixture["arguments"]))
+            formula = case["formula"]
+            for index, (_, kind) in enumerate(spec.params):
+                text = fixture["arguments"][index]
+                if kind != "date" or not text.startswith("date:"):
+                    continue
+                day = model.dt.date.fromisoformat(text[5:])
+                serial = day.toordinal() - model.EPOCH_ORD
+                numeric["arguments"][index] = f"num:{serial}"
+                formula = formula.replace(f"DATE({day.year},{day.month},{day.day})", str(serial))
+            seen.add(short)
+            with self.subTest(case=case["id"]):
+                self.assertEqual(gen_excel_oracle_suite.business_formula(numeric, expected, model),
+                                 (formula, None))
+        self.assertEqual(seen, set(gen_excel_oracle_suite.BUSINESS_FUNCTIONS))
+
     def test_holdouts_hold_only_independent_values_where_excel_covers(self) -> None:
         covered = {case["id"] for case in gen_excel_oracle_suite.coverage(ROOT)["covered"]}
         contracts = json.loads((ROOT / "tests/accuracy/contracts.json").read_text(

@@ -227,6 +227,18 @@ def weekend(fixture: dict[str, Any], index: int) -> str | tuple[None, str]:
     return None, REASON_OTHER
 
 
+def date_of(text: str, model: ModuleType) -> Any:
+    """The date a covered date argument names: a date literal, or an integral serial of
+    the 1900 date system from 61 (1900-03-01), below which the system's leap-year day
+    makes the mapping ambiguous; None otherwise. argument() has already refused the rest."""
+    if text.startswith("date:"):
+        return model.dt.date.fromisoformat(text[5:])
+    serial = int(float(text[4:]))
+    if serial < 61:
+        return None
+    return model.dt.date.fromordinal(model.EPOCH_ORD + serial)
+
+
 def business_formula(fixture: dict[str, Any], expected: dict[str, Any],
                      model: ModuleType) -> tuple[str | None, str | None]:
     """(formula, None) for a covered business-day case, or (None, the reason)."""
@@ -252,8 +264,10 @@ def business_formula(fixture: dict[str, Any], expected: dict[str, Any],
     closed = weekend(fixture, width + len(spec.setting))
     if isinstance(closed, tuple):
         return None, closed[1]
-    days = [model.dt.date.fromisoformat(text[5:]) for text in arguments[:width]
-            if text.startswith("date:")]
+    days = [date_of(text, model) for text, (_, kind) in zip(arguments[:width], spec.params)
+            if kind == "date"]
+    if None in days:
+        return None, REASON_OTHER
     result = expected["outputs"][0]["text"]
     if result.startswith("date:"):
         days.append(model.dt.date.fromisoformat(result[5:]))
