@@ -140,6 +140,9 @@ Use only the categories an entry needs.
   *Current status* of [RELEASING.md](RELEASING.md#current-status) reads the
   active release branch from there. Security updates still open against `main`
   ([#105](https://github.com/danielep71/K-PRICING/issues/105)).
+- `SECURITY.md` links the private vulnerability report form with its full
+  address, beside **Security → Report a vulnerability**; the policy is
+  otherwise unchanged ([#87](https://github.com/danielep71/K-PRICING/issues/87)).
 
 ## [0.2.0] - 2026-12-18
 

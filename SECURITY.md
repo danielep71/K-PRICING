@@ -15,8 +15,10 @@ Do **not** disclose a suspected vulnerability in an issue, pull request,
 commit message, sample file or screenshot.
 
 Report it privately through **Security → Report a vulnerability** on this
-repository's GitHub page. The report stays visible only to you and the people
-who manage the repository's security until an advisory is published.
+repository's GitHub page, which opens
+<https://github.com/danielep71/K-PRICING/security/advisories/new>. The report
+stays visible only to you and the people who manage the repository's security
+until an advisory is published.
 
 If the page has no **Report a vulnerability** button, for example because the
 repository is private, open an issue with the **🔒 Private security contact**
