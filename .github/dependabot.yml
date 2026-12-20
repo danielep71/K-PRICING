@@ -22,6 +22,7 @@ updates:
       day: monday
       time: "05:00"
       timezone: Europe/Rome
+    target-branch: release/0.3.0
     open-pull-requests-limit: 5
     labels:
       - ci
@@ -45,6 +46,7 @@ updates:
       day: monday
       time: "05:00"
       timezone: Europe/Rome
+    target-branch: release/0.3.0
     open-pull-requests-limit: 5
     labels:
       - ci

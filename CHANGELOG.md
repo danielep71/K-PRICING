@@ -132,6 +132,15 @@ Use only the categories an entry needs.
   project. The Excel run of the fix loads every module and passes every
   suite ([#100](https://github.com/danielep71/K-PRICING/issues/100)).
 
+### Changed
+
+- Dependabot's version updates of the GitHub Actions and the Python tools
+  now open against the active release branch, `release/0.3.0`, as the
+  [pull request rules](docs/repo_governance/PULL_REQUESTS.md) require; the
+  *Current status* of [RELEASING.md](RELEASING.md#current-status) reads the
+  active release branch from there. Security updates still open against `main`
+  ([#105](https://github.com/danielep71/K-PRICING/issues/105)).
+
 ## [0.2.0] - 2026-12-18
 
 ### Added
