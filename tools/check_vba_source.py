@@ -6,8 +6,9 @@ rules of docs/REPOSITORY_STRUCTURE.md to every tracked file: VBA components
 only in their homes, each with its role's name prefix and a VB_Name equal to
 its file name; ASCII only; Option Explicit, and Option Private Module where
 required; no Option Base; no tab or trailing white space, except in the
-VBE header of a form; string literals closed; forms beside their .frx; LF
-storage with CRLF checkout; no workbook committed except the macro-free
+VBE header of a form; string literals closed; at most 24 line
+continuations in one statement, beyond which the VBE cannot load the
+module; forms beside their .frx; LF storage with CRLF checkout; no workbook committed except the macro-free
 src/workbook/KPR_Template.xlsx and the byte-preserved copies of regulatory
 sources under docs/methodology/sources/.
 """
@@ -54,6 +55,8 @@ HOMES = tuple(sorted({home for home, _ in NAMING}))
 # Standard modules whose Public procedures must stay inside the project.
 PRIVATE_MODULE_HOMES = ("src/core/", "tests/modules/")
 MAX_NAME = 31  # the VBE rejects a longer component name
+# The VBE refuses to load a module with a logical line continued more often.
+MAX_CONTINUATIONS = 24
 # Workbooks are build outputs. Only the macro-free template and the
 # byte-preserved copies of regulatory sources may be committed
 # (docs/REPOSITORY_STRUCTURE.md, Locations).
@@ -143,6 +146,31 @@ def unclosed_literals(text: str) -> list[int]:
     return open_lines
 
 
+def continuations(path: str, text: str) -> list[Finding]:
+    """Logical lines continued more than MAX_CONTINUATIONS times, by their first line.
+
+    A physical line that ends in " _" continues on the next, in code and in a
+    comment alike; Excel then cannot load the module ("An error occurred while
+    loading"), so no compile or run reports where.
+    """
+    findings = []
+    run = 0
+    for number, line in enumerate(text.split("\n"), 1):
+        if line.rstrip("\r").endswith(" _"):
+            run += 1
+            continue
+        if run > MAX_CONTINUATIONS:
+            findings.append(Finding(path, number - run,
+                                    f"{run} line continuations in one statement; VBA allows "
+                                    f"at most {MAX_CONTINUATIONS}, so the module does not load"))
+        run = 0
+    if run > MAX_CONTINUATIONS:
+        findings.append(Finding(path, len(text.split("\n")) - run + 1,
+                                f"{run} line continuations in one statement; VBA allows "
+                                f"at most {MAX_CONTINUATIONS}, so the module does not load"))
+    return findings
+
+
 def layout(path: str, text: str) -> list[Finding]:
     """Tabs and trailing white space; docs/VBA_HOUSE_STYLE.md, Source representation.
 
@@ -204,6 +232,7 @@ def content(root: Path, path: str, tracked: set[str], names: dict[str, str]) -> 
                     for line, statement in options if OPTION_BASE.match(statement))
     findings.extend(Finding(path, number, "string literal not closed")
                     for number in unclosed_literals(text))
+    findings.extend(continuations(path, text))
     findings.extend(layout(path, text))
     if suffix == ".frm":
         findings.extend(form_resources(root, path, text, tracked))

@@ -11,9 +11,10 @@ rules, lists them with the section each enforces):
 - window: the supported window is declared once, in CORE_Parse, as the serials
   61 and 2958465 and the years 1900 and 9999, and no other component holds a
   copy of its edges;
-- host-guard: every worksheet function of the facade but KPR_Dates_HostDateSystem
-  calls EvaluateCall exactly once and the host rule nowhere else, and
-  EvaluateCall applies it exactly once, before it reads any argument;
+- host-guard: every worksheet function of each facade module but
+  KPR_Dates_HostDateSystem calls its module's EvaluateCall exactly once and the
+  host rule nowhere else, and each EvaluateCall applies it exactly once, before
+  it reads any argument;
 - volatility: Application.Volatile is called exactly once in production, with
   True, as the first statement of KPR_Dates_HostDateSystem;
 - host-authority: Application.Caller is read only by M_Host, once, and no
@@ -30,6 +31,7 @@ show each rule rejecting a defect.
 from __future__ import annotations
 
 import argparse
+import functools
 import re
 import sys
 from collections.abc import Mapping, Sequence
@@ -43,6 +45,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 CORE_PARSE = "src/core/CORE_Parse.bas"
 FACADE = "src/modules/KPR_DATES_DAYS.bas"
+# Every module of worksheet functions; each one runs the host rule in its own evaluator.
+FACADES = (FACADE, "src/modules/KPR_DATES_BUSINESS_DAYS.bas")
 HOST = "src/workbook/M_Host.bas"
 DIAGNOSTIC = "KPR_Dates_HostDateSystem"
 EVALUATOR = "EvaluateCall"
@@ -64,7 +68,7 @@ WINDOW_COPIES = re.compile(r"\b2958465\b|(?<![\w.])61(?:\.0*)?#|#\s*12/31/9999\s
 # The components whose public procedures read or classify an argument: no call of theirs may
 # come before the host rule, qualified by the module or, as VBA allows, by its name alone.
 READER_MODULES = ("src/workbook/M_Ranges.bas", "src/core/CORE_Array.bas", "src/core/CORE_Parse.bas",
-                  "src/core/CORE_Dates.bas")
+                  "src/core/CORE_Dates.bas", "src/core/CORE_BusinessDays.bas")
 WORKBOOK_FALLBACKS = re.compile(r"\b(?:ActiveWorkbook|ThisWorkbook|ActiveSheet|ActiveCell|Selection"
                                 r"|Workbooks|Application\s*\.\s*(?:ActiveWorkbook|ActiveSheet))\b",
                                 re.I)
@@ -97,13 +101,14 @@ def split_arguments(text: str) -> list[str]:
     return parts
 
 
-def code_lines(text: str) -> list[tuple[int, str]]:
+@functools.lru_cache(maxsize=256)
+def code_lines(text: str) -> tuple[tuple[int, str], ...]:
     """Each logical line without its comment, strings blanked, with its first line's number.
 
     A statement continued with " _" is one logical line, so a call written over several
-    lines is read whole."""
-    return [(first, code) for first, _, kind, code
-            in logical_units(text.split("\n"), blank_strings=True) if kind == "code"]
+    lines is read whole. Every rule reads the same components, so a text is split once."""
+    return tuple((first, code) for first, _, kind, code
+                 in logical_units(text.split("\n"), blank_strings=True) if kind == "code")
 
 
 NUMBER = re.compile(r"[+-]?\s*(?:(?P<hex>&[hH][0-9A-Fa-f]+)|(?P<octal>&[oO][0-7]+)"
@@ -196,7 +201,7 @@ def calls_of(statements: Sequence[tuple[int, str]], name: str) -> list[int]:
     return found
 
 
-def function_findings(procedure: Procedure) -> list[Finding]:
+def function_findings(procedure: Procedure, path: str = FACADE) -> list[Finding]:
     """What one worksheet function of the facade may call of the host rule."""
     body = executable(procedure)
     name = procedure.name
@@ -204,13 +209,13 @@ def function_findings(procedure: Procedure) -> list[Finding]:
         if len(calls_of(body, READ)) == 1 and not calls_of(body, CHECK) \
                 and not calls_of(body, EVALUATOR):
             return []
-        return [Finding(FACADE, procedure.line, f"{name} must call {READ} exactly once, and leave "
+        return [Finding(path, procedure.line, f"{name} must call {READ} exactly once, and leave "
                         f"the host rule to {EVALUATOR}")]
     findings = []
     if len(calls_of(body, EVALUATOR)) != 1:
-        findings.append(Finding(FACADE, procedure.line, f"{name} must call {EVALUATOR} exactly once"))
+        findings.append(Finding(path, procedure.line, f"{name} must call {EVALUATOR} exactly once"))
     if calls_of(body, CHECK) or calls_of(body, READ):
-        findings.append(Finding(FACADE, procedure.line, f"{name} must leave the host rule to "
+        findings.append(Finding(path, procedure.line, f"{name} must leave the host rule to "
                                 f"{EVALUATOR}"))
     return findings
 
@@ -225,21 +230,22 @@ def argument_readers(sources: Mapping[str, str]) -> re.Pattern[str]:
     return re.compile("|".join(alternatives), re.I)
 
 
-def evaluator_findings(procedure: Procedure | None, readers: re.Pattern[str]) -> list[Finding]:
+def evaluator_findings(procedure: Procedure | None, readers: re.Pattern[str],
+                       path: str = FACADE) -> list[Finding]:
     """EvaluateCall applies the host rule once, before it reads any argument."""
     if procedure is None:
-        return [Finding(FACADE, None, f"{EVALUATOR} is not declared")]
+        return [Finding(path, None, f"{EVALUATOR} is not declared")]
     body = executable(procedure)
     guards = calls_of(body, CHECK)
-    reads = [Finding(FACADE, line, f"{EVALUATOR} reads the host itself: {CHECK} reads it once")
+    reads = [Finding(path, line, f"{EVALUATOR} reads the host itself: {CHECK} reads it once")
              for line in calls_of(body, READ)]
     if len(guards) != 1:
-        return [*reads, Finding(FACADE, procedure.line, f"{EVALUATOR} must call {CHECK} exactly "
+        return [*reads, Finding(path, procedure.line, f"{EVALUATOR} must call {CHECK} exactly "
                                 f"once; it calls it {len(guards)} times")]
     guard = re.compile(rf"(?<![\w.])(?:[A-Za-z_]\w*\s*\.\s*)?{CHECK}(?!\w)", re.I)
     where, found = next((index, hit) for index, (_, statement) in enumerate(body)
                         if (hit := guard.search(statement)))
-    early = [Finding(FACADE, line, f"{EVALUATOR} reads an argument before {CHECK}: the host rule "
+    early = [Finding(path, line, f"{EVALUATOR} reads an argument before {CHECK}: the host rule "
                      "comes first")
              for index, (line, statement) in enumerate(body[:where + 1])
              if (match := readers.search(statement)) and (
@@ -262,31 +268,37 @@ def host_module_findings(text: str) -> list[Finding]:
 
 
 def host_guard(sources: Mapping[str, str]) -> tuple[list[Finding], int]:
-    """The host rule runs once per call, first, in the evaluator only."""
-    module = scan(FACADE, sources.get(FACADE, ""))
-    functions = [procedure for procedure in module.procedures
-                 if procedure.public and procedure.kind == "function"
-                 and procedure.name.casefold().startswith("kpr_dates_")]
-    findings = [finding for procedure in functions for finding in function_findings(procedure)]
-    findings += evaluator_findings(next((procedure for procedure in module.procedures
-                                         if procedure.name.casefold() == EVALUATOR.casefold()), None),
-                                   argument_readers(sources))
-    for procedure in module.procedures:
-        if procedure in functions or procedure.name.casefold() == EVALUATOR.casefold():
-            continue
-        body = executable(procedure)
-        findings.extend(Finding(FACADE, line, f"{procedure.name} applies the host rule: only "
-                                f"{EVALUATOR} may") for line in calls_of(body, CHECK))
-        findings.extend(Finding(FACADE, line, f"{procedure.name} reads the host: only {DIAGNOSTIC} "
-                                f"does, and {CHECK} reads it for the others")
-                        for line in calls_of(body, READ))
+    """The host rule runs once per call, first, in each facade's evaluator only."""
+    findings: list[Finding] = []
+    readers = argument_readers(sources)
+    total = 0
+    for facade in FACADES:
+        module = scan(facade, sources.get(facade, ""))
+        functions = [procedure for procedure in module.procedures
+                     if procedure.public and procedure.kind == "function"
+                     and procedure.name.casefold().startswith("kpr_dates_")]
+        total += len(functions)
+        findings += [finding for procedure in functions
+                     for finding in function_findings(procedure, facade)]
+        findings += evaluator_findings(next((procedure for procedure in module.procedures
+                                             if procedure.name.casefold() == EVALUATOR.casefold()),
+                                            None), readers, facade)
+        for procedure in module.procedures:
+            if procedure in functions or procedure.name.casefold() == EVALUATOR.casefold():
+                continue
+            body = executable(procedure)
+            findings.extend(Finding(facade, line, f"{procedure.name} applies the host rule: only "
+                                    f"{EVALUATOR} may") for line in calls_of(body, CHECK))
+            findings.extend(Finding(facade, line, f"{procedure.name} reads the host: only "
+                                    f"{DIAGNOSTIC} does, and {CHECK} reads it for the others")
+                            for line in calls_of(body, READ))
     findings += host_module_findings(sources.get(HOST, ""))
     for path, text in sources.items():
-        if path not in (FACADE, HOST):
+        if path not in (*FACADES, HOST):
             findings.extend(Finding(path, number, "the host rule is applied outside the facade")
                             for number, code in code_lines(text)
                             if re.search(rf"\b{CHECK}\b|\b{READ}\b", code, re.I))
-    return findings, len(functions)
+    return findings, total
 
 
 def volatility(sources: Mapping[str, str]) -> list[Finding]:
@@ -350,7 +362,7 @@ def host_authority(sources: Mapping[str, str]) -> list[Finding]:
                 if path != HOST:
                     findings.append(Finding(path, number, "Application.Caller is read outside "
                                             f"{HOST}: only {READ} classifies the caller"))
-            if path in (HOST, FACADE) and WORKBOOK_FALLBACKS.search(code):
+            if path in (HOST, *FACADES) and WORKBOOK_FALLBACKS.search(code):
                 findings.append(Finding(path, number, "the host path consults the active or the "
                                         "containing workbook: only the caller's own workbook "
                                         "decides the date system"))

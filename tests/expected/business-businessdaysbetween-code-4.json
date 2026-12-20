@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "kind": "test-expected",
+  "fixture": "business-businessdaysbetween-code-4",
+  "outputs": [
+    {
+      "quantity": "business_day_count",
+      "scope": null,
+      "rule": "CALC-14.1",
+      "text": "lng:13",
+      "reference": {
+        "class": "independent",
+        "source": "IMPL-02",
+        "locator": "excel-oracle case business-businessdaysbetween-code-4: NETWORKDAYS.INTL(DATE(2026,12,17),DATE(2027,1,8),4,{46381,46382,46388})-NETWORKDAYS.INTL(DATE(2026,12,17),DATE(2026,12,17),4,{46381,46382,46388})",
+        "derivation": "Computed by Excel's worksheet functions as the formula of the locator, in the project suite excel-oracle (docs/methodology/EXCEL_ORACLE.md), in the Excel run of b9a79da58a40, which passed (https://github.com/danielep71/K-PRICING/pull/98#issuecomment-7866798779); the reference model of the date-layer and business-day contracts gives the same value",
+        "script": "tests/derivations/date_layer_reference.py",
+        "derived_by": "Microsoft Excel 16.0 build 20527, 64-bit",
+        "reviewed_by": null,
+        "date": "2026-12-19"
+      }
+    }
+  ]
+}

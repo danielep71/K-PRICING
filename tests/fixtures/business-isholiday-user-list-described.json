@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-user-list-described",
+  "synthetic": true,
+  "description": "A user list with a description beside one date.",
+  "category": "nominal",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:2026-06-02",
+    "arr2:2x2[date:2026-06-02;str:\"Festa\";date:2026-08-15;empty]"
+  ]
+}

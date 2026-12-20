@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-before-coverage",
+  "synthetic": true,
+  "description": "A walk back that leaves the coverage: CALENDAR_COVERAGE.",
+  "category": "boundary",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2000-01-03",
+    "num:-1",
+    "str:\"EUTA\""
+  ]
+}

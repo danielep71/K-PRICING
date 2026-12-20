@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-datein-date-text-format",
+  "synthetic": true,
+  "description": "DateIn is text in no date form.",
+  "category": "invalid",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "str:\"25 Dec 2026\"",
+    "num:1",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

@@ -53,7 +53,7 @@ def enum_members() -> dict[str, int]:
 class ConditionRegistryTest(unittest.TestCase):
     def test_the_enum_mirrors_the_registry(self) -> None:
         members = enum_members()
-        self.assertEqual(len(registry()), 31)
+        self.assertEqual(len(registry()), 39)
         # cdNone is the success sentinel: success has no identifier.
         self.assertEqual({identifier_of(name) for name in members if name != "cdNone"},
                          set(registry()))
@@ -74,7 +74,7 @@ class ConditionRegistryTest(unittest.TestCase):
         text = read(ERR)
         body = text[text.index("Public Function ErrForCondition"):text.index("Public Function ConditionName")]
         mapped: dict[str, str] = {}
-        for cases, call in re.findall(r"Case ((?:cd\w+,? _\n\s*)+cd\w+|cd\w+)\n\s+ErrForCondition = (Err\w+)\(\)",
+        for cases, call in re.findall(r"Case ((?:cd\w+(?:, cd\w+)*,? _\n\s*)*cd\w+(?:, cd\w+)*)\n\s+ErrForCondition = (Err\w+)\(\)",
                                       body):
             for member in re.findall(r"cd\w+", cases):
                 mapped[identifier_of(member)] = call
@@ -83,7 +83,8 @@ class ConditionRegistryTest(unittest.TestCase):
         self.assertEqual(mapped, expected)
         # The propagation conditions are the registry's only unmapped identifiers.
         self.assertEqual({i for i, (error, _) in registry().items() if error == PROPAGATED},
-                         {"INPUT_ERROR_PROPAGATED", "CONTROL_ERROR_PROPAGATED"})
+                         {"INPUT_ERROR_PROPAGATED", "CONTROL_ERROR_PROPAGATED",
+                          "CALENDAR_ERROR_PROPAGATED"})
 
     def test_native_error_numbers(self) -> None:
         text = read(ERR)
@@ -196,6 +197,16 @@ class FacadeTest(unittest.TestCase):
         self.assertEqual(len(public), 22)
         self.assertEqual(public, listed)
         self.assertTrue(all(name.startswith("KPR_Dates_") for name in public))
+
+    def test_the_business_day_facade_exposes_exactly_its_5_functions(self) -> None:
+        facade = read(ROOT / "src/modules/KPR_DATES_BUSINESS_DAYS.bas")
+        public = re.findall(r"^Public (?:Function|Sub|Property \w+) (\w+)", facade, re.M)
+        listed = re.findall(r"^KPR_DATES_BUSINESS_DAYS\tFunction\t(\w+)$",
+                            read(ROOT / "docs/PUBLIC_API.txt"), re.M)
+        self.assertEqual(public, ["KPR_Dates_IsWeekend", "KPR_Dates_IsHoliday",
+                                  "KPR_Dates_IsBusinessDay", "KPR_Dates_AddBusinessDays",
+                                  "KPR_Dates_BusinessDaysBetween"])
+        self.assertEqual(public, listed)
 
 
 class WindowTest(unittest.TestCase):

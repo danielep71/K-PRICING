@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-ends-month-last",
+  "synthetic": true,
+  "description": "A walk that ends on a month's last day.",
+  "category": "boundary",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2026-07-28",
+    "num:3",
+    "str:\"GBLO\""
+  ]
+}

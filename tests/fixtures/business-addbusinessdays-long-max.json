@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-long-max",
+  "synthetic": true,
+  "description": "The largest Long shift leaves the window.",
+  "category": "boundary",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2026-01-01",
+    "num:2147483647",
+    "str:\"NONE\""
+  ]
+}

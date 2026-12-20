@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-ws-list",
+  "synthetic": true,
+  "description": "A worksheet range of user holidays.",
+  "category": "nominal",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "ws1900",
+  "arguments": [
+    "date:2026-06-01",
+    "num:3",
+    "arr2:2x1[date:2026-06-02;date:2026-06-04]",
+    "num:1"
+  ]
+}

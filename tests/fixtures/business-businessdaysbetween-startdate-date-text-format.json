@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-businessdaysbetween-startdate-date-text-format",
+  "synthetic": true,
+  "description": "StartDate is text in no date form.",
+  "category": "invalid",
+  "calculation": "CALC-14",
+  "function": "KPR_Dates_BusinessDaysBetween",
+  "context": "direct",
+  "arguments": [
+    "str:\"25 Dec 2026\"",
+    "date:2027-01-04",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

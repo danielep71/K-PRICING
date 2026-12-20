@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isbusinessday-code-7-sunday",
+  "synthetic": true,
+  "description": "A Sunday under weekend number 7, Friday and Saturday.",
+  "category": "nominal",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsBusinessDay",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-20",
+    "str:\"NONE\"",
+    "num:7"
+  ]
+}

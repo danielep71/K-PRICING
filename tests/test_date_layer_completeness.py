@@ -31,6 +31,10 @@ CATEGORIES = ("nominal", "boundary", "invalid")
 # Conditions of the call, whatever argument holds the shape.
 CALL_CONDITIONS = frozenset({"HOST_DATE1904", "SHAPE_UNSUPPORTED", "SHAPE_MISMATCH",
                              "CAPACITY_EXCEEDED"})
+# Conditions of the setting argument Calendar, read whole for the call.
+SETTING_CONDITIONS = frozenset({"SETTING_BLANK", "CALENDAR_UNKNOWN", "CALENDAR_TYPE_REJECTED",
+                                "CALENDAR_LIST_WINDOW", "CALENDAR_LIST_SHAPE",
+                                "CALENDAR_ERROR_PROPAGATED"})
 CALL = "call"
 RESULT = "result"
 CODE = re.compile(r"`([^`]+)`")
@@ -92,7 +96,7 @@ def required() -> dict[str, set[tuple[str, str]]]:
                  ("HOST_DATE1904", "SHAPE_UNSUPPORTED", "CAPACITY_EXCEEDED")}
         if len(spec.params) > 1:
             pairs.add((CALL, "SHAPE_MISMATCH"))
-        for name, _ in (*spec.params, *spec.controls):
+        for name, _ in (*spec.params, *spec.setting, *spec.controls):
             pairs |= {(name, condition) for condition in arguments[name][1]}
         pairs |= {(RESULT, condition) for condition in results.get(function, [])}
         needs[function] = pairs
@@ -117,7 +121,9 @@ def attributed(function: str, arguments: list[str], status: str) -> set[tuple[st
         place, _, condition = part.rpartition("=")
         if condition in CALL_CONDITIONS:
             pairs.add((CALL, condition))
-        elif condition.startswith("CONTROL_"):
+        elif condition in SETTING_CONDITIONS:
+            pairs |= {(name, condition) for name, _ in spec.setting}
+        elif condition.startswith("CONTROL_") or condition == "WEEKEND_NO_BUSINESS_DAY":
             pairs |= {(name, condition) for name, _ in spec.controls}
         else:
             match = POSITION.fullmatch(place)
@@ -179,6 +185,8 @@ class CompletenessPolicyTest(unittest.TestCase):
                 self.assertEqual(policy[name][0], kind, f"{function} {name}")
             for name, _ in spec.controls:
                 self.assertTrue(policy[name][0].endswith("control"), f"{function} {name}")
+            for name, kind in spec.setting:
+                self.assertEqual(policy[name][0], kind, f"{function} {name}")
 
     def test_the_result_table_names_known_functions(self) -> None:
         self.assertLessEqual(set(result_policy()), set(M.FUNCTIONS))
@@ -201,6 +209,18 @@ class CompletenessPolicyTest(unittest.TestCase):
         self.assertEqual(attributed("KPR_Dates_AddDays", ["date:9999-12-31", "lng:1"],
                                     "RESULT_WINDOW"),
                          {(RESULT, "RESULT_WINDOW")})
+
+    def test_a_calendar_condition_counts_for_the_calendar(self) -> None:
+        self.assertEqual(attributed("KPR_Dates_IsHoliday", ['str:"x"', 'str:"EUR"'],
+                                    "CALENDAR_UNKNOWN"),
+                         {("Calendar", "CALENDAR_UNKNOWN")})
+        self.assertEqual(attributed("KPR_Dates_IsBusinessDay",
+                                    ["date:2026-12-28", 'str:"EUTA"', 'str:"1111111"'],
+                                    "WEEKEND_NO_BUSINESS_DAY"),
+                         {("Opt_Weekend", "WEEKEND_NO_BUSINESS_DAY")})
+        self.assertEqual(attributed("KPR_Dates_IsHoliday", ["date:1999-12-31", 'str:"EUTA"'],
+                                    "CALENDAR_COVERAGE"),
+                         {(RESULT, "CALENDAR_COVERAGE")})
 
 
 if __name__ == "__main__":

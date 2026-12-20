@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-businessdaysbetween-end-after-coverage",
+  "synthetic": true,
+  "description": "An end after the coverage: CALENDAR_COVERAGE.",
+  "category": "boundary",
+  "calculation": "CALC-14",
+  "function": "KPR_Dates_BusinessDaysBetween",
+  "context": "direct",
+  "arguments": [
+    "date:2199-12-01",
+    "date:2200-01-03",
+    "str:\"EUTA\""
+  ]
+}

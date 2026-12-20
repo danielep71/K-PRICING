@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isbusinessday-calendar-before-weekend",
+  "synthetic": true,
+  "description": "Calendar is read before Opt_Weekend.",
+  "category": "invalid",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsBusinessDay",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-28",
+    "str:\"EUR\"",
+    "num:8"
+  ]
+}

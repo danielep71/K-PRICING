@@ -564,6 +564,297 @@ can tell a library `#N/A` from one passed in.
 **Validation:** the host checks of the
 [validation plan](VALIDATION_PLAN.md#date-layer-coverage), in Excel only.
 
+<a id="business-day-contracts"></a>
+
+## Business-day contracts
+
+The worksheet functions of v0.3.0, by contract. They are decided before the
+code (Decision (#89)) and implemented by
+[#90](https://github.com/danielep71/K-PRICING/issues/90) to
+[#93](https://github.com/danielep71/K-PRICING/issues/93); until a function is
+implemented, its contract is the specification its tests follow. `IsHoliday`,
+`IsWeekend`, `IsBusinessDay`, `AddBusinessDays` and `BusinessDaysBetween` are
+implemented by #91 in `KPR_DATES_BUSINESS_DAYS`, so the supported API is the
+22 functions above and these five. The names are provisional: an
+implementing issue may change one before its release, and records the change
+here.
+
+| Function | Arguments | Result | Contract |
+| --- | --- | --- | --- |
+| `KPR_Dates_IsHoliday` | `DateIn`, `Calendar` | Boolean | `CALC-11` |
+| `KPR_Dates_IsWeekend` | `DateIn`, `[Opt_Weekend=1]` | Boolean | `CALC-12` |
+| `KPR_Dates_IsBusinessDay` | `DateIn`, `Calendar`, `[Opt_Weekend=1]` | Boolean | `CALC-12` |
+| `KPR_Dates_AddBusinessDays` | `DateIn`, `nDays`, `Calendar`, `[Opt_Weekend=1]` | Date | `CALC-13` |
+| `KPR_Dates_BusinessDaysBetween` | `StartDate`, `EndDate`, `Calendar`, `[Opt_Weekend=1]` | Whole number | `CALC-14` |
+| `KPR_Dates_RollDate` | `DateIn`, `Convention`, `Calendar`, `[Opt_Weekend=1]` | Date | `CALC-15` |
+| `KPR_Dates_Calendars` | None | Two columns: code, description | `CALC-16` |
+| `KPR_Dates_CalendarAliases` | None | Two columns: alias, code | `CALC-16` |
+| `KPR_Dates_Holidays` | `Calendar`, `StartDate`, `EndDate` | Two columns: date, name | `CALC-16` |
+| `KPR_Dates_HolidayName` | `DateIn`, `Calendar` | Text | `CALC-16` |
+
+The [common rules](#common-rules) hold for these functions too, with three
+additions:
+
+- **Arguments:** `Calendar` and `Convention` are
+  [setting arguments](DATA_CONTRACT.md#calendar-arguments), read whole for the
+  call, and `Opt_Weekend` is a control. Only `DateIn`, `nDays`, `StartDate`
+  and `EndDate` are value arguments, which take arrays
+  ([arrays and evaluation](#arrays-and-evaluation)). A setting is read at
+  stage 3, with the controls, so that every failure it causes is call-level.
+- **Coverage:** every date that a function with a `Calendar` receives, or
+  reaches while it walks from one date to another, is judged by each built-in
+  calendar of the call. A date outside a built-in calendar's
+  [coverage](CALENDARS.md#coverage) is `#N/A`, `CALENDAR_COVERAGE`, for that
+  element, even when the answer would not need the calendar, such as a
+  Saturday under `IsBusinessDay` or any date under `RollDate` with `NONE`:
+  which inputs are refused never depends on the answer. A user holiday list
+  and `NONE` cover the whole window.
+- **Walks:** a function that steps from day to day stops at the first day
+  that leaves the window, `#NUM!`, `RESULT_WINDOW`, or the coverage,
+  `#N/A`, `CALENDAR_COVERAGE`, whichever it meets first.
+
+### `CALC-11` Holiday membership
+
+**Purpose:** whether a date is a holiday of a calendar.
+
+**Inputs:**
+
+| Input | Argument and reading | Unit |
+| --- | --- | --- |
+| Date | `DateIn`, a [date value](DATA_CONTRACT.md#date-values) | Day |
+| Calendar | `Calendar`, a [calendar argument](DATA_CONTRACT.md#calendar-argument) | — |
+
+**Rules:**
+
+| Step | Rule | Source |
+| --- | --- | --- |
+| 1 | A date is a holiday of a built-in calendar when a rule or an exception of that calendar closes it in that year, as the [built-in calendars](CALENDARS.md) state: the holiday's own date and the date its observance rule moves it to are both holidays | The source of each row of the [built-in calendars](CALENDARS.md) |
+| 2 | A date is a holiday of a user holiday list when the list holds it | Decision (#89) |
+| 3 | A date is a holiday of a joint calendar when any of its calendars or lists closes it | Decision (#89) |
+| 4 | Membership does not depend on the weekend: a holiday that falls on a Saturday or a Sunday is a holiday, and `KPR_Dates_IsHoliday` takes no `Opt_Weekend` | Decision (#89) |
+| 5 | `NONE` closes no date | Decision (#89) |
+
+**Outputs:**
+
+| Output | Quantity | Unit | Scope | Rounding |
+| --- | --- | --- | --- | --- |
+| Holiday | `is_holiday` | Boolean | Each element | None |
+
+**Limits and non-goals:** full closures only: an early close, a closure of
+some services of a system but not of its settlement, and a closure of an
+issuer's offices that the calendar's settlement does not follow, such as a
+Federal Reserve Board closure, are not holidays.
+
+**Failure behaviour:** `holiday_status` holds the condition: the date value
+conditions, the calendar conditions and `CALENDAR_COVERAGE`.
+
+**Validation:** the [validation plan](VALIDATION_PLAN.md#business-day-coverage).
+
+### `CALC-12` Weekend and business-day tests
+
+**Purpose:** whether a date falls on the weekend, and whether it is a
+business day of a calendar.
+
+**Inputs:**
+
+| Input | Argument and reading | Unit |
+| --- | --- | --- |
+| Date | `DateIn`, a [date value](DATA_CONTRACT.md#date-values) | Day |
+| Calendar | `Calendar` of `IsBusinessDay`, a [calendar argument](DATA_CONTRACT.md#calendar-argument) | — |
+| Weekend | `Opt_Weekend`, a [weekend argument](DATA_CONTRACT.md#weekend-argument), default `1` | — |
+
+**Rules:**
+
+| Step | Rule | Source |
+| --- | --- | --- |
+| 1 | `IsWeekend` is `TRUE` when the date's weekday is closed under `Opt_Weekend`; it needs no calendar, so no coverage applies | `SRC-52`, *weekend* argument |
+| 2 | `IsBusinessDay` is `TRUE` when the date is neither on the weekend nor a holiday of `CALC-11` | `SRC-52`, *weekend* and *holidays* arguments |
+
+**Outputs:**
+
+| Output | Quantity | Unit | Scope | Rounding |
+| --- | --- | --- | --- | --- |
+| Weekend day | `is_weekend` | Boolean | Each element | None |
+| Business day | `is_business_day` | Boolean | Each element | None |
+
+**Limits and non-goals:** one weekend for the whole joint calendar: two
+centres with different weekends are combined by listing the other's weekend
+days, not by two weekend arguments.
+
+**Failure behaviour:** `business_day_test_status` holds the condition: the
+date value conditions, the calendar and weekend conditions and
+`CALENDAR_COVERAGE`.
+
+**Validation:** the [validation plan](VALIDATION_PLAN.md#business-day-coverage).
+
+### `CALC-13` Business-day shifts
+
+**Purpose:** the date a signed number of business days away.
+
+**Inputs:**
+
+| Input | Argument and reading | Unit |
+| --- | --- | --- |
+| Date | `DateIn`, a [date value](DATA_CONTRACT.md#date-values) | Day |
+| Shift | `nDays`, an [integer value](DATA_CONTRACT.md#integer-values) | Business days |
+| Calendar | `Calendar`, a [calendar argument](DATA_CONTRACT.md#calendar-argument) | — |
+| Weekend | `Opt_Weekend`, a [weekend argument](DATA_CONTRACT.md#weekend-argument), default `1` | — |
+
+**Rules:**
+
+| Step | Rule | Source |
+| --- | --- | --- |
+| 1 | A positive shift `n` returns the `n`th business day after `DateIn`; `DateIn` itself is never counted, whether or not it is a business day | `SRC-52`, *days* argument |
+| 2 | A negative shift `-n` returns the `n`th business day before `DateIn`, under the same rule | `SRC-52`, *days* argument |
+| 3 | A shift of zero returns `DateIn` unchanged, even when it is closed; `KPR_Dates_RollDate` moves a closed date | `SRC-52`, *days* argument |
+| 4 | With a user holiday list and no built-in calendar, the result equals `WORKDAY.INTL(DateIn, nDays, Opt_Weekend, list)` | `SRC-52` |
+
+**Outputs:**
+
+| Output | Quantity | Unit | Scope | Rounding |
+| --- | --- | --- | --- | --- |
+| Shifted date | `business_day_date` | Date | Each element | None |
+
+**Limits and non-goals:** no month-end rule and no roll: a spot or
+settlement date that must not fall on a closed day is `AddBusinessDays` with a
+non-zero shift, or `RollDate`.
+
+**Failure behaviour:** `business_day_shift_status` holds the condition: the
+date and integer value conditions, the calendar and weekend conditions,
+`RESULT_WINDOW` and `CALENDAR_COVERAGE`.
+
+**Validation:** the [validation plan](VALIDATION_PLAN.md#business-day-coverage).
+
+### `CALC-14` Business days between
+
+**Purpose:** the signed number of business days from one date to another.
+
+**Inputs:**
+
+| Input | Argument and reading | Unit |
+| --- | --- | --- |
+| Start date | `StartDate`, a [date value](DATA_CONTRACT.md#date-values) | Day |
+| End date | `EndDate`, a date value | Day |
+| Calendar | `Calendar`, a [calendar argument](DATA_CONTRACT.md#calendar-argument) | — |
+| Weekend | `Opt_Weekend`, a [weekend argument](DATA_CONTRACT.md#weekend-argument), default `1` | — |
+
+**Rules:**
+
+| Step | Rule | Source |
+| --- | --- | --- |
+| 1 | When `StartDate` is before `EndDate`, the result counts the business days after `StartDate` up to and including `EndDate` | Decision (#89) |
+| 2 | When `StartDate` is after `EndDate`, the result is minus the count of the business days before `StartDate` down to and including `EndDate` | Decision (#89) |
+| 3 | Equal dates give 0 | Decision (#89) |
+| 4 | When `EndDate` is a business day, `AddBusinessDays(StartDate, BusinessDaysBetween(StartDate, EndDate))` is `EndDate` | Decision (#89) |
+| 5 | For `StartDate` before `EndDate` and a user holiday list, the result equals `NETWORKDAYS.INTL(StartDate, EndDate, Opt_Weekend, list)` less 1 when `StartDate` is a business day; `NETWORKDAYS.INTL` counts both ends | `SRC-53` |
+
+- **Why not both ends:** a count that includes both ends is never the
+  shift that `AddBusinessDays` needs to reach `EndDate`, and two adjacent
+  business days would be two days apart. Excluding the start and including
+  the end in the direction of travel makes step 4 hold both ways.
+
+**Outputs:**
+
+| Output | Quantity | Unit | Scope | Rounding |
+| --- | --- | --- | --- | --- |
+| Business days | `business_day_count` | Business days | Each element | None |
+
+**Limits and non-goals:** no count of calendar days, weekends or holidays
+between the dates.
+
+**Failure behaviour:** `business_days_between_status` holds the condition: the
+date value conditions, the calendar and weekend conditions and
+`CALENDAR_COVERAGE`.
+
+**Validation:** the [validation plan](VALIDATION_PLAN.md#business-day-coverage).
+
+### `CALC-15` Roll conventions
+
+**Purpose:** a date moved to a business day by a business day convention.
+
+**Inputs:**
+
+| Input | Argument and reading | Unit |
+| --- | --- | --- |
+| Date | `DateIn`, a [date value](DATA_CONTRACT.md#date-values) | Day |
+| Convention | `Convention`, a [convention argument](DATA_CONTRACT.md#convention-argument) | — |
+| Calendar | `Calendar`, a [calendar argument](DATA_CONTRACT.md#calendar-argument) | — |
+| Weekend | `Opt_Weekend`, a [weekend argument](DATA_CONTRACT.md#weekend-argument), default `1` | — |
+
+**Rules:**
+
+| Step | Rule | Source |
+| --- | --- | --- |
+| 1 | A business day of `CALC-12` is returned unchanged under every convention | `SRC-50` |
+| 2 | `FOLLOWING` returns the first following business day | `SRC-50`, `FOLLOWING` |
+| 3 | `MODFOLLOWING` returns the first following business day, unless it falls in the next calendar month; then the first preceding business day | `SRC-50`, `MODFOLLOWING` |
+| 4 | `PRECEDING` returns the first preceding business day | `SRC-50`, `PRECEDING` |
+| 5 | `MODPRECEDING` returns the first preceding business day, unless it falls in the previous calendar month; then the first following business day | `SRC-50`, `MODPRECEDING` |
+| 6 | `NONE` returns `DateIn` unchanged, even when it is closed | `SRC-50`, `NONE` |
+| 7 | The fallback of steps 3 and 5 is not limited to the month: when a month has no business day after or before the date, it returns the business day the fallback finds, as the definitions say | `SRC-50`; Decision (#89) |
+
+**Outputs:**
+
+| Output | Quantity | Unit | Scope | Rounding |
+| --- | --- | --- | --- | --- |
+| Rolled date | `rolled_date` | Date | Each element | None |
+
+**Limits and non-goals:** `NEAREST`, `FRN` and the end-of-month rules of
+schedules are not conventions here; schedules belong to v0.5.0.
+
+**Failure behaviour:** `roll_status` holds the condition: the date value
+conditions, the calendar, convention and weekend conditions, `RESULT_WINDOW`
+and `CALENDAR_COVERAGE`.
+
+**Validation:** the [validation plan](VALIDATION_PLAN.md#business-day-coverage).
+
+### `CALC-16` Calendar listings and holiday names
+
+**Purpose:** the built-in calendars, their aliases, the holidays of a
+calendar between two dates, and a holiday's name.
+
+**Inputs:**
+
+| Input | Argument and reading | Unit |
+| --- | --- | --- |
+| Calendar | `Calendar` of `Holidays` and `HolidayName`, a [calendar argument](DATA_CONTRACT.md#calendar-argument) | — |
+| Dates | `StartDate` and `EndDate` of `Holidays`, `DateIn` of `HolidayName`, [date values](DATA_CONTRACT.md#date-values) | Day |
+
+**Rules:**
+
+| Step | Rule | Source |
+| --- | --- | --- |
+| 1 | `Calendars` returns one row per built-in calendar, in the order of the [codes table](DATA_CONTRACT.md#calendar-codes): its code and its description; `NONE` included | Decision (#89) |
+| 2 | `CalendarAliases` returns one row per alias, in the same order: the alias and its code | Decision (#89) |
+| 3 | `HolidayName` returns the name of the holiday on `DateIn`, as the [built-in calendars](CALENDARS.md#names) write it, a user holiday's description, or `User holiday` when it has none; a date that `CALC-11` does not close gives empty text | Decision (#89) |
+| 4 | When several calendars of a joint calendar close the date, `HolidayName` joins their different names with `; `, in the order the calendars are given | Decision (#89) |
+| 5 | `Holidays` returns, in ascending order, every date from `StartDate` to `EndDate`, both included, that `CALC-11` closes, with its name of step 3; a weekend day is listed only when it is a holiday | Decision (#89) |
+| 6 | `Holidays` with `StartDate` after `EndDate`, or with no holiday between them, is `#N/A`, `HOLIDAYS_NONE`: an empty result cannot spill | Decision (#89) |
+
+- **Shapes:** `Holidays` takes no array at `StartDate` or `EndDate`: a
+  non-scalar date there is `SHAPE_UNSUPPORTED`. `HolidayName` follows the
+  array rules at `DateIn`.
+
+**Outputs:**
+
+| Output | Quantity | Unit | Scope | Rounding |
+| --- | --- | --- | --- | --- |
+| Calendar list | `calendar_list` | Text | Whole call | None |
+| Alias list | `calendar_alias_list` | Text | Whole call | None |
+| Holiday list | `holiday_list` | Dates and text | Whole call | None |
+| Holiday name | `holiday_name` | Text | Each element | None |
+
+**Limits and non-goals:** no count of holidays by year, no statistics, no
+early-close or half-day list; names in English.
+
+**Failure behaviour:** `calendar_listing_status` holds the condition: the
+date value conditions, the calendar conditions, `CALENDAR_COVERAGE`,
+`HOLIDAYS_NONE` and `CAPACITY_EXCEEDED` for a list of more than 50,000 rows:
+two columns make 100,001 elements or more, which the
+[common cap](#arrays-and-evaluation) refuses.
+
+**Validation:** the [validation plan](VALIDATION_PLAN.md#business-day-coverage).
+
 ## Decisions
 
 | Date | Decision | Reason | Issue |
@@ -578,4 +869,12 @@ can tell a library `#N/A` from one passed in.
 | 2026-11-25 | `PillarFromDates` writes weeks only up to `3W`, chooses among week and month anchors under `FLOOR`, `CEILING` and `NEAREST` with fixed tie-breaks, excludes anchors outside the window, and fails rather than fall back under `CEILING` | Weeks label only the short end of a curve; a label must be repeatable and never silently another mode | [#4](https://github.com/danielep71/K-PRICING/issues/4) |
 | 2026-11-26 | No date is built with a day of zero or below; the window is declared once, in `CORE_Parse`; the host rule runs once per call, before any argument is read, in `EvaluateCall` only; only `KPR_Dates_HostDateSystem` is volatile; only `M_Host` reads `Application.Caller`; no date or number is read by a conversion that depends on regional settings. `tools/check_date_domain.py` enforces them | Each is already a rule of the guides above; a source check keeps a later edit from breaking one without a test that fails first. A day of zero in the month after December 9999 is the one defect that no case reaches | [#15](https://github.com/danielep71/K-PRICING/issues/15) |
 | 2026-11-25 | Every date-layer comparison is exact | The results are whole days, whole numbers, Booleans and texts | [#4](https://github.com/danielep71/K-PRICING/issues/4) |
+| 2026-12-16 | The business-day functions are `KPR_Dates_IsHoliday`, `IsWeekend`, `IsBusinessDay`, `AddBusinessDays`, `BusinessDaysBetween`, `RollDate`, `Calendars`, `CalendarAliases`, `Holidays` and `HolidayName`, provisionally, with the contracts `CALC-11` to `CALC-16` | One `KPR_Dates_` prefix for the date layer; a name says what the function returns, as the 22 existing ones do; the implementing issues may still rename one before its release | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
+| 2026-12-16 | `ON`, `O/N`, `TN` and `T/N` stay calendar days in `KPR_Dates_DateFromPillar` (`CALC-08` unchanged); v0.3.0 adds no business-day pillar: a business-day overnight is `AddBusinessDays(d, 1, Calendar)`, tom-next `AddBusinessDays(d, 2, Calendar)` | `DateFromPillar` takes no calendar, so a business-day meaning would change its results without a new argument; the shift functions already give it, with the calendar written in the formula | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
+| 2026-12-16 | `Calendar` and `Convention` are read whole for the call and never vectorize; a multi-cell `Calendar` is one joint calendar | A column of codes or holiday dates is one calendar, as Excel's `holidays` argument is one list; reading it element by element would make a holiday range a shape | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
+| 2026-12-16 | `AddBusinessDays` and the weekend argument follow `WORKDAY.INTL`: the start date is never counted, a zero shift returns it unchanged | Excel's own function is then an oracle for every case with a user holiday list, and a formula moves between them unchanged | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
+| 2026-12-16 | `BusinessDaysBetween` excludes the start and includes the end, in the direction of travel, unlike `NETWORKDAYS.INTL`, which counts both | It is then the shift that `AddBusinessDays` needs, both ways; the difference from Excel is one known day, which the oracle adds back | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
+| 2026-12-16 | Every date a calendar-taking function receives or walks through is checked against each built-in calendar's coverage, whatever the answer needs | Which inputs are refused never depends on the answer, so a test of a refusal does not change when a rule does | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
+| 2026-12-16 | The modified conventions fall back without a month limit, as FpML defines them | The definitions state no limit; inventing one would be a second convention under the same name | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
 | 2026-11-26 | The values that validate `CALC-02` to `CALC-07` are Excel's own worksheet functions, `IMPL-01`, as the [Excel oracle](EXCEL_ORACLE.md) computed them in a passing Excel run; the holdout of `ACC-02` to `ACC-20` is every fifth, by ID, of the function's cases the oracle covers, and every other case calibrates; the contracts stay `draft`, and whether each freezes is decided with the release certification | Excel's functions are an implementation by another author that the date layer never calls; a holdout of `independent` values is what a frozen contract needs, and the release certification runs the candidate the guarantee would cover. `ACC-16` and `ACC-18` hold fewer than `min_holdout_cases` such cases, and `ACC-21` to `ACC-23` none | [#48](https://github.com/danielep71/K-PRICING/issues/48) |
+| 2026-12-19 | The values that validate `CALC-11` to `CALC-14` with a user holiday list, `NONE` or a built-in calendar written out as a list are Excel's `WORKDAY.INTL` and `NETWORKDAYS.INTL`, `IMPL-02`, as the [Excel oracle](EXCEL_ORACLE.md) computed them in a passing Excel run; a built-in calendar's holidays are validated by its publisher's list, not by the oracle; no accuracy contract covers the business-day functions yet | Excel's functions are an implementation by another author that the business-day functions never call, and `CALC-13` step 4 and `CALC-14` step 5 state the identities the oracle checks; Excel holds no holiday calendar, so it cannot check one | [#91](https://github.com/danielep71/K-PRICING/issues/91) |

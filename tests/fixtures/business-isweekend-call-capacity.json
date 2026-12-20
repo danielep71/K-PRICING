@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isweekend-call-capacity",
+  "synthetic": true,
+  "description": "A first value argument of 100,001 elements.",
+  "category": "invalid",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsWeekend",
+  "context": "direct",
+  "arguments": [
+    "fill2:1x100001[date:2026-12-19]"
+  ]
+}

@@ -43,7 +43,7 @@ These defaults hold unless a decision below replaces one:
   or a hard-coded address. `M_Ranges` reads only the Range objects that a
   worksheet function receives as arguments, and `M_Host` only
   `Application.Caller` and the `Date1904` of the caller's own workbook;
-  `KPR_REGISTER_PUBLIC_UDFS` only gives the 22 functions of its own workbook their
+  `KPR_REGISTER_PUBLIC_UDFS` only gives the 27 functions of its own workbook their
   Insert Function descriptions (`Application.MacroOptions`); none addresses a
   sheet. `KPR_UI_Actions` writes only the cell the user made active, one formula
   at a time, and, through `KPR_UI_DemoDates`, the one sheet of the new workbook it
@@ -67,7 +67,7 @@ below says why it is hidden.
 | 1 | `Home` | `shHome` | Reference | Build only | The build stamp, what the workbook provides and does not cover, how to use it, and a link to every sheet |
 | 2 | `Dates Demo` | `shDatesDemo` | Reference | Build only | A worked example of each of the 22 functions on inputs users may edit, beside Excel's own formulas, with a status per row and a count of the statuses |
 
-The workbook's 22 `KPR_Dates_*` worksheet functions return their results to
+The workbook's 27 `KPR_Dates_*` worksheet functions return their results to
 the cells that call them and write no sheet, so it has no input, parameter,
 output or diagnostics sheet yet; the inputs of **Dates Demo** only feed its
 own formulas. A sheet added later takes the next row of
@@ -271,16 +271,16 @@ its number of rows varies.
 The worksheet functions are evaluated by Excel and write no sheet. The
 operations are the actions of the menus: the **K-PRICING** Ribbon tab and the
 **KPR Dates** toolbar call the same entry points of `KPR_UI_Actions`, with the
-action text that each control stores. Their **Functions** menus group the 22
+action text that each control stores. Their **Functions** menus group the 27
 functions in the same submenus, which `KPR_UI_Actions.FunctionGroups` and
 `GroupFunctions` list: Day, Month and Year primitives, Date arithmetic, Weekday
-locators, Pillars and Host.
+locators, Pillars, Business days and Host.
 
 | Entry point | Reads | Writes | Requires |
 | --- | --- | --- | --- |
 | `KPR_UI_Actions.InsertFunction` | The active cell | One formula in the active cell, `=<function>()`, through the Function Arguments dialog; a cancelled dialog gives the cell back its content | A cell selected, outside a table, where Excel would copy the formula to the whole column, and not locked on a protected sheet |
 | `KPR_UI_Actions.BuildDemo` | Nothing | A new workbook holding the [date demo](#dates-demo), calculated and not saved; no open workbook changes | An Excel with dynamic arrays, for `Formula2` and the demo's spill |
-| `KPR_UI_Actions.RegisterHelp` | Nothing | The category, description and argument descriptions that Excel keeps for the 22 functions until it closes; a function Excel refuses is named in the message with Excel's error, from `KPR_REGISTER_PUBLIC_UDFS.LastReport` | Nothing |
+| `KPR_UI_Actions.RegisterHelp` | Nothing | The category, description and argument descriptions that Excel keeps for the 27 functions until it closes; a function Excel refuses is named in the message with Excel's error, from `KPR_REGISTER_PUBLIC_UDFS.LastReport` | Nothing |
 | `KPR_UI_Actions.ClearHelp` | Nothing | The same options, returned to the User Defined category with no description | Nothing |
 | `KPR_UI_Actions.RunTests` | The project suites | Scratch workbooks that each suite closes, and each suite's log in the Immediate window | A development build |
 | `KPR_UI_CommandBars.InstallToolbar`, `RemoveToolbar` | Nothing | The **KPR Dates** toolbar, temporary: Excel discards it when it closes | Nothing |

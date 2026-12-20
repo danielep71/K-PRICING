@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isbusinessday-call-host-1904",
+  "synthetic": true,
+  "description": "A worksheet caller in a 1904 workbook.",
+  "category": "invalid",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsBusinessDay",
+  "context": "ws1904",
+  "arguments": [
+    "date:2026-12-28",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

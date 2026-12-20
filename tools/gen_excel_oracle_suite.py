@@ -40,7 +40,10 @@ GROUP = 30
 UPDATED = "2026-11-26"
 SCRATCH_ASSERTION = "scratch-closed"
 # The only worksheet functions a formula of the oracle may call.
-ALLOWED = ("DATE", "YEAR", "MONTH", "DAY", "EOMONTH", "EDATE", "WEEKDAY", "INT", "MOD", "IF")
+ALLOWED = ("DATE", "YEAR", "MONTH", "DAY", "EOMONTH", "EDATE", "WEEKDAY", "INT", "MOD", "IF",
+           "WORKDAY.INTL", "NETWORKDAYS.INTL")
+# Worksheet.Evaluate reads a formula of at most 255 characters.
+FORMULA_LIMIT = 255
 DEFAULT = "DEFAULT"
 
 # The reasons a case is excluded, in the order the documentation lists them.
@@ -52,8 +55,11 @@ REASON_ARRAY = "an array input: the oracle evaluates one value per case"
 REASON_FRACTION = "a fractional number or a date with a time"
 REASON_OTHER = "an input of another type, which Excel converts differently"
 REASON_1900 = "year 1900, which Excel counts as a leap year"
+REASON_BUILT_IN = ("a holiday test of a built-in calendar, whose holidays the publishers' "
+                   "lists check")
+REASON_LONG = "a formula longer than the 255 characters that Evaluate reads"
 REASONS = (REASON_CONTEXT, REASON_FUNCTION, REASON_CONDITION, REASON_TEXT, REASON_ARRAY,
-           REASON_FRACTION, REASON_OTHER, REASON_1900)
+           REASON_FRACTION, REASON_OTHER, REASON_1900, REASON_BUILT_IN, REASON_LONG)
 
 header = base.header
 section = base.section
@@ -148,9 +154,168 @@ RULES = {
 }
 
 
+# The business-day functions (CALC-11 to CALC-14), with WORKDAY.INTL and
+# NETWORKDAYS.INTL. A calendar is passed as its list of holidays: the dates of a
+# user list, and the holidays of a built-in calendar that the walk can reach,
+# from tests/derivations/calendar_reference.py. The oracle checks the walk and
+# the count; the publishers' lists check the holidays (VALIDATION_PLAN.md,
+# Business-day coverage).
+BUSINESS_FUNCTIONS = frozenset({"IsWeekend", "IsHoliday", "IsBusinessDay", "AddBusinessDays",
+                                "BusinessDaysBetween"})
+EPOCH = __import__("datetime").date(1899, 12, 30)
+
+
+def serial(day: Any) -> int:
+    return int((day - EPOCH).days)
+
+
+def calendar_days(text: str, model: ModuleType) -> tuple[set[str], set[int]] | tuple[None, str]:
+    """(codes, user holiday serials) of a Calendar argument, or (None, the reason)."""
+    value = model.decode(text)
+    items = [value] if value.kind not in model.ARRAY_KINDS else list(value.items)
+    cols = 1
+    if value.kind == "arr2":
+        cols = value.cols
+    elif value.kind == "arr1":
+        cols = len(value.items)
+    codes: set[str] = set()
+    users: set[int] = set()
+    for index, item in enumerate(items):
+        if cols == 2 and index % 2 == 1:
+            continue  # A description
+        if item.kind == "empty":
+            continue
+        if item.kind == "date":
+            users.add(serial(model.dt.date.fromisoformat(item.payload)))
+        elif item.kind in {"num", "lng"}:
+            number = float(item.payload)
+            if not number.is_integer():
+                return None, REASON_FRACTION
+            users.add(int(number))
+        elif item.kind == "str":
+            parts = [model.calendar_reference.resolve(part) for part in item.payload.split("+")]
+            if None in parts:
+                return None, REASON_TEXT
+            codes |= {part for part in parts if part != "NONE"}
+        else:
+            return None, REASON_OTHER
+    return codes, users
+
+
+def holidays(codes: set[str], users: set[int], low: Any, high: Any,
+             model: ModuleType) -> list[int]:
+    """The serials of the holidays between low and high, both included."""
+    found = {day for day in users if serial(low) <= day <= serial(high)}
+    for code in codes:
+        for year in range(low.year, high.year + 1):
+            found |= {serial(day) for day, _ in model.calendar_reference.closed_days(code, year)
+                      if low <= day <= high}
+    return sorted(found)
+
+
+def weekend(fixture: dict[str, Any], index: int) -> str | tuple[None, str]:
+    """The Excel weekend argument of a business-day case: a number, a string or 1."""
+    arguments = fixture["arguments"]
+    if len(arguments) <= index or arguments[index] == "empty":
+        return "1"
+    text = arguments[index]
+    if text.startswith("str:"):
+        return str(text[4:])
+    if text.startswith(("num:", "lng:")):
+        number = float(text[4:])
+        return str(int(number)) if number.is_integer() else (None, REASON_FRACTION)
+    return None, REASON_OTHER
+
+
+def date_of(text: str, model: ModuleType) -> Any:
+    """The date a covered date argument names: a date literal, or an integral serial of
+    the 1900 date system from 61 (1900-03-01), below which the system's leap-year day
+    makes the mapping ambiguous; None otherwise. argument() has already refused the rest."""
+    if text.startswith("date:"):
+        return model.dt.date.fromisoformat(text[5:])
+    serial = int(float(text[4:]))
+    if serial < 61:
+        return None
+    return model.dt.date.fromordinal(model.EPOCH_ORD + serial)
+
+
+def business_formula(fixture: dict[str, Any], expected: dict[str, Any],
+                     model: ModuleType) -> tuple[str | None, str | None]:
+    """(formula, None) for a covered business-day case, or (None, the reason)."""
+    short = fixture["function"].removeprefix("KPR_Dates_")
+    spec = model.FUNCTIONS[fixture["function"]]
+    arguments = fixture["arguments"]
+    width = len(spec.params)
+    values = []
+    for text, (_, kind) in zip(arguments[:width], spec.params):
+        value = argument(text, kind)
+        if isinstance(value, tuple):
+            return None, value[1]
+        values.append(value)
+    codes: set[str] = set()
+    users: set[int] = set()
+    if spec.setting:
+        read = calendar_days(arguments[width], model)
+        if read[0] is None:
+            return None, read[1]
+        codes, users = read
+        if short == "IsHoliday" and codes:
+            return None, REASON_BUILT_IN
+    closed = weekend(fixture, width + len(spec.setting))
+    if isinstance(closed, tuple):
+        return None, closed[1]
+    days = [date_of(text, model) for text, (_, kind) in zip(arguments[:width], spec.params)
+            if kind == "date"]
+    if None in days:
+        return None, REASON_OTHER
+    result = expected["outputs"][0]["text"]
+    if result.startswith("date:"):
+        days.append(model.dt.date.fromisoformat(result[5:]))
+    listed = holidays(codes, users, min(days), max(days), model)
+    tail = ("," + "{" + ",".join(map(str, listed)) + "}") if listed else ""
+    if short == "IsWeekend":
+        text = f"NETWORKDAYS.INTL({values[0]},{values[0]},{closed})=0"
+    elif short == "IsHoliday":
+        text = f'NETWORKDAYS.INTL({values[0]},{values[0]},"0000000"{tail})=0'
+    elif short == "IsBusinessDay":
+        text = f"NETWORKDAYS.INTL({values[0]},{values[0]},{closed}{tail})=1"
+    elif short == "AddBusinessDays":
+        text = f"WORKDAY.INTL({values[0]},{values[1]},{closed}{tail})"
+    else:
+        sign = "-" if days[0] <= days[1] else "+"
+        text = (f"NETWORKDAYS.INTL({values[0]},{values[1]},{closed}{tail}){sign}"
+                f"NETWORKDAYS.INTL({values[0]},{values[0]},{closed}{tail})")
+    if len(text) > FORMULA_LIMIT:
+        return None, REASON_LONG
+    return text, None
+
+
+def business_rule(short: str, text: str) -> str:
+    """The step a covered business-day case's result tests."""
+    if short == "IsWeekend":
+        return "CALC-12.1"
+    if short == "IsHoliday":
+        return "CALC-11.2"
+    if short == "IsBusinessDay":
+        return "CALC-12.2"
+    first = text[text.index("(") + 1:].split(",")
+    if short == "AddBusinessDays":
+        shift = int(first[3] if first[0].startswith("DATE") else first[1])
+        return "CALC-13.1" if shift > 0 else "CALC-13.2" if shift < 0 else "CALC-13.3"
+    ends = re.match(r"NETWORKDAYS\.INTL\((DATE\([0-9,]+\)|[0-9]+),(DATE\([0-9,]+\)|[0-9]+),",
+                    text)
+    if ends is not None and ends.group(1) == ends.group(2):
+        return "CALC-14.3"
+    return "CALC-14.1" if ")-NETWORKDAYS" in text else "CALC-14.2"
+
+
 def rule(function: str, text: str) -> str:
-    """The step a covered case's result tests, from its function and its formula."""
+    """The step a covered case's result tests, from its function and its formula: the
+    step of a case whose expected output names none. A case that names its step keeps it,
+    which can be finer, such as the identity with WORKDAY.INTL of CALC-13.4."""
     short = function.removeprefix("KPR_Dates_")
+    if short in BUSINESS_FUNCTIONS:
+        return business_rule(short, text)
     if short == "DayOfWeek" and text.endswith(",1)"):
         return "CALC-02.2"
     if short == "AddMonths" and text.startswith("IF("):
@@ -171,10 +336,12 @@ def classify(fixture: dict[str, Any], expected: dict[str, Any],
     short = fixture["function"].removeprefix("KPR_Dates_")
     if fixture["context"] == "ws1904":
         return None, REASON_CONTEXT
-    if short not in COVERED_FUNCTIONS:
+    if short not in COVERED_FUNCTIONS | BUSINESS_FUNCTIONS:
         return None, REASON_FUNCTION
     if any(output["quantity"].endswith("_status") for output in expected["outputs"]):
         return None, REASON_CONDITION
+    if short in BUSINESS_FUNCTIONS:
+        return business_formula(fixture, expected, model)
     spec = model.FUNCTIONS[fixture["function"]]
     kinds = [kind for _, kind in (*spec.params, *spec.controls)]
     values = []
@@ -190,8 +357,7 @@ def classify(fixture: dict[str, Any], expected: dict[str, Any],
 
 def cases(root: Path, model: ModuleType) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """(covered, excluded): every worksheet-function case, by function in inventory order."""
-    order = re.findall(r"^KPR_DATES_DAYS\tFunction\t(\w+)$",
-                       (root / base.API).read_text(encoding="utf-8"), re.M)
+    order = re.findall(base.INVENTORY, (root / base.API).read_text(encoding="utf-8"), re.M)
     covered, excluded = [], []
     for path in sorted((root / base.FIXTURES).glob("*.json")):
         fixture = json.loads(path.read_text(encoding="utf-8"))
@@ -206,7 +372,8 @@ def cases(root: Path, model: ModuleType) -> tuple[list[dict[str, Any]], list[dic
             continue
         result = expected["outputs"][0]["text"]
         covered.append({**item, "formula": text, "expected": result,
-                        "kind": result.split(":", 1)[0]})
+                        "kind": result.split(":", 1)[0],
+                        "rule": expected["outputs"][0]["rule"]})
     key = lambda case: (order.index(case["function"]), case["id"])  # noqa: E731
     return sorted(covered, key=key), sorted(excluded, key=key)
 
@@ -437,7 +604,7 @@ def coverage(root: Path) -> dict[str, Any]:
     for case in excluded:
         counts[(case["function"], case["reason"])] += 1
     return {"covered": [{**{key: case[key] for key in ("id", "formula", "expected")},
-                         "rule": rule(case["function"], case["formula"])}
+                         "rule": case["rule"] or rule(case["function"], case["formula"])}
                         for case in covered],
             "excluded": [{key: case[key] for key in ("id", "reason")} for case in excluded],
             "counts": [{"function": function, "outcome": outcome, "cases": number}
@@ -447,8 +614,7 @@ def coverage(root: Path) -> dict[str, Any]:
 def coverage_tables(root: Path) -> str:
     """The Markdown tables of the coverage, as docs/methodology/EXCEL_ORACLE.md holds them."""
     covered, excluded = cases(root, base.load_model(root))
-    order = re.findall(r"^KPR_DATES_DAYS\tFunction\t(\w+)$",
-                       (root / base.API).read_text(encoding="utf-8"), re.M)
+    order = re.findall(base.INVENTORY, (root / base.API).read_text(encoding="utf-8"), re.M)
     lines = ["| Function | Covered | Excluded |", "| --- | --- | --- |"]
     for function in order:
         mine = sum(1 for case in covered if case["function"] == function)

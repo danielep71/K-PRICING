@@ -56,7 +56,7 @@ class ProductionTest(unittest.TestCase):
     def test_the_production_source_passes_every_rule(self) -> None:
         findings, functions = check_date_domain.analyze(real())
         self.assertEqual([str(finding) for finding in findings], [])
-        self.assertEqual(functions, 22)
+        self.assertEqual(functions, 27)
 
     def test_text_in_a_comment_or_a_string_is_not_code(self) -> None:
         sources = inserted(CORE_DATES, "        BeginOfMonth = VBA.DateSerial(VBA.Year(DateIn), "

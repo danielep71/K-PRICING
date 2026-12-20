@@ -34,7 +34,7 @@ Option Private Module
 '
 ' ERROR POLICY
 '   The constructors and ConditionName never raise. ErrForCondition raises
-'   ERR_UNMAPPED_CONDITION for cdNone, for the two propagation conditions and
+'   ERR_UNMAPPED_CONDITION for cdNone, for the three propagation conditions and
 '   for any unknown code: reaching it is an internal defect, never an expected
 '   outcome.
 '
@@ -53,13 +53,14 @@ Option Private Module
 '     unchanged without passing through this module. ErrForCondition refuses
 '     the propagation conditions so that a discarded incoming error cannot be
 '     hidden behind a new one
-'   - ErrNA serves the two host conditions only. It is the same Excel value as
-'     an #N/A passed in; the condition identifier tells them apart
+'   - ErrNA serves the two host conditions and CALENDAR_COVERAGE only. It is
+'     the same Excel value as an #N/A passed in; the condition identifier
+'     tells them apart
 '   - Option Private Module keeps every member out of the Excel function list.
 '     Nothing here is supported API
 '
 ' UPDATED
-'   2026-11-25
+'   2026-12-17
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -122,6 +123,7 @@ Option Private Module
         cdControlErrorPropagated = 41   'CONTROL_ERROR_PROPAGATED
         cdControlTokenUnknown = 42      'CONTROL_TOKEN_UNKNOWN
         cdControlNotScalar = 43         'CONTROL_NOT_SCALAR
+        cdWeekendNoBusinessDay = 44     'WEEKEND_NO_BUSINESS_DAY
 
         'Shape conditions
         cdShapeUnsupported = 50         'SHAPE_UNSUPPORTED
@@ -138,6 +140,17 @@ Option Private Module
         cdPillarDuplicateUnit = 72      'PILLAR_DUPLICATE_UNIT
         cdPillarAliasSigned = 73        'PILLAR_ALIAS_SIGNED
         cdPillarAggregateRange = 74     'PILLAR_AGGREGATE_RANGE
+
+        'Calendar conditions
+        cdCalendarUnknown = 80          'CALENDAR_UNKNOWN
+        cdCalendarTypeRejected = 81     'CALENDAR_TYPE_REJECTED
+        cdCalendarListWindow = 82       'CALENDAR_LIST_WINDOW
+        cdCalendarListShape = 83        'CALENDAR_LIST_SHAPE
+        cdCalendarErrorPropagated = 84  'CALENDAR_ERROR_PROPAGATED
+        cdCalendarCoverage = 85         'CALENDAR_COVERAGE
+
+        'Setting conditions
+        cdSettingBlank = 90             'SETTING_BLANK
     End Enum
 
 
@@ -317,14 +330,15 @@ Public Function ErrForCondition(ByVal Condition As KPRCondition) As Variant
 '   - Contract-invalid input conditions map to #VALUE!
 '   - Well-formed input whose answer does not exist or leaves the domain maps
 '     to #NUM!
-'   - The two host date-system conditions map to #N/A
+'   - The two host date-system conditions and a date outside a calendar's
+'     coverage map to #N/A
 '   - Anything else raises
 '
 ' ERROR POLICY
 '   Raises ERR_UNMAPPED_CONDITION, with source CORE_Err.ErrForCondition and the
 '   description "Condition has no worksheet error mapping; this is an internal
-'   defect.", for cdNone, for cdInputErrorPropagated and
-'   cdControlErrorPropagated, and for any unknown code.
+'   defect.", for cdNone, for cdInputErrorPropagated, cdControlErrorPropagated
+'   and cdCalendarErrorPropagated, and for any unknown code.
 '
 '   These are deliberately not mapped to #VALUE!. A success sentinel that
 '   reaches an error mapper means a caller ignored a True return; a
@@ -335,11 +349,12 @@ Public Function ErrForCondition(ByVal Condition As KPRCondition) As Variant
 '   ErrValue, ErrNum, ErrNA. Data contract: Function arguments, Conditions
 '
 ' NOTES
-'   - The two host conditions are the only #N/A the library produces. A
-'     propagated incoming #N/A never passes through this mapper
+'   - The two host conditions and CALENDAR_COVERAGE are the only #N/A the
+'     library produces. A propagated incoming #N/A never passes through this
+'     mapper
 '
 ' UPDATED
-'   2026-11-25
+'   2026-12-17
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -354,27 +369,22 @@ Public Function ErrForCondition(ByVal Condition As KPRCondition) As Variant
         Select Case Condition
 
             'Contract-invalid input: the value cannot be interpreted
-            Case cdDateTextFormat, _
-                cdDateTextLocale, _
-                cdDateTextNumeric, _
-                cdDateTextImpossible, _
+            Case cdDateTextFormat, cdDateTextLocale, _
+                cdDateTextNumeric, cdDateTextImpossible, _
                 cdDateTypeRejected, _
                 cdInputBlankRequired, _
-                cdIntegerFraction, _
-                cdIntegerTypeRejected, _
-                cdDomainYear, _
-                cdDomainMonth, _
-                cdDomainWeekday, _
-                cdDomainOccurrence, _
-                cdControlTypeRejected, _
-                cdControlTokenUnknown, _
+                cdIntegerFraction, cdIntegerTypeRejected, _
+                cdDomainYear, cdDomainMonth, _
+                cdDomainWeekday, cdDomainOccurrence, _
+                cdControlTypeRejected, cdControlTokenUnknown, _
                 cdControlNotScalar, _
-                cdShapeUnsupported, _
-                cdShapeMismatch, _
-                cdPillarTypeRejected, _
-                cdPillarTokenMalformed, _
-                cdPillarDuplicateUnit, _
-                cdPillarAliasSigned
+                cdWeekendNoBusinessDay, _
+                cdShapeUnsupported, cdShapeMismatch, _
+                cdPillarTypeRejected, cdPillarTokenMalformed, _
+                cdPillarDuplicateUnit, cdPillarAliasSigned, _
+                cdCalendarUnknown, cdCalendarTypeRejected, _
+                cdCalendarListShape, _
+                cdSettingBlank
                 ErrForCondition = ErrValue()
 
             'Well formed, but the answer does not exist or leaves the domain
@@ -383,12 +393,14 @@ Public Function ErrForCondition(ByVal Condition As KPRCondition) As Variant
                 cdOccurrenceAbsent, _
                 cdResultWindow, _
                 cdPillarAggregateRange, _
-                cdCapacityExceeded
+                cdCapacityExceeded, _
+                cdCalendarListWindow
                 ErrForCondition = ErrNum()
 
-            'Result unavailable in this host configuration
+            'Result unavailable in this host configuration or calendar
             Case cdHostDate1904, _
-                cdHostUnresolved
+                cdHostUnresolved, _
+                cdCalendarCoverage
                 ErrForCondition = ErrNA()
 
             'Success sentinel, propagation conditions and unknown codes
@@ -435,7 +447,7 @@ Public Function ConditionName(ByVal Condition As KPRCondition) As String
 '   None
 '
 ' UPDATED
-'   2026-11-25
+'   2026-12-17
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -485,6 +497,8 @@ Public Function ConditionName(ByVal Condition As KPRCondition) As String
                 ConditionName = "CONTROL_TOKEN_UNKNOWN"
             Case cdControlNotScalar
                 ConditionName = "CONTROL_NOT_SCALAR"
+            Case cdWeekendNoBusinessDay
+                ConditionName = "WEEKEND_NO_BUSINESS_DAY"
             Case cdShapeUnsupported
                 ConditionName = "SHAPE_UNSUPPORTED"
             Case cdShapeMismatch
@@ -505,6 +519,20 @@ Public Function ConditionName(ByVal Condition As KPRCondition) As String
                 ConditionName = "PILLAR_ALIAS_SIGNED"
             Case cdPillarAggregateRange
                 ConditionName = "PILLAR_AGGREGATE_RANGE"
+            Case cdCalendarUnknown
+                ConditionName = "CALENDAR_UNKNOWN"
+            Case cdCalendarTypeRejected
+                ConditionName = "CALENDAR_TYPE_REJECTED"
+            Case cdCalendarListWindow
+                ConditionName = "CALENDAR_LIST_WINDOW"
+            Case cdCalendarListShape
+                ConditionName = "CALENDAR_LIST_SHAPE"
+            Case cdCalendarErrorPropagated
+                ConditionName = "CALENDAR_ERROR_PROPAGATED"
+            Case cdCalendarCoverage
+                ConditionName = "CALENDAR_COVERAGE"
+            Case cdSettingBlank
+                ConditionName = "SETTING_BLANK"
             Case Else
                 ConditionName = vbNullString
         End Select

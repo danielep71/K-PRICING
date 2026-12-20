@@ -334,6 +334,177 @@ How a token moves a date is `CALC-08`, and the subset that
 | An alias with a sign, such as `-ON` or `+T/N` | `#VALUE!` | `PILLAR_ALIAS_SIGNED` |
 | A valid token whose total or resulting date leaves the numeric or date domain | `#NUM!` | `PILLAR_AGGREGATE_RANGE` |
 
+<a id="calendar-arguments"></a>
+
+### Calendar arguments
+
+The business-day functions of v0.3.0, `CALC-11` to `CALC-16`, add three
+argument kinds to those above. Their rules are decided before the code
+(Decision (#89)); the functions and the
+[built-in calendars](CALENDARS.md) are implemented by
+[#90](https://github.com/danielep71/K-PRICING/issues/90) to
+[#93](https://github.com/danielep71/K-PRICING/issues/93).
+
+- A **setting argument** is a required argument that is read whole, for the
+  whole call: `Calendar` and `Convention`. It never decides or expands the
+  shape of the result, and every failure it causes is call-level.
+- `Calendar` may be a Range or an array, which is read as one list, never
+  element by element against the value arguments.
+- `Convention` is a scalar: text, or a one-cell Range or one-element array
+  holding text.
+- `Opt_Weekend` is a [control](#control-values) and follows the control rules.
+
+<a id="calendar-codes"></a>
+
+#### Calendar codes
+
+A calendar is named by a code or an alias, compared without letter case after
+removing blanks before and after (Decision (#89)):
+
+| Code | Calendar | Aliases | Source of the code |
+| --- | --- | --- | --- |
+| `EUTA` | TARGET settlement days, euro area | `TARGET`, `TARGET2`, `T2` | FpML business centre ([SRC-49](SOURCES.md#register)) |
+| `USNY` | New York banking days, on the Federal Reserve holiday schedule | `FED` | FpML business centre ([SRC-49](SOURCES.md#register)) |
+| `USGS` | U.S. Government Securities business days, on SIFMA's recommendations | `SIFMA` | FpML business centre ([SRC-49](SOURCES.md#register)) |
+| `NYSE` | New York Stock Exchange business days | `XNYS` | FpML business centre ([SRC-49](SOURCES.md#register)); the alias is the ISO 10383 market identifier code ([SRC-51](SOURCES.md#register)) |
+| `GBLO` | London banking days, on the bank holidays of England and Wales | `LONDON` | FpML business centre ([SRC-49](SOURCES.md#register)) |
+| `NONE` | No holidays: only the weekend closes a day | — | Decision (#89) |
+
+- **One table:** codes and aliases resolve through one table, which the
+  listing functions of `CALC-16` return. An alias is never a second calendar:
+  `TARGET` and `EUTA` are the same calendar.
+- **No currency code:** `EUR`, `USD` or `GBP` is not a calendar. A currency
+  is settled on more than one calendar, such as `USNY` and `USGS` for `USD`,
+  so a currency code would be a guess.
+- **Joined codes:** one text may join codes with `+`, such as `EUTA+USNY` or
+  `target + london`; blanks around each code are removed. An empty part, as in
+  `EUTA+` or `EUTA++USNY`, is `CALENDAR_UNKNOWN`.
+
+<a id="calendar-argument"></a>
+
+#### Calendar argument
+
+`Calendar` names a **joint calendar**: one or more built-in calendars and
+user holiday dates, which close a day when any of them closes it. It is a
+scalar, or a Range or array of one or two columns, read by rows:
+
+| Value at one position of the first column | Read as | Condition |
+| --- | --- | --- |
+| Text naming a code, an alias or codes joined with `+` | Those calendars | — |
+| Exact `YYYY-MM-DD` text naming a date that exists, a number or a VBA `Date` | A user holiday, read by the [date rules](#date-values): the time is removed, then the window applies | — |
+| Such a date outside 1900-03-01 to 9999-12-31 | Call-level `#NUM!` | `CALENDAR_LIST_WINDOW` |
+| Any other text, empty text included | Call-level `#VALUE!` | `CALENDAR_UNKNOWN` |
+| A Boolean, `Null` or another type | Call-level `#VALUE!` | `CALENDAR_TYPE_REJECTED` |
+| An Excel error | The same error, for the whole call | `CALENDAR_ERROR_PROPAGATED` |
+| A blank cell or `Empty` | Skipped, with its row, when the second column is blank too | — |
+
+- **Descriptions:** a second column holds the description of the user holiday
+  on its row, as text, or is blank. A description beside a code or beside a
+  blank, a second column that holds anything but text or blank, and a third
+  column are `CALENDAR_LIST_SHAPE`.
+- **Nothing skipped silently:** an element that is not blank and cannot be
+  read rejects the whole call. It is never skipped, because a calendar with
+  one holiday missing still returns plausible dates.
+- **Empty calendar:** an omitted argument, `Empty`, a blank cell, or a list
+  with no code and no date is `SETTING_BLANK`. A calendar without holidays is
+  written `NONE`, so that a blank reference is never read as one.
+- **Duplicates:** a code or a date given twice counts once. `NONE` joined
+  with other calendars adds nothing.
+- **Shape:** a multi-area Range, an object that is not a Range, or an empty,
+  jagged or three-dimensional array is `SHAPE_UNSUPPORTED`, as for any
+  argument. A list may hold up to 100,000 cells; a larger one is
+  `CAPACITY_EXCEEDED`, before any cell is read.
+- **Strict text:** text that looks like a date in another form, such as
+  `31/12/2026`, or like a number, is `CALENDAR_UNKNOWN`: the
+  [date rules](#date-values) read only exact ISO text, and a calendar cell is
+  not a place to guess.
+
+<a id="weekend-argument"></a>
+
+#### Weekend argument
+
+`Opt_Weekend` says which weekdays are closed, with the convention of Excel's
+`WORKDAY.INTL` and `NETWORKDAYS.INTL` ([SRC-52](SOURCES.md#register),
+[SRC-53](SOURCES.md#register)), so that a formula moves between them unchanged
+(Decision (#89)):
+
+| Value | Weekend | Condition |
+| --- | --- | --- |
+| Omitted, `Empty` or a blank cell | Saturday and Sunday, as `1` | — |
+| A whole number 1 to 7 | Two days: 1 Saturday-Sunday, 2 Sunday-Monday, 3 Monday-Tuesday, 4 Tuesday-Wednesday, 5 Wednesday-Thursday, 6 Thursday-Friday, 7 Friday-Saturday | — |
+| A whole number 11 to 17 | One day: 11 Sunday, 12 Monday, 13 Tuesday, 14 Wednesday, 15 Thursday, 16 Friday, 17 Saturday | — |
+| Text of seven characters `0` or `1`, Monday first, `1` for a closed day, such as `0000011` | Those days | — |
+| `1111111` | Call-level `#VALUE!`, as `WORKDAY.INTL` rejects it ([SRC-52](SOURCES.md#register)) | `WEEKEND_NO_BUSINESS_DAY` |
+| Any other number, or another text | Call-level `#VALUE!` | `CONTROL_TOKEN_UNKNOWN` |
+| A Boolean, `Null` or a `Date` | Call-level `#VALUE!` | `CONTROL_TYPE_REJECTED` |
+
+- **Numbers:** a number is read by the [integer rules](#integer-values), so
+  `1.0000000001` is `1`; a fraction beyond the tolerance is
+  `CONTROL_TOKEN_UNKNOWN`. Number-shaped text, such as `"1"`, is text and
+  must be seven characters.
+- **Errors:** Excel returns `#NUM!` for a weekend number it does not know and
+  `#VALUE!` for a bad string ([SRC-52](SOURCES.md#register)); the library
+  returns `#VALUE!` for both, as for every invalid control. `NETWORKDAYS.INTL`
+  counts no day for `1111111` ([SRC-53](SOURCES.md#register)); the library
+  rejects it in every function, so that one argument never means two things.
+- **Holidays on a weekend:** the weekend decides only which weekdays are
+  closed. A built-in calendar's observance rules, which move a holiday that
+  falls on a Saturday or a Sunday, are its publisher's and do not follow
+  `Opt_Weekend` ([built-in calendars](CALENDARS.md#observance)).
+
+<a id="convention-argument"></a>
+
+#### Convention argument
+
+`Convention` names a roll convention of `CALC-15`, compared without letter
+case after removing blanks before and after (Decision (#89)):
+
+| Token | Aliases | Convention | Source |
+| --- | --- | --- | --- |
+| `FOLLOWING` | `F` | Following | FpML business day convention ([SRC-50](SOURCES.md#register)) |
+| `MODFOLLOWING` | `MF`, `MODIFIED FOLLOWING` | Modified Following | FpML ([SRC-50](SOURCES.md#register)) |
+| `PRECEDING` | `P` | Preceding | FpML ([SRC-50](SOURCES.md#register)) |
+| `MODPRECEDING` | `MP`, `MODIFIED PRECEDING` | Modified Preceding | FpML ([SRC-50](SOURCES.md#register)) |
+| `NONE` | `UNADJUSTED`, `U` | Unadjusted | FpML ([SRC-50](SOURCES.md#register)) |
+
+| Value | Result | Condition |
+| --- | --- | --- |
+| Text that is no token or alias, empty text included | Call-level `#VALUE!` | `CONVENTION_UNKNOWN` |
+| A number, a Boolean, `Null` or a `Date` | Call-level `#VALUE!` | `CONVENTION_TYPE_REJECTED` |
+| Omitted, `Empty` or a blank cell | Call-level `#VALUE!` | `SETTING_BLANK` |
+| More than one cell or element | Call-level `#VALUE!` | `SETTING_NOT_SCALAR` |
+| An Excel error | The same error, for the whole call | `CONVENTION_ERROR_PROPAGATED` |
+
+<a id="calendar-conditions"></a>
+
+#### Calendar conditions
+
+`CALENDAR_UNKNOWN` and `CALENDAR_COVERAGE` are in the
+[conditions table](#conditions): the calendar core returns them
+([#90](https://github.com/danielep71/K-PRICING/issues/90)). The calendar
+argument's conditions, `SETTING_BLANK` for `Calendar` and
+`WEEKEND_NO_BUSINESS_DAY` joined it with the business-day core
+([#91](https://github.com/danielep71/K-PRICING/issues/91)). The conditions
+below join that table in the change that implements them, with their
+identifier, error and level unchanged: `HOLIDAYS_NONE` with
+[#93](https://github.com/danielep71/K-PRICING/issues/93), the others with
+[#92](https://github.com/danielep71/K-PRICING/issues/92). Until then they are
+planned and no code returns them; `SETTING_BLANK` covers `Convention` from
+#92 on:
+
+| Condition | When | Error | Level |
+| --- | --- | --- | --- |
+| `HOLIDAYS_NONE` | `KPR_Dates_Holidays` with no holiday from `StartDate` to `EndDate`, or with `StartDate` after `EndDate` | `#N/A` | Call |
+| `CONVENTION_UNKNOWN` | `Convention` text that is no token or alias | `#VALUE!` | Call |
+| `CONVENTION_TYPE_REJECTED` | A `Convention` that is not text | `#VALUE!` | Call |
+| `CONVENTION_ERROR_PROPAGATED` | An Excel error passed as `Convention`, returned unchanged | The error passed in | Call |
+| `SETTING_NOT_SCALAR` | A `Convention` of more than one cell or element | `#VALUE!` | Call |
+
+`CONTROL_TOKEN_UNKNOWN`, `CONTROL_TYPE_REJECTED`, `CONTROL_NOT_SCALAR` and
+`CONTROL_ERROR_PROPAGATED` keep their identifiers and also cover
+`Opt_Weekend`; `SHAPE_UNSUPPORTED` and `CAPACITY_EXCEEDED` also cover
+`Calendar`.
+
 <a id="error-values"></a>
 
 ### Error values
@@ -345,7 +516,7 @@ never a message, a dialog or a plausible fallback value (Decision (#4)):
 | --- | --- |
 | `#VALUE!` | The input cannot be read or breaks the contract: text that is not exact ISO, a date that does not exist, a rejected type, a blank required value, a fraction where a whole number is required, a value outside an argument's domain, an invalid control or token, an unsupported shape, or a shape mismatch |
 | `#NUM!` | A well-formed input whose value or result falls outside the supported domain: a date outside 1900-03-01 to 9999-12-31, a whole number outside `Long`, a shift that cannot give a supported date, a fifth weekday that the month does not have, a pillar total out of range, or a result of more than 100,000 elements |
-| `#N/A` from the library | The result is not available in the calling worksheet's configuration: a workbook on the 1904 date system, or one whose date system cannot be read |
+| `#N/A` from the library | The result is not available in the calling worksheet's configuration: a workbook on the 1904 date system, or one whose date system cannot be read; once the business-day functions exist, also a date outside a built-in calendar's [coverage](CALENDARS.md#coverage), or a holiday list with no holiday |
 | Any error passed in | Returned unchanged, under the call-level rules of the [calculation contracts](CALCULATION_CONTRACTS.md#arrays-and-evaluation) |
 
 An `#N/A` the library returns and an `#N/A` passed in are the same Excel value,
@@ -394,14 +565,22 @@ cases and evidence can name what the Excel value cannot (Decision (#4)):
 | `PILLAR_ALIAS_SIGNED` | An alias with a sign | `#VALUE!` | Element |
 | `PILLAR_AGGREGATE_RANGE` | A valid token whose total or resulting date leaves the domain | `#NUM!` | Element |
 | `CONTROL_TYPE_REJECTED` | A control of a rejected type | `#VALUE!` | Call |
-| `CONTROL_TOKEN_UNKNOWN` | `Opt_Rounding` text that is not `NEAREST`, `FLOOR` or `CEILING` | `#VALUE!` | Call |
+| `CONTROL_TOKEN_UNKNOWN` | `Opt_Rounding` text that is not `NEAREST`, `FLOOR` or `CEILING`, or an `Opt_Weekend` that is no weekend number or string | `#VALUE!` | Call |
 | `CONTROL_NOT_SCALAR` | A control of more than one cell or element | `#VALUE!` | Call |
 | `CONTROL_ERROR_PROPAGATED` | An Excel error passed as a control, returned unchanged | The error passed in | Call |
+| `WEEKEND_NO_BUSINESS_DAY` | `Opt_Weekend` `1111111`, which closes every day | `#VALUE!` | Call |
 | `SHAPE_UNSUPPORTED` | A multi-area Range, a jagged, empty or higher-dimensional array, or an object that is not a Range | `#VALUE!` | Call |
 | `SHAPE_MISMATCH` | Non-scalar value arguments of different dimensions | `#VALUE!` | Call |
-| `CAPACITY_EXCEEDED` | A result of 100,001 elements or more | `#NUM!` | Call |
+| `CAPACITY_EXCEEDED` | A result of 100,001 elements or more, or a `Calendar` of 100,001 cells or more | `#NUM!` | Call |
 | `HOST_DATE1904` | A worksheet caller in a workbook on the 1904 date system | `#N/A` | Call |
 | `HOST_UNRESOLVED` | A worksheet caller whose workbook's date system cannot be read | `#N/A` | Call |
+| `CALENDAR_UNKNOWN` | Text in `Calendar` that is no code, alias or exact ISO date, or an empty part between `+` | `#VALUE!` | Call |
+| `CALENDAR_TYPE_REJECTED` | A Boolean, `Null` or another rejected type in `Calendar` | `#VALUE!` | Call |
+| `CALENDAR_LIST_WINDOW` | A user holiday outside 1900-03-01 to 9999-12-31 | `#NUM!` | Call |
+| `CALENDAR_LIST_SHAPE` | A third column, a description beside a code or a blank, or a description that is not text | `#VALUE!` | Call |
+| `CALENDAR_ERROR_PROPAGATED` | An Excel error in `Calendar`, returned unchanged | The error passed in | Call |
+| `CALENDAR_COVERAGE` | A date that a built-in calendar of the call must judge outside the years it covers ([coverage](CALENDARS.md#coverage)) | `#N/A` | Element |
+| `SETTING_BLANK` | `Calendar` omitted, blank, or a list with no code and no date | `#VALUE!` | Call |
 
 <a id="internal-failures"></a>
 
@@ -465,3 +644,7 @@ made.
 | 2026-11-25 | The core returns a condition code for each contract condition and raises only `ERR_UNMAPPED_CONDITION`, a defect; the facade maps codes to Excel errors | A condition is an expected outcome of one element among up to 100,000, not a failure: raising and trapping it per element costs time and hides the cause; the house style's documented errors remain for defects | [#4](https://github.com/danielep71/K-PRICING/issues/4) |
 | 2026-11-25 | Pillar tokens accept the aliases `ON`, `O/N`, `TN`, `T/N` as 1 and 2 calendar days, one occurrence of each unit, and no sign on an alias | Callers write these forms; business-day meanings belong to the calendar milestones, so a result never changes silently when they arrive; a repeated unit is more likely a typing error than a sum | [#4](https://github.com/danielep71/K-PRICING/issues/4) |
 | 2026-11-26 | The date layer's test cases are [worksheet-function cases](TEST_CASES.md#worksheet-function-cases), which hold the arguments of one call and use no dataset; `DS-01` stays with the illustrative cases until those are retired | The arguments of a call are worksheet values, which the datasets' typed fields cannot hold; one dataset per function would restate the signatures | [#11](https://github.com/danielep71/K-PRICING/issues/11) |
+| 2026-12-16 | A calendar is named by its FpML business centre code where one exists (`EUTA`, `USNY`, `USGS`, `NYSE`, `GBLO`), or `NONE`, with aliases from one table and no currency code | FpML's codes are the ones confirmations use; a currency settles on several calendars, so a currency code would be a guess | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
+| 2026-12-16 | A `Calendar` list rejects the whole call on any element it cannot read, and a blank calendar is refused rather than read as no holidays | A calendar with one holiday skipped, or a broken reference read as none, still returns plausible dates | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
+| 2026-12-16 | `Opt_Weekend` takes `WORKDAY.INTL`'s weekend numbers and seven-character strings, rejects `1111111`, and returns `#VALUE!` for every invalid weekend | Users already know Excel's convention; one error for every invalid control, as the existing controls have | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
+| 2026-12-16 | The calendar conditions are planned in [Calendar conditions](#calendar-conditions) and join the [conditions table](#conditions) in the change that implements them; a date outside a built-in calendar's coverage is `#N/A` | The registry lists only the conditions the code returns, which its tests compare one for one; `#N/A` already means a result not available, not a bad input | [#89](https://github.com/danielep71/K-PRICING/issues/89) |

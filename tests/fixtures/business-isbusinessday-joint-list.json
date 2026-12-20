@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isbusinessday-joint-list",
+  "synthetic": true,
+  "description": "Two days under a joint calendar of GBLO and a user holiday.",
+  "category": "nominal",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsBusinessDay",
+  "context": "direct",
+  "arguments": [
+    "arr1:[date:2026-06-01;date:2026-06-02]",
+    "arr2:2x1[str:\"GBLO\";date:2026-06-02]"
+  ]
+}

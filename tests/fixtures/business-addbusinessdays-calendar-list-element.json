@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-calendar-list-element",
+  "synthetic": true,
+  "description": "Calendar is a list whose second element is a regional date text, which names no calendar.",
+  "category": "invalid",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-24",
+    "num:1",
+    "arr2:2x1[date:2026-06-02;str:\"31/12/2026\"]",
+    "num:1"
+  ]
+}

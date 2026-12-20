@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-businessdaysbetween-enddate-date-text-numeric",
+  "synthetic": true,
+  "description": "EndDate is number-shaped text.",
+  "category": "invalid",
+  "calculation": "CALC-14",
+  "function": "KPR_Dates_BusinessDaysBetween",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-24",
+    "str:\"46016\"",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

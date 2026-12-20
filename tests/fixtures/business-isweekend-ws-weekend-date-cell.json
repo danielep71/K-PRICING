@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isweekend-ws-weekend-date-cell",
+  "synthetic": true,
+  "description": "A date in the weekend cell is read as its serial, an unknown weekend number.",
+  "category": "invalid",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsWeekend",
+  "context": "ws1900",
+  "arguments": [
+    "date:2026-12-19",
+    "date:2026-01-01"
+  ]
+}

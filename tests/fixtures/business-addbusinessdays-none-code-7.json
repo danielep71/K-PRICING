@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-none-code-7",
+  "synthetic": true,
+  "description": "Two business days from a Thursday under weekend number 7.",
+  "category": "nominal",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-17",
+    "num:2",
+    "str:\"NONE\"",
+    "num:7"
+  ]
+}

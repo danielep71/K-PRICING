@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-array-element-failures",
+  "synthetic": true,
+  "description": "Each element fails or passes on its own.",
+  "category": "invalid",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "arr2:1x3[date:2026-12-24;str:\"x\";date:1999-12-31]",
+    "num:1",
+    "str:\"EUTA\""
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-code-14",
+  "synthetic": true,
+  "description": "Four business days from a Thursday over Christmas under GBLO and weekend 14.",
+  "category": "nominal",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-17",
+    "num:4",
+    "str:\"GBLO\"",
+    "num:14"
+  ]
+}

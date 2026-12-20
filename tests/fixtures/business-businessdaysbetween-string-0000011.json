@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-businessdaysbetween-string-0000011",
+  "synthetic": true,
+  "description": "Business days back over the year end under EUTA and weekend 0000011.",
+  "category": "nominal",
+  "calculation": "CALC-14",
+  "function": "KPR_Dates_BusinessDaysBetween",
+  "context": "direct",
+  "arguments": [
+    "date:2027-01-08",
+    "date:2026-12-17",
+    "str:\"EUTA\"",
+    "str:\"0000011\""
+  ]
+}

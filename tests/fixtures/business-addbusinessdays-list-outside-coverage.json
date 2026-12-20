@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-list-outside-coverage",
+  "synthetic": true,
+  "description": "A user list covers the whole window.",
+  "category": "boundary",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:1950-01-02",
+    "num:1",
+    "arr2:1x1[date:1950-01-03]"
+  ]
+}

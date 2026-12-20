@@ -63,6 +63,84 @@ Use only the categories an entry needs.
 
 ## [Unreleased]
 
+### Added
+
+- The calendar methodology, ahead of its code: the calendar, weekend and roll
+  convention arguments of the business-day functions, with the conditions
+  they will return
+  ([data contract](docs/methodology/DATA_CONTRACT.md#calendar-arguments)); the
+  calculation contracts `CALC-11` to `CALC-16` for holidays, business days,
+  business-day shifts and counts, roll conventions and calendar listings,
+  with provisional function names; and the built-in calendars `EUTA`, `USNY`,
+  `USGS`, `NYSE` and `GBLO` from 2000 to 2199, with their holidays,
+  observance rules, exceptions and sources
+  ([built-in calendars](docs/methodology/CALENDARS.md)). `ON` and `TN` stay
+  calendar days in `KPR_Dates_DateFromPillar`. No function exists yet
+  ([#89](https://github.com/danielep71/K-PRICING/issues/89)).
+- The calendar core, `CORE_Calendars`: the codes and aliases of the built-in
+  calendars, Easter, and the closed days and holiday names of each calendar
+  for any year from 2000 to 2199, with the conditions `CALENDAR_UNKNOWN` and
+  `CALENDAR_COVERAGE` in the
+  [conditions table](docs/methodology/DATA_CONTRACT.md#conditions). The VBA
+  suite `core-calendars` tests it against the publishers' lists and a Python
+  reference, and passes in Excel. `USGS` does not move Veterans Day
+  from a Saturday, as SIFMA's lists show, and the
+  [built-in calendars](docs/methodology/CALENDARS.md#observance) now say so.
+  The business-day functions use it
+  ([#90](https://github.com/danielep71/K-PRICING/issues/90)).
+- The business-day core, `CORE_BusinessDays` with the class `CJointCalendar`:
+  the weekend argument of `WORKDAY.INTL`, the calendar argument read as a
+  joint calendar of built-in codes and user holiday dates with their
+  descriptions, holiday and business-day tests, business-day shifts and
+  signed counts, with the conditions `WEEKEND_NO_BUSINESS_DAY`,
+  `CALENDAR_TYPE_REJECTED`, `CALENDAR_LIST_WINDOW`, `CALENDAR_LIST_SHAPE`,
+  `CALENDAR_ERROR_PROPAGATED` and `SETTING_BLANK` in the
+  [conditions table](docs/methodology/DATA_CONTRACT.md#conditions). The VBA
+  suite `core-business-days` tests it against a Python reference that walks
+  day by day and reproduces Microsoft's published examples, and passes in
+  Excel ([#91](https://github.com/danielep71/K-PRICING/issues/91)).
+- Five business-day worksheet functions in the facade
+  `KPR_DATES_BUSINESS_DAYS`: `KPR_Dates_IsWeekend`, `KPR_Dates_IsHoliday`,
+  `KPR_Dates_IsBusinessDay`, `KPR_Dates_AddBusinessDays` and
+  `KPR_Dates_BusinessDaysBetween`, on dates, arrays and Ranges, with a
+  `Calendar` read whole for the call and `Opt_Weekend` as in
+  `WORKDAY.INTL`. They are registered with the other 22, under *KPR Dates*,
+  and the **Functions** menus show them in a *Business days* group. The VBA
+  suite `business-days` calls them as a worksheet would, and passes in Excel
+  ([#91](https://github.com/danielep71/K-PRICING/issues/91)).
+- 290 worksheet-function cases of the five business-day functions, derived
+  by the reference model of the date layer, which now reads `Calendar` and
+  `Opt_Weekend`: every condition of every argument, the walks to the edges of
+  the coverage and the window, every weekend number and four weekend strings,
+  and six worksheet callers; the completeness policy now requires them. The
+  Excel oracle computes 100 of them again with `WORKDAY.INTL` and
+  `NETWORKDAYS.INTL`, which join its allowed functions, passing a calendar as
+  its list of holidays. Both suites pass in Excel. `IMPL-02` in the source
+  register is Excel's `WORKDAY.INTL` and `NETWORKDAYS.INTL`, in Excel 16.0
+  build 20527, 64-bit: the 100 values the oracle confirmed are `independent`,
+  each citing `IMPL-02`, its formula, the passing run and the step of its
+  contract; the other 190 stay `illustrative`
+  ([#91](https://github.com/danielep71/K-PRICING/issues/91)).
+- `tools/check_vba_source.py` fails on a VBA statement continued more than
+  24 times, the most the VBE loads: past that, Excel cannot load the module
+  and gives no line. It found the `Case` of `CORE_Err.ErrForCondition` that
+  the business-day conditions had brought to 25, which now groups related
+  conditions on one line; no condition or error changed. The build now
+  stores a class module with the attributes the VBE writes (`VB_Base`,
+  `VB_TemplateDerived`, `VB_Customizable`), which an exported `.cls` leaves
+  out: without them Excel loaded `CJointCalendar` but could not compile the
+  project. The Excel run of the fix loads every module and passes every
+  suite ([#100](https://github.com/danielep71/K-PRICING/issues/100)).
+
+### Changed
+
+- Dependabot's version updates of the GitHub Actions and the Python tools
+  now open against the active release branch, `release/0.3.0`, as the
+  [pull request rules](docs/repo_governance/PULL_REQUESTS.md) require; the
+  *Current status* of [RELEASING.md](RELEASING.md#current-status) reads the
+  active release branch from there. Security updates still open against `main`
+  ([#105](https://github.com/danielep71/K-PRICING/issues/105)).
+
 ## [0.2.0] - 2026-12-18
 
 ### Added

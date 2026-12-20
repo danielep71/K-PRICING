@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-calendar-description-beside-code",
+  "synthetic": true,
+  "description": "Calendar is a description beside a code.",
+  "category": "invalid",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-25",
+    "arr2:1x2[str:\"EUTA\";str:\"Note\"]"
+  ]
+}

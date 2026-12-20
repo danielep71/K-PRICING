@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-businessdaysbetween-call-host-1904",
+  "synthetic": true,
+  "description": "A worksheet caller in a 1904 workbook.",
+  "category": "invalid",
+  "calculation": "CALC-14",
+  "function": "KPR_Dates_BusinessDaysBetween",
+  "context": "ws1904",
+  "arguments": [
+    "date:2026-12-24",
+    "date:2027-01-04",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

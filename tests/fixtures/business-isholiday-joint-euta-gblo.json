@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-joint-euta-gblo",
+  "synthetic": true,
+  "description": "A joint calendar closes a day that only one member closes.",
+  "category": "nominal",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:2026-08-31",
+    "str:\"EUTA+GBLO\""
+  ]
+}

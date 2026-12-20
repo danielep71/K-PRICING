@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isbusinessday-calendar-capacity",
+  "synthetic": true,
+  "description": "A calendar list of 100,001 cells, refused before any cell is read.",
+  "category": "invalid",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsBusinessDay",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-28",
+    "fill2:100001x1[date:2026-06-02]",
+    "num:1"
+  ]
+}

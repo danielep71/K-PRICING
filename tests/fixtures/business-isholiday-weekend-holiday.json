@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-weekend-holiday",
+  "synthetic": true,
+  "description": "A holiday that falls on a Saturday is a holiday.",
+  "category": "nominal",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "date:2027-12-25",
+    "str:\"EUTA\""
+  ]
+}

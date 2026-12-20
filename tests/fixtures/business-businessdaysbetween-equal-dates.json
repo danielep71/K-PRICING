@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-businessdaysbetween-equal-dates",
+  "synthetic": true,
+  "description": "Equal dates give 0, also on a holiday.",
+  "category": "boundary",
+  "calculation": "CALC-14",
+  "function": "KPR_Dates_BusinessDaysBetween",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-25",
+    "date:2026-12-25",
+    "str:\"EUTA\""
+  ]
+}

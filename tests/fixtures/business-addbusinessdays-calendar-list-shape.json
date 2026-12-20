@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-calendar-list-shape",
+  "synthetic": true,
+  "description": "Calendar is a list of three columns.",
+  "category": "invalid",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-24",
+    "num:1",
+    "arr2:1x3[date:2026-06-02;str:\"Holiday\";str:\"x\"]",
+    "num:1"
+  ]
+}

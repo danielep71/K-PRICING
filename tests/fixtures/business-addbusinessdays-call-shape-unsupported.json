@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-call-shape-unsupported",
+  "synthetic": true,
+  "description": "An empty array at the first value argument.",
+  "category": "invalid",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "arr1:[]",
+    "num:1",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

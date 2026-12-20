@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isholiday-calendar-before-weekend",
+  "synthetic": true,
+  "description": "Calendar is read before the value arguments.",
+  "category": "invalid",
+  "calculation": "CALC-11",
+  "function": "KPR_Dates_IsHoliday",
+  "context": "direct",
+  "arguments": [
+    "str:\"x\"",
+    "str:\"EUR\""
+  ]
+}

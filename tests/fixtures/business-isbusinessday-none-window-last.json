@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-isbusinessday-none-window-last",
+  "synthetic": true,
+  "description": "The window's last day, a Friday, under weekend number 16, Friday only.",
+  "category": "boundary",
+  "calculation": "CALC-12",
+  "function": "KPR_Dates_IsBusinessDay",
+  "context": "direct",
+  "arguments": [
+    "date:9999-12-31",
+    "str:\"NONE\"",
+    "num:16"
+  ]
+}

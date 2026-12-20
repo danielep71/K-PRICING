@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-addbusinessdays-datein-input-blank",
+  "synthetic": true,
+  "description": "DateIn is Empty.",
+  "category": "invalid",
+  "calculation": "CALC-13",
+  "function": "KPR_Dates_AddBusinessDays",
+  "context": "direct",
+  "arguments": [
+    "empty",
+    "num:1",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}
