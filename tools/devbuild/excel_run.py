@@ -3,7 +3,7 @@
 
 Usage: python tools/devbuild/excel_run.py [--evidence FOLDER] [--timeout SECONDS]
                                          [--enable-timeout SECONDS] [--operator NAME]
-                                         [--add-in]
+                                         [--add-in] [--keep-automation-security]
 
 Run it in a clean checkout of the candidate commit, on Windows with Excel
 installed. It replaces the steps of a run by hand
@@ -15,18 +15,24 @@ project object model:
    evidence-grade (a change in the checkout). An add-in is opened as Excel
    opens one, with its sheets hidden; the worksheet suites then call the
    functions from their scratch workbooks without a prefix, as a user of the
-   add-in writes them, and where Excel asks, you click Enable Macros in its
-   security notice;
+   add-in writes them;
 2. empties the evidence folder (default test-results/excel-run, which Git
    ignores; a folder under test-results/ is emptied, any other must be empty
    or absent);
 3. opens the workbook read-only in a visible Excel through COM, from
-   PowerShell started with -NoProfile and -EncodedCommand. It changes no
-   macro setting: where Excel opens it with macros disabled, as under a
-   policy that makes programs follow the user's macro setting
-   (VALIDATION_PLAN.md, HB-02), you click Enable Content once, which enables
-   them without reopening the workbook (HB-04), and the command waits for
-   that, up to --enable-timeout seconds. Then it runs the certification entry
+   PowerShell started with -NoProfile and -EncodedCommand. By default it sets
+   AutomationSecurity to msoAutomationSecurityLow on the Excel instance it
+   started, after it has read the value that instance started with and before
+   it opens the workbook, so the workbook's macros run with no click, also
+   where a policy makes programs follow the user's macro setting
+   (VALIDATION_PLAN.md, HB-02). The setting belongs to that instance, which
+   the run quits: no Excel setting is changed or kept. This overrides the
+   host's macro setting for that instance; with --keep-automation-security it
+   sets nothing, and where Excel opens the workbook with macros disabled you
+   click Enable Content once (or Enable Macros in the security notice of an
+   add-in), which enables them without reopening it (HB-04). Either way the
+   command waits until the macros run, up to --enable-timeout seconds. Then it
+   runs the certification entry
    point of the example suite and of each project suite the policy lists, in
    order, qualified with the workbook's name so that Application.Run reaches
    an Option Private Module module (HB-03), with the evidence folder and
@@ -39,8 +45,9 @@ project object model:
 4. writes host.txt, the host record of docs/methodology/TEST_HARNESS.md:
    the operator (--operator, by default the Windows user), when the run
    started and finished, Windows from the registry, the Excel build, its
-   bitness (from the EXCEL.EXE header), AutomationSecurity as Excel reports
-   it (read, never set), the Trust access to the VBA project as the registry
+   bitness (from the EXCEL.EXE header), AutomationSecurity as the instance
+   started with, the AutomationSecurity the run set and read back (empty with
+   --keep-automation-security), the Trust access to the VBA project as the registry
    holds it, the references the build gives the project, compile=ON_DEMAND,
    because no automated run can compile the whole project without Trust
    access, so VBA compiled only the modules the run called (check_excel_run.py
@@ -56,7 +63,9 @@ project object model:
 It exits 0 when the check passes, 1 when it fails or the run could not
 complete, and 2 for an invalid option, or when it is not run on Windows.
 Standard library only.
-It reads the macro setting and the Trust access only; it changes neither.
+It never changes the Trust access, which it only reads, and it changes the
+macro setting only of the Excel instance it starts, unless
+--keep-automation-security is given.
 """
 
 from __future__ import annotations
@@ -96,6 +105,8 @@ STOP_WAIT = 10
 # At most this many workbooks a suite left open are closed before Quit, so that a
 # workbook that refuses to close cannot hold the run in a loop.
 LEFT_OPEN_LIMIT = 50
+# msoAutomationSecurityLow: the value the run sets on its own Excel instance.
+AUTOMATION_SECURITY_LOW = 1
 # How the Excel instance the run started ended, as the script prints it
 # (EXCEL-QUIT=): what the command then tells you.
 QUIT_RESULTS = {
@@ -158,9 +169,13 @@ def windows_version() -> str:
 
 def host_record(fields: Mapping[str, str]) -> str:
     """The host record: one key=value line per field of check_excel_run.HOST_FIELDS,
-    UNKNOWN for a value the run could not read."""
-    return "".join(f"{key}={fields.get(key) or check_excel_run.UNKNOWN}\n"
-                   for key in check_excel_run.HOST_FIELDS)
+    UNKNOWN for a value the run could not read. An optional field given as an empty
+    string stays empty: the run set no macro setting."""
+    def value(key: str) -> str:
+        if key in check_excel_run.OPTIONAL_HOST_FIELDS and fields.get(key) == "":
+            return ""
+        return fields.get(key) or check_excel_run.UNKNOWN
+    return "".join(f"{key}={value(key)}\n" for key in check_excel_run.HOST_FIELDS)
 
 
 def now() -> str:
@@ -222,7 +237,8 @@ def vba_project_access(version: str,
 
 def excel_host(output: str) -> dict[str, str]:
     """The Excel fields of the host record, from the EXCEL-<NAME>= lines the
-    script prints once Excel has started."""
+    script prints once Excel has started. automation_security_set is there only
+    when the script printed the value it set."""
     found = {}
     for line in output.splitlines():
         name, separator, value = line.strip().partition("=")
@@ -235,6 +251,12 @@ def excel_host(output: str) -> dict[str, str]:
               "bitness": executable_bitness(Path(path) / "EXCEL.EXE") if path else "",
               "automation_security": names[int(security) - 1]
               if security.isdigit() and 1 <= int(security) <= len(names) else ""}
+    # Only when the script set it: absent means the run did not reach that line.
+    if "AUTOMATION-SECURITY-SET" in found:
+        value = found["AUTOMATION-SECURITY-SET"]
+        fields["automation_security_set"] = (
+            names[int(value) - 1] if value.isdigit() and 1 <= int(value) <= len(names)
+            else check_excel_run.UNKNOWN)
     if version:
         try:
             fields["vba_project_access"] = vba_project_access(version)
@@ -294,16 +316,19 @@ def quoted(text: str) -> str:
 
 def powershell_script(workbook: Path, folder: Path, fixtures: Path,
                       entry_points: Sequence[str], probe: str, enable_timeout: int,
-                      quit_wait: int = QUIT_WAIT) -> str:
+                      quit_wait: int = QUIT_WAIT, set_low: bool = True) -> str:
     """Open the workbook read-only, wait until its macros run, run each certification
     entry point (``Module.Procedure``) in order, close without saving, quit. Every
     entry point runs even when an earlier one fails, so each suite leaves its logs; the
     first failure is reported. Each name is qualified with the workbook's name (``$prefix``),
-    which lets Application.Run reach an Option Private Module module (HB-03). It never
-    changes a macro setting: when the workbook opens with macros disabled (HB-02), a
-    person enables them with Enable Content, without reopening it (HB-04). Once Excel
-    has started it prints its version, build, folder and AutomationSecurity, which it
-    only reads, for the host record. Every COM object it creates is held in a variable
+    which lets Application.Run reach an Option Private Module module (HB-03). Once Excel
+    has started it prints its version, build, folder and AutomationSecurity as found,
+    for the host record. With ``set_low`` it then sets AutomationSecurity to
+    msoAutomationSecurityLow on that instance, before Workbooks.Open, and prints the
+    value it reads back (EXCEL-AUTOMATION-SECURITY-SET=), so the macros run with no
+    click; without it, it sets nothing, and when the workbook opens with macros
+    disabled (HB-02) a person enables them with Enable Content, without reopening it
+    (HB-04). Every COM object it creates is held in a variable
     and released before it waits for Excel to exit; a workbook a suite left open is
     closed without saving first, and their number is printed as EXCEL-LEFT-OPEN=. It records the process id of that instance, from
     its window, and the process start time. After Quit it waits up to ``quit_wait``
@@ -311,6 +336,11 @@ def powershell_script(workbook: Path, folder: Path, fixtures: Path,
     and its start time is the one recorded, so that a process that reuses the id is
     never touched; it prints EXCEL-QUIT= with the result (QUIT_RESULTS). Its exit
     code says how the run ended (OUTCOME_BY_EXIT)."""
+    low = (f"""    # Macros enabled for this instance only, before the workbook opens: the
+    # setting is not saved, and this instance is quit at the end of the run.
+    $excel.AutomationSecurity = {AUTOMATION_SECURITY_LOW}
+    Write-Output ("EXCEL-AUTOMATION-SECURITY-SET=" + [int]$excel.AutomationSecurity)
+""" if set_low else "")
     calls = "\n".join(
         f"""        try {{
             [void]$excel.Run($prefix + {quoted(entry)}, $evidence, $fixtures)
@@ -357,12 +387,12 @@ public static class ExcelRunWindow {{
         $excelId = $null
         $excelStart = $null
     }}
-    # Read only, for the host record: the macro policy is recorded, never set.
+    # For the host record: the macro setting this instance started with.
     Write-Output ("EXCEL-VERSION=" + $excel.Version)
     Write-Output ("EXCEL-BUILD=" + $excel.Build)
     Write-Output ("EXCEL-PATH=" + $excel.Path)
     Write-Output ("EXCEL-AUTOMATION-SECURITY=" + [int]$excel.AutomationSecurity)
-    $excel.Visible = $true
+{low}    $excel.Visible = $true
     $excel.DisplayAlerts = $false
     # Every COM object the script creates is held in a variable and released in the
     # finally block: a reference left to the collection keeps Excel alive after Quit.
@@ -534,10 +564,14 @@ ENABLE_HINT = ("Excel opens the workbook now. If it shows a yellow bar SECURITY 
 ADD_IN_HINT = ("Excel opens the add-in now. If it shows a Microsoft Excel Security Notice, "
                "click Enable Macros. Change nothing else, and leave Excel alone until it "
                "closes.")
+LOW_HINT = ("Excel opens the {kind} now, with macros enabled for this run only "
+            "(AutomationSecurity=Low on the Excel instance it started): no click is needed. "
+            "Leave Excel alone until it closes.")
 
 
 def record(root: Path, folder: Path, timeout: int, enable_timeout: int = 300,
-           operator: str | None = None, add_in: bool = False) -> int:
+           operator: str | None = None, add_in: bool = False,
+           keep_automation_security: bool = False) -> int:
     policy = check_excel_run.working_policy(root)
     workbook = root / (ADD_IN if add_in else WORKBOOK)
     built = build_workbook.build(root, check_excel_run.REBUILT_CONFIGURATION, workbook,
@@ -549,12 +583,19 @@ def record(root: Path, folder: Path, timeout: int, enable_timeout: int = 300,
     prepare(folder, root)
     probe = f"{Path(policy.harness).stem}.LastResult"
     script = powershell_script(workbook, folder.resolve(), (root / FIXTURES).resolve(),
-                               entry_points(policy), probe, enable_timeout)
+                               entry_points(policy), probe, enable_timeout,
+                               set_low=not keep_automation_security)
     print(f"running {', '.join(entry_points(policy))} in Excel ...")
-    print(ADD_IN_HINT if add_in else ENABLE_HINT)
+    if keep_automation_security:
+        print(ADD_IN_HINT if add_in else ENABLE_HINT)
+    else:
+        print(LOW_HINT.format(kind="add-in" if add_in else "workbook"))
     host = {"operator": operator or getpass.getuser(), "started": now(),
             "references": "; ".join(built_references()),
             "compile": check_excel_run.COMPILE_ON_DEMAND}
+    if keep_automation_security:
+        # The run sets no macro setting: the field stays empty.
+        host["automation_security_set"] = ""
     stopped: ExcelStopped | None = None
     try:
         code, output = run_excel(script, timeout)
@@ -574,7 +615,11 @@ def record(root: Path, folder: Path, timeout: int, enable_timeout: int = 300,
         raise stopped
     if code == NOT_ENABLED:
         raise RunError(f"the workbook's macros were not enabled within {enable_timeout} s, so "
-                       "nothing ran: run the command again and click Enable Content in Excel")
+                       "nothing ran: " + ("run the command again and click Enable Content in "
+                                          "Excel" if keep_automation_security else
+                                          "see automation_security_set in "
+                                          f"{policy.host}, and whether a policy disables "
+                                          "the macros"))
     if code not in (0, 3):
         raise RunError(f"PowerShell or Excel failed (exit {code}, outcome "
                        f"{host['outcome']}); see the output above")
@@ -594,13 +639,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--timeout", type=int, default=600,
                         help="seconds to wait for Excel in all (default: 600)")
     parser.add_argument("--enable-timeout", type=int, default=300,
-                        help="seconds to wait for Enable Content (default: 300)")
+                        help="seconds to wait until the macros run, as for Enable Content "
+                             "with --keep-automation-security (default: 300)")
     parser.add_argument("--operator", default=None,
                         help="who runs it, for the host record (default: the Windows user)")
     parser.add_argument("--add-in", action="store_true",
                         help="build and run the development add-in (.xlam) instead of the "
                              "development workbook, so that the worksheet suites call the "
                              "functions from another workbook without a prefix")
+    parser.add_argument("--keep-automation-security", action="store_true",
+                        help="keep the AutomationSecurity Excel starts with instead of "
+                             "setting it to Low on the run's own instance; where Excel then "
+                             "opens the workbook with macros disabled, click Enable Content")
     parser.add_argument("--root", type=Path, default=ROOT)
     args = parser.parse_args(argv)
     if args.enable_timeout >= args.timeout:
@@ -612,7 +662,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     folder = args.evidence if args.evidence is not None else root / DEFAULT_EVIDENCE
     try:
         return record(root, folder, args.timeout, args.enable_timeout, args.operator,
-                      args.add_in)
+                      args.add_in, args.keep_automation_security)
     except (RunError, build_workbook.BuildError, check_excel_run.PolicyError, OSError) as error:
         print(f"FAIL: {error}")
         return 1

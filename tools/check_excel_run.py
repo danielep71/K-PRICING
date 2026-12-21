@@ -41,6 +41,8 @@ holds it, and docs/methodology/TEST_HARNESS.md describes them:
 - host.txt, the host record: who ran it, when it started and finished (with
   the UTC offset), Windows, the Excel build and bitness, the macro policy
   (AutomationSecurity) and the Trust access to the VBA project as found, the
+  AutomationSecurity the run set on its own Excel instance (empty or absent
+  when it set none), the
   references (exactly those of the policy), that Debug > Compile VBAProject
   completed, and the outcome. An outcome other than PASS is evidence of that
   outcome, never of a pass. A run that did not pass, because it ended FAIL or
@@ -203,7 +205,12 @@ BUILD_CONFIG = "tools/devbuild/workbook.json"
 ENVIRONMENT_FIELDS = ("host", "version", "build", "os", "office", "runtime")
 # The host record, one key=value line each (docs/methodology/TEST_HARNESS.md).
 HOST_FIELDS = ("operator", "started", "finished", "windows", "excel", "bitness",
-               "automation_security", "vba_project_access", "references", "compile", "outcome")
+               "automation_security", "automation_security_set", "vba_project_access",
+               "references", "compile", "outcome")
+# Host fields a record may leave empty or omit: automation_security_set is empty
+# when the run set no macro setting, and absent from a record written before it
+# existed.
+OPTIONAL_HOST_FIELDS = ("automation_security_set",)
 # How a run ended. Only PASS can pass; any other outcome is evidence of itself.
 OUTCOMES = ("PASS", "FAIL", "IMPORT_FAILED", "COMPILE_FAILED", "EXECUTION_TIMEOUT",
             "INCOMPLETE", "NOT_ENABLED", "UNAVAILABLE")
@@ -836,7 +843,7 @@ def check_host(folder: Path, evidence: Evidence, policy: Policy,
             host[key.strip()] = value.strip()
     evidence.host = host
     for key in HOST_FIELDS:
-        if not host.get(key):
+        if not host.get(key) and key not in OPTIONAL_HOST_FIELDS:
             evidence.findings.append(f"{policy.host}: no {key}=")
     evidence.findings += host_findings(host, policy, evidence.environment)
     outcome = host.get("outcome")
@@ -894,6 +901,7 @@ def host_findings(host: dict[str, str], policy: Policy,
                         "it, also that of a run that stopped early")
     expected = {"outcome": ", ".join(OUTCOMES), "bitness": ", ".join(OFFICE_BITNESS),
                 "automation_security": ", ".join(AUTOMATION_SECURITY),
+                "automation_security_set": ", ".join(AUTOMATION_SECURITY),
                 "vba_project_access": ", ".join(VBA_PROJECT_ACCESS)}
     stopped = outcome in OUTCOMES and outcome != "PASS"
     for key in ("windows", "excel", *expected):
@@ -1478,7 +1486,8 @@ def report(commit: str, evidence: Evidence, equivalent_to: str | None = None) ->
              f"Windows: {evidence.host.get('windows', '')}",
              f"Excel: {evidence.host.get('excel', '')}, {evidence.host.get('bitness', '')}",
              f"Macro policy found: AutomationSecurity="
-             f"{evidence.host.get('automation_security', '')}; VBA project access "
+             f"{evidence.host.get('automation_security', '')}; set for the run: "
+             f"{evidence.host.get('automation_security_set') or 'none'}; VBA project access "
              f"{evidence.host.get('vba_project_access', '')}",
              f"References: {evidence.host.get('references', '')}",
              f"Compile: {evidence.host.get('compile', '')}",

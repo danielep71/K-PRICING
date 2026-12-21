@@ -78,10 +78,11 @@ class HostRecordTest(unittest.TestCase):
             "finished": "2026-11-03T14:07:41+01:00",
             "windows": "Windows 11 Pro, version 24H2, OS build 26100.4061",
             "excel": "16.0 build 17928", "bitness": "64-bit", "automation_security": "ByUI",
-            "vba_project_access": "NOT_TRUSTED",
+            "automation_security_set": "Low", "vba_project_access": "NOT_TRUSTED",
             "references": "; ".join(excel_run.built_references()),
             "compile": check_excel_run.COMPILE_ON_DEMAND, "outcome": "PASS"})
         self.assertIn("compile=ON_DEMAND", record)
+        self.assertIn("automation_security=ByUI\nautomation_security_set=Low\n", record)
         self.assertEqual([line.split("=")[0] for line in record.splitlines()],
                          list(check_excel_run.HOST_FIELDS))
         with tempfile.TemporaryDirectory() as temporary:
@@ -111,6 +112,13 @@ class HostRecordTest(unittest.TestCase):
         record = excel_run.host_record({"operator": "someone", "outcome": "UNAVAILABLE"})
         self.assertIn("excel=UNKNOWN\n", record)
         self.assertIn("automation_security=UNKNOWN\n", record)
+        self.assertIn("automation_security_set=UNKNOWN\n", record)
+
+    def test_a_run_that_set_no_macro_setting_leaves_the_field_empty(self) -> None:
+        fields = {"operator": "someone", "outcome": "PASS", "automation_security_set": ""}
+        self.assertIn("automation_security_set=\n", excel_run.host_record(fields))
+        # Only an optional field may stay empty: any other is UNKNOWN.
+        self.assertIn("excel=UNKNOWN\n", excel_run.host_record(dict(fields, excel="")))
 
     def test_the_bitness_is_read_from_the_executable_header(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -170,6 +178,12 @@ class HostRecordTest(unittest.TestCase):
         self.assertEqual(bits.call_args.args[0].name, "EXCEL.EXE")
         self.assertEqual(excel_run.excel_host("EXCEL-AUTOMATION-SECURITY=9"),
                          {"excel": "", "bitness": "", "automation_security": ""})
+        # The value the script set and read back, only when it printed it.
+        for printed, expected in (("1", "Low"), ("2", "ByUI"), ("7", "UNKNOWN")):
+            with self.subTest(printed=printed):
+                self.assertEqual(excel_run.excel_host(
+                    f"EXCEL-AUTOMATION-SECURITY-SET={printed}")["automation_security_set"],
+                    expected)
 
     def test_how_excel_ended_comes_from_what_the_script_prints(self) -> None:
         for result in excel_run.QUIT_RESULTS:
@@ -271,12 +285,41 @@ class PowerShellTest(unittest.TestCase):
         # The line is not a field of the host record.
         self.assertNotIn("LEFT-OPEN", excel_run.excel_host("EXCEL-LEFT-OPEN=1\n"))
 
-    def test_no_macro_setting_changes_and_a_person_enables_the_macros(self) -> None:
-        # A policy may open the workbook with macros disabled (HB-02); the script never
-        # overrides it, and waits for Enable Content instead. It only reads the setting.
-        self.assertIsNone(re.search(r"AutomationSecurity\s*=", self.script, re.I))
+    def test_by_default_macros_are_enabled_on_its_own_instance_before_the_open(self) -> None:
+        # A policy may open the workbook with macros disabled (HB-02); by default the
+        # script sets Low on the instance it started, after reading the value found
+        # and before the workbook opens, and prints the value it reads back.
+        found = self.script.index('Write-Output ("EXCEL-AUTOMATION-SECURITY=" + [int]$excel.'
+                                  'AutomationSecurity)')
+        setting = self.script.index("$excel.AutomationSecurity = 1\n")
+        read_back = self.script.index('Write-Output ("EXCEL-AUTOMATION-SECURITY-SET=" + '
+                                      '[int]$excel.AutomationSecurity)')
+        opened = self.script.index("$workbooks.Open(")
+        self.assertLess(self.script.index("New-Object -ComObject Excel.Application"), found)
+        self.assertLess(found, setting)
+        self.assertLess(setting, read_back)
+        self.assertLess(read_back, opened)
+        self.assertEqual(len(re.findall(r"AutomationSecurity\s*=", self.script, re.I)), 1)
+        self.assertEqual(excel_run.AUTOMATION_SECURITY_LOW,
+                         check_excel_run.AUTOMATION_SECURITY.index("Low") + 1)
+
+    def test_kept_the_setting_changes_and_a_person_enables_the_macros(self) -> None:
+        # With --keep-automation-security the script never overrides the setting,
+        # and waits for Enable Content instead. It only reads the setting.
+        kept = excel_run.powershell_script(Path(r"C:\Dev\it's\Workbook-development.xlsm"),
+                                           Path(r"C:\Dev\run"), Path(r"C:\Dev\tests\fixtures"),
+                                           [f"TEST_Examples.{POLICY.entry_point}"],
+                                           "TEST_Harness.LastResult", 300, set_low=False)
+        self.assertIsNone(re.search(r"AutomationSecurity\s*=", kept, re.I))
+        self.assertNotIn("EXCEL-AUTOMATION-SECURITY-SET", kept)
         self.assertIn('Write-Output ("EXCEL-AUTOMATION-SECURITY=" + [int]$excel.'
-                      'AutomationSecurity)', self.script)
+                      'AutomationSecurity)', kept)
+        # Nothing else differs from the default script.
+        start = self.script.index("    # Macros enabled for this instance only")
+        end = self.script.index("    $excel.Visible = $true")
+        self.assertEqual(kept, self.script[:start] + self.script[end:])
+
+    def test_the_script_waits_until_the_macros_run(self) -> None:
         self.assertNotIn("AccessVBOM", self.script)
         probe = self.script.index("[void]$excel.Run($prefix + 'TEST_Harness.LastResult')")
         opened = self.script.index("$workbooks.Open(")
@@ -414,9 +457,10 @@ class PowerShellTest(unittest.TestCase):
 
 class CommandTest(unittest.TestCase):
     def stopped(self, run: mock.Mock, error: str, outcome: str,
-                quit: str = "UNKNOWN") -> dict[str, str]:
+                quit: str = "UNKNOWN", keep: bool = False) -> dict[str, str]:
         """The host record a run that stops early leaves, with PowerShell faked by ``run``;
-        the output says how Excel ended (``quit``)."""
+        the output says how Excel ended (``quit``). ``keep`` runs it with
+        --keep-automation-security."""
         built = mock.Mock(commit="a" * 40, clean=True)
         folder = ROOT / "test-results" / "excel-run-unit-test"
         try:
@@ -430,9 +474,13 @@ class CommandTest(unittest.TestCase):
                     mock.patch("excel_run.check_excel_run.check") as check, \
                     redirect_stdout(io.StringIO()) as output:
                 with self.assertRaisesRegex(excel_run.RunError, error):
-                    excel_run.record(ROOT, folder, 600, 300, "Operator Name")
+                    excel_run.record(ROOT, folder, 600, 300, "Operator Name",
+                                     keep_automation_security=keep)
             check.assert_not_called()
-            self.assertIn("click Enable Content", output.getvalue())
+            if keep:
+                self.assertIn("click Enable Content", output.getvalue())
+            else:
+                self.assertIn("no click is needed", output.getvalue())
             self.assertIn(f"outcome={outcome}", output.getvalue())
             self.assertIn(excel_run.quit_line(quit), output.getvalue())
             host = read_host(folder / POLICY.host)
@@ -455,20 +503,32 @@ class CommandTest(unittest.TestCase):
         run = mock.Mock(return_value=subprocess.CompletedProcess(
             [], excel_run.NOT_ENABLED,
             EXCEL_OUTPUT + "EXCEL-QUIT=EXITED\nEXCEL-RUN=NOT-ENABLED", ""))
-        host = self.stopped(run, "not enabled within 300 s", "NOT_ENABLED", "EXITED")
+        host = self.stopped(run, "click Enable Content", "NOT_ENABLED", "EXITED", keep=True)
         self.assertEqual((host["excel"], host["bitness"], host["automation_security"],
-                          host["vba_project_access"]),
-                         ("16.0 build 17928", "64-bit", "ByUI", "NOT_TRUSTED"))
+                          host["automation_security_set"], host["vba_project_access"]),
+                         ("16.0 build 17928", "64-bit", "ByUI", "", "NOT_TRUSTED"))
+        # By default the record holds the value set; the error points at it.
+        low = mock.Mock(return_value=subprocess.CompletedProcess(
+            [], excel_run.NOT_ENABLED, EXCEL_OUTPUT + "EXCEL-AUTOMATION-SECURITY-SET=1\n"
+            "EXCEL-QUIT=EXITED\nEXCEL-RUN=NOT-ENABLED", ""))
+        host = self.stopped(low, "see automation_security_set", "NOT_ENABLED", "EXITED")
+        self.assertEqual((host["automation_security"], host["automation_security_set"]),
+                         ("ByUI", "Low"))
 
     def test_a_timeout_leaves_a_record_of_that_outcome(self) -> None:
         run = mock.Mock(side_effect=subprocess.TimeoutExpired([], 600, output=EXCEL_OUTPUT))
         host = self.stopped(run, "did not finish within 600 s", "EXECUTION_TIMEOUT")
         self.assertEqual(host["automation_security"], "ByUI")
+        # The run stopped before the script printed the value it set.
+        self.assertEqual(host["automation_security_set"], "UNKNOWN")
 
     def test_excel_or_powershell_unavailable_leaves_a_record(self) -> None:
         missing = mock.Mock(side_effect=FileNotFoundError("powershell.exe"))
         host = self.stopped(missing, "PowerShell could not be started", "UNAVAILABLE")
         self.assertEqual(host["excel"], "UNKNOWN")
+        host = self.stopped(missing, "PowerShell could not be started", "UNAVAILABLE",
+                            keep=True)
+        self.assertEqual(host["automation_security_set"], "")
         no_excel = mock.Mock(return_value=subprocess.CompletedProcess(
             [], 5, "EXCEL-RUN=UNAVAILABLE; class not registered", ""))
         self.stopped(no_excel, "exit 5, outcome UNAVAILABLE", "UNAVAILABLE")
@@ -506,6 +566,13 @@ class CommandTest(unittest.TestCase):
         with redirect_stdout(io.StringIO()), mock.patch("sys.stderr", io.StringIO()), \
                 self.assertRaises(SystemExit):
             excel_run.main(["--timeout", "300", "--enable-timeout", "300"])
+
+    def test_the_option_keeps_the_macro_setting(self) -> None:
+        for argv, keep in (([], False), (["--keep-automation-security"], True)):
+            with self.subTest(argv=argv), mock.patch("excel_run.os.name", "nt"), \
+                    mock.patch.object(excel_run, "record", return_value=0) as record:
+                self.assertEqual(excel_run.main(argv), 0)
+                self.assertIs(record.call_args.args[-1], keep)
 
     @unittest.skipIf(sys.platform == "win32", "checks the refusal off Windows")
     def test_off_windows_it_records_nothing(self) -> None:

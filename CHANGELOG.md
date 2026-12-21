@@ -143,6 +143,14 @@ Use only the categories an entry needs.
 - `SECURITY.md` links the private vulnerability report form with its full
   address, beside **Security → Report a vulnerability**; the policy is
   otherwise unchanged ([#87](https://github.com/danielep71/K-PRICING/issues/87)).
+- `tools/devbuild/excel_run.py` runs with no click by default: it sets
+  `AutomationSecurity` to `msoAutomationSecurityLow` on the Excel instance it
+  starts, before it opens the workbook, and no longer waits for **Enable
+  Content**. `--keep-automation-security` keeps the setting Excel started
+  with, as before. `host.txt` records the value set in the new field
+  `automation_security_set`, which `tools/check_excel_run.py` reports and
+  checks; evidence without the field stays valid
+  ([#99](https://github.com/danielep71/K-PRICING/issues/99)).
 
 ## [0.2.0] - 2026-12-18
 
