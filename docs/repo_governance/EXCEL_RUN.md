@@ -91,6 +91,8 @@ outcomes, the logs and the host record.
      About Excel** shows.
    - `automation_security` is what `? Application.AutomationSecurity` prints:
      1 is `Low`, 2 `ByUI`, 3 `ForceDisable`. Only read it; never change it.
+     A run by hand writes no `automation_security_set=` line, or leaves it
+     empty: it sets no macro setting.
    - `vba_project_access` is `TRUSTED` when **File → Options → Trust Center →
      Trust Center Settings → Macro Settings** ticks *Trust access to the VBA
      project object model*, `NOT_TRUSTED` otherwise. Change nothing there.

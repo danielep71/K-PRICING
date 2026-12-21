@@ -350,19 +350,25 @@ It builds the development workbook, or with `--add-in` the development
 add-in, and stops if the build is not evidence-grade. With the add-in, Excel
 opens it as an add-in, with its sheets hidden, beside a blank workbook that is
 closed without saving. The worksheet suites then call the functions from their
-scratch workbooks without a prefix, as the add-in's users write them, and where
-Excel shows a security notice instead of the yellow bar you choose **Enable
-Macros**. Then it:
+scratch workbooks without a prefix, as the add-in's users write them. Then it:
 
 1. empties `test-results\excel-run\`;
-2. opens the workbook read-only in Excel. If Excel shows the yellow bar
-   *SECURITY WARNING Macros have been disabled*, click **Enable Content**
-   (or **File → Info → Enable Content**). This happens where a policy makes
+2. opens the workbook read-only in Excel, with no click. Before it opens the
+   workbook, it sets `AutomationSecurity` to `msoAutomationSecurityLow` on the
+   Excel instance it started, so the macros run also where a policy makes
    programs follow your macro setting
-   ([HB-02](docs/methodology/VALIDATION_PLAN.md#host-behaviour)). The command
-   changes no macro setting, and waits up to `--enable-timeout` seconds (300
-   by default) for that click, which enables the macros without reopening
-   the workbook ([HB-04](docs/methodology/VALIDATION_PLAN.md#host-behaviour));
+   ([HB-02](docs/methodology/VALIDATION_PLAN.md#host-behaviour)). This
+   overrides your macro setting for that instance only: the value is not
+   saved, and the command quits that instance at the end of the run. Where
+   your organization's rules require Excel to keep your macro setting, add
+   `--keep-automation-security`: the command then sets nothing, and if Excel
+   shows the yellow bar *SECURITY WARNING Macros have been disabled* you click
+   **Enable Content** (or **File → Info → Enable Content**), or **Enable
+   Macros** in the security notice of the add-in, which enables the macros
+   without reopening the workbook
+   ([HB-04](docs/methodology/VALIDATION_PLAN.md#host-behaviour)). Either way
+   it waits up to `--enable-timeout` seconds (300 by default) until the
+   macros run;
 3. runs the certification of step 5 of a
    [run by hand](docs/repo_governance/EXCEL_RUN.md#by-hand), with that folder
    and `tests\fixtures`;
@@ -374,8 +380,9 @@ Macros**. Then it:
    [host record](docs/methodology/TEST_HARNESS.md#host-record): you as the
    operator (your Windows user name, or `--operator "<name>"`), the start and
    finish times, Windows from the registry, the Excel build and bitness, the
-   `AutomationSecurity` and the Trust access it found, which it reads and
-   never changes, the four references the build gives the project,
+   `AutomationSecurity` it found and the one it set (empty with
+   `--keep-automation-security`), the Trust access it found, which it reads
+   and never changes, the four references the build gives the project,
    `compile=ON_DEMAND` and the outcome;
 6. runs the check of step 9 of a run by hand with `--workbook` and
    `--require-binding`.
@@ -409,8 +416,8 @@ then compiles only the modules the run calls, each when it is first used, and
 hand compiles with **Debug → Compile VBAProject**, which needs no Trust
 access, and records `compile=PASS`.
 
-Excel opens visibly while the run lasts. Apart from **Enable Content**, leave
-it alone: a dialog it shows stops the run until you close it, and the command
+Excel opens visibly while the run lasts. Leave it alone, apart from
+**Enable Content** with `--keep-automation-security`: a dialog it shows stops the run until you close it, and the command
 gives up after `--timeout` seconds (600 by default). A run that stops early
 still writes `host.txt`, with the outcome `NOT_ENABLED` when the macros were
 not enabled in time, `EXECUTION_TIMEOUT` after `--timeout`, `UNAVAILABLE`

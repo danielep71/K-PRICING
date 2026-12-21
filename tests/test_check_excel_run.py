@@ -820,6 +820,8 @@ class EvidenceTest(unittest.TestCase):
 
     def test_the_host_record_names_the_operator_the_times_and_the_macro_policy(self) -> None:
         for key in check_excel_run.HOST_FIELDS:
+            if key in check_excel_run.OPTIONAL_HOST_FIELDS:
+                continue
             with self.subTest(key=key):
                 line = re.search(rf"^{key}=.*\n", HOST, re.M)
                 assert line, key
@@ -837,6 +839,30 @@ class EvidenceTest(unittest.TestCase):
         for old, (new, text) in wrong.items():
             with self.subTest(new=new):
                 self.assertFinding(edit("host.txt", old, new), text)
+
+    def test_the_macro_setting_the_run_set_is_reported_and_checked(self) -> None:
+        # HOST, written before the field existed, has no automation_security_set=:
+        # it passes (test_complete_evidence_passes) and reports that none was set.
+        with evidence() as folder, contextlib.redirect_stdout(io.StringIO()) as output:
+            check_excel_run.main([str(folder), "--commit", COMMIT, "--root", str(ROOT)])
+        self.assertIn("Macro policy found: AutomationSecurity=ByUI; set for the run: none;",
+                      output.getvalue())
+        kept = edit("host.txt", "automation_security=ByUI\n",
+                    "automation_security=ByUI\nautomation_security_set=\n")
+        self.assertEqual(findings(kept), [])
+        low = edit("host.txt", "automation_security=ByUI\n",
+                   "automation_security=ByUI\nautomation_security_set=Low\n")
+        self.assertEqual(findings(low), [])
+        with evidence(low) as folder, contextlib.redirect_stdout(io.StringIO()) as output:
+            check_excel_run.main([str(folder), "--commit", COMMIT, "--root", str(ROOT)])
+        self.assertIn("Macro policy found: AutomationSecurity=ByUI; set for the run: Low;",
+                      output.getvalue())
+        for value, text in (("1", "automation_security_set=1, expected one of Low"),
+                            ("UNKNOWN", "automation_security_set=UNKNOWN, but only a run")):
+            with self.subTest(value=value):
+                self.assertFinding(edit("host.txt", "automation_security=ByUI\n",
+                                        "automation_security=ByUI\n"
+                                        f"automation_security_set={value}\n"), text)
 
     def test_the_host_record_agrees_with_the_logs(self) -> None:
         self.assertFinding(edit("host.txt", "excel=16.0 build 17928", "excel=16.0 build 18000"),
