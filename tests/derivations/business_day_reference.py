@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Reference rules of the business-day core, for tests/modules/TEST_CoreBusinessDays.bas.
 
-A second implementation of CALC-11 to CALC-14 (docs/methodology/CALCULATION_CONTRACTS.md)
-and of the weekend and calendar arguments (docs/methodology/DATA_CONTRACT.md), written
-from those documents and not from the VBA. It walks day by day, where CORE_BusinessDays
-counts whole weeks and bisects, so that the two agree only when both are right. Its
+A second implementation of CALC-11 to CALC-15 (docs/methodology/CALCULATION_CONTRACTS.md)
+and of the weekend, calendar and convention arguments (docs/methodology/DATA_CONTRACT.md),
+written from those documents and not from the VBA. It walks day by day, where
+CORE_BusinessDays counts whole weeks and bisects, and it rolls by the conventions'
+definitions, where CORE_BusinessDays first counts what is left of the month, so that the
+two agree only when both are right. Its
 author also wrote CORE_BusinessDays, so it is a cross-check, not an independent
 reference: the values it derives stay illustrative (docs/methodology/TEST_CASES.md,
 Reference classes). The published examples of WORKDAY.INTL and NETWORKDAYS.INTL
@@ -14,10 +16,13 @@ The holidays of the built-in calendars come from tests/derivations/calendar_refe
 
 Run it with a calendar, a date, a shift and a weekend to print the shifted date:
     python tests/derivations/business_day_reference.py "EUTA" 2026-12-24 1 1
+or with a convention in place of the shift to print the rolled date:
+    python tests/derivations/business_day_reference.py "EUTA" 2026-12-25 MF 1
 """
 
 from __future__ import annotations
 
+import calendar
 import datetime as dt
 import functools
 import sys
@@ -171,6 +176,74 @@ def business_days_between(spec: str, start: str, end: str, opt_weekend: int | st
     return str(count if first < last else -count)
 
 
+# DATA_CONTRACT.md, Convention argument: each token and alias, after trimming and folding.
+CONVENTIONS = {
+    "FOLLOWING": "FOLLOWING", "F": "FOLLOWING",
+    "MODFOLLOWING": "MODFOLLOWING", "MF": "MODFOLLOWING", "MODIFIED FOLLOWING": "MODFOLLOWING",
+    "PRECEDING": "PRECEDING", "P": "PRECEDING",
+    "MODPRECEDING": "MODPRECEDING", "MP": "MODPRECEDING", "MODIFIED PRECEDING": "MODPRECEDING",
+    "NONE": "NONE", "UNADJUSTED": "NONE", "U": "NONE",
+}
+
+
+def convention(value: object) -> str:
+    """The token a Convention names (DATA_CONTRACT.md, Convention argument), or Refused."""
+    if value is None:
+        raise Refused("SETTING_BLANK")
+    if not isinstance(value, str):
+        raise Refused("CONVENTION_TYPE_REJECTED")
+    folded = value.strip(" \t").translate(str.maketrans("abcdefghijklmnopqrstuvwxyz",
+                                                         "ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+    if folded not in CONVENTIONS:
+        raise Refused("CONVENTION_UNKNOWN")
+    return CONVENTIONS[folded]
+
+
+def convention_text(value: object) -> str:
+    """The token, or the condition."""
+    try:
+        return convention(value)
+    except Refused as refused:
+        return str(refused)
+
+
+def _walk(joint: Joint, closed: tuple[bool, ...], day: dt.date, forward: bool,
+          stop_month: bool) -> dt.date | None:
+    """The first business day after or before day; None when the month ends first and
+    stop_month is set. Refused at the limit the walk meets."""
+    limit = "CALENDAR_COVERAGE" if joint.codes else "RESULT_WINDOW"
+    step = dt.timedelta(days=1 if forward else -1)
+    while True:
+        month_edge = day.day == (calendar.monthrange(day.year, day.month)[1] if forward else 1)
+        if stop_month and month_edge:
+            # The first business day in this direction lies in another month.
+            return None
+        if day == (joint.last() if forward else joint.first()):
+            raise Refused(limit)
+        day += step
+        if _open(joint, closed, day):
+            return day
+
+
+def roll_date(spec: str, iso: str, conv: object, opt_weekend: int | str) -> str:
+    """CALC-15, by the definitions: the rolled date in ISO form, or the condition."""
+    joint, day, closed = Joint(spec), dt.date.fromisoformat(iso), weekend(opt_weekend)
+    try:
+        token = convention(conv)
+        _check(joint, day)
+        if token == "NONE" or _open(joint, closed, day):
+            return day.isoformat()
+        forward = token in ("FOLLOWING", "MODFOLLOWING")
+        modified = token.startswith("MOD")
+        rolled = _walk(joint, closed, day, forward, modified)
+        if rolled is None:
+            rolled = _walk(joint, closed, day, not forward, False)
+    except Refused as refused:
+        return str(refused)
+    assert rolled is not None, "a walk that does not stop at the month finds a day or is refused"
+    return rolled.isoformat()
+
+
 def workday_intl(start: dt.date, days: int, opt_weekend: int | str,
                  holidays: list[dt.date]) -> dt.date:
     """Excel's WORKDAY.INTL (SRC-52), for the published examples."""
@@ -190,4 +263,9 @@ def networkdays_intl(start: dt.date, end: dt.date, opt_weekend: int | str,
 
 
 if __name__ == "__main__":
-    print(add_business_days(sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])))
+    try:
+        SHIFT = int(sys.argv[3])
+    except ValueError:
+        print(roll_date(sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])))
+    else:
+        print(add_business_days(sys.argv[1], sys.argv[2], SHIFT, int(sys.argv[4])))

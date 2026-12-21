@@ -60,7 +60,7 @@ Option Private Module
 '     Nothing here is supported API
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-21
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -149,8 +149,14 @@ Option Private Module
         cdCalendarErrorPropagated = 84  'CALENDAR_ERROR_PROPAGATED
         cdCalendarCoverage = 85         'CALENDAR_COVERAGE
 
+        'Convention conditions
+        cdConventionUnknown = 86            'CONVENTION_UNKNOWN
+        cdConventionTypeRejected = 87       'CONVENTION_TYPE_REJECTED
+        cdConventionErrorPropagated = 88    'CONVENTION_ERROR_PROPAGATED
+
         'Setting conditions
         cdSettingBlank = 90             'SETTING_BLANK
+        cdSettingNotScalar = 91         'SETTING_NOT_SCALAR
     End Enum
 
 
@@ -337,8 +343,9 @@ Public Function ErrForCondition(ByVal Condition As KPRCondition) As Variant
 ' ERROR POLICY
 '   Raises ERR_UNMAPPED_CONDITION, with source CORE_Err.ErrForCondition and the
 '   description "Condition has no worksheet error mapping; this is an internal
-'   defect.", for cdNone, for cdInputErrorPropagated, cdControlErrorPropagated
-'   and cdCalendarErrorPropagated, and for any unknown code.
+'   defect.", for cdNone, for cdInputErrorPropagated, cdControlErrorPropagated,
+'   cdCalendarErrorPropagated and cdConventionErrorPropagated, and for any
+'   unknown code.
 '
 '   These are deliberately not mapped to #VALUE!. A success sentinel that
 '   reaches an error mapper means a caller ignored a True return; a
@@ -354,7 +361,7 @@ Public Function ErrForCondition(ByVal Condition As KPRCondition) As Variant
 '     mapper
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-21
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -384,7 +391,8 @@ Public Function ErrForCondition(ByVal Condition As KPRCondition) As Variant
                 cdPillarDuplicateUnit, cdPillarAliasSigned, _
                 cdCalendarUnknown, cdCalendarTypeRejected, _
                 cdCalendarListShape, _
-                cdSettingBlank
+                cdConventionUnknown, cdConventionTypeRejected, _
+                cdSettingBlank, cdSettingNotScalar
                 ErrForCondition = ErrValue()
 
             'Well formed, but the answer does not exist or leaves the domain
@@ -447,7 +455,7 @@ Public Function ConditionName(ByVal Condition As KPRCondition) As String
 '   None
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-21
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -531,8 +539,16 @@ Public Function ConditionName(ByVal Condition As KPRCondition) As String
                 ConditionName = "CALENDAR_ERROR_PROPAGATED"
             Case cdCalendarCoverage
                 ConditionName = "CALENDAR_COVERAGE"
+            Case cdConventionUnknown
+                ConditionName = "CONVENTION_UNKNOWN"
+            Case cdConventionTypeRejected
+                ConditionName = "CONVENTION_TYPE_REJECTED"
+            Case cdConventionErrorPropagated
+                ConditionName = "CONVENTION_ERROR_PROPAGATED"
             Case cdSettingBlank
                 ConditionName = "SETTING_BLANK"
+            Case cdSettingNotScalar
+                ConditionName = "SETTING_NOT_SCALAR"
             Case Else
                 ConditionName = vbNullString
         End Select

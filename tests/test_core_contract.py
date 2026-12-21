@@ -53,7 +53,7 @@ def enum_members() -> dict[str, int]:
 class ConditionRegistryTest(unittest.TestCase):
     def test_the_enum_mirrors_the_registry(self) -> None:
         members = enum_members()
-        self.assertEqual(len(registry()), 39)
+        self.assertEqual(len(registry()), 43)
         # cdNone is the success sentinel: success has no identifier.
         self.assertEqual({identifier_of(name) for name in members if name != "cdNone"},
                          set(registry()))
@@ -84,7 +84,7 @@ class ConditionRegistryTest(unittest.TestCase):
         # The propagation conditions are the registry's only unmapped identifiers.
         self.assertEqual({i for i, (error, _) in registry().items() if error == PROPAGATED},
                          {"INPUT_ERROR_PROPAGATED", "CONTROL_ERROR_PROPAGATED",
-                          "CALENDAR_ERROR_PROPAGATED"})
+                          "CALENDAR_ERROR_PROPAGATED", "CONVENTION_ERROR_PROPAGATED"})
 
     def test_native_error_numbers(self) -> None:
         text = read(ERR)

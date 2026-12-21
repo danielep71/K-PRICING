@@ -8,9 +8,9 @@ Option Private Module
 ' MODULE: CORE_BusinessDays
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   The business-day core: the weekend argument, the Calendar argument read
-'   into a joint calendar, and the holiday, business-day, shift and count
-'   rules of CALC-11 to CALC-14.
+'   The business-day core: the weekend and convention arguments, the
+'   Calendar argument read into a joint calendar, and the holiday,
+'   business-day, shift, count and roll rules of CALC-11 to CALC-15.
 '
 ' WHY THIS EXISTS
 '   The business-day worksheet functions must judge a date one way only,
@@ -28,24 +28,27 @@ Option Private Module
 ' BEHAVIOR
 '   Provides:
 '     - TryParseWeekend, Opt_Weekend to seven closed-day flags
+'     - TryParseConvention, Convention to a roll convention
 '     - TryReadCalendar, a Calendar payload into a CJointCalendar
 '     - TryIsHoliday and TryIsBusinessDay, CALC-11 and CALC-12
 '     - TryAddBusinessDays, CALC-13
 '     - TryBusinessDaysBetween, CALC-14
+'     - TryRollDate, CALC-15
 '     - SortSerials, SortUniqueSerials and LowerBound, the list helpers
 '       that CJointCalendar shares
 '
 ' ERROR POLICY
 '   No member raises to its caller. The Try members return False with a
 '   condition of the data contract; an Excel error in Calendar is handed
-'   back unchanged with cdCalendarErrorPropagated. The module never builds a
-'   worksheet error value.
+'   back unchanged with cdCalendarErrorPropagated, and one in Convention is
+'   reported with cdConventionErrorPropagated for the caller to return. The
+'   module never builds a worksheet error value.
 '
 ' DEPENDENCIES
-'   CJointCalendar, CORE_Calendars, CORE_Parse, CORE_Array, CORE_Err. No
-'   Excel object model. Contracts: CALC-11 to CALC-14 of
-'   docs/methodology/CALCULATION_CONTRACTS.md; the calendar and weekend
-'   arguments of docs/methodology/DATA_CONTRACT.md
+'   CJointCalendar, CORE_Calendars, CORE_Dates, CORE_Parse, CORE_Array,
+'   CORE_Err. No Excel object model. Contracts: CALC-11 to CALC-15 of
+'   docs/methodology/CALCULATION_CONTRACTS.md; the calendar, weekend and
+'   convention arguments of docs/methodology/DATA_CONTRACT.md
 '
 ' NOTES
 '   - The joint calendar is an instance that the call owns: this module
@@ -56,7 +59,7 @@ Option Private Module
 '     Nothing here is supported API
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-21
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -71,6 +74,18 @@ Option Private Module
 
     'The days of a week
     Private Const DAYS_PER_WEEK     As Long = 7            'Days in a week
+
+'------------------------------------------------------------------------------
+' PUBLIC ENUMS
+'------------------------------------------------------------------------------
+    'The roll conventions of CALC-15, as TryParseConvention reads them
+    Public Enum KPRRollConvention
+        rcFollowing = 1     'FOLLOWING: the first following business day
+        rcModFollowing = 2  'MODFOLLOWING: following, unless in the next month
+        rcPreceding = 3     'PRECEDING: the first preceding business day
+        rcModPreceding = 4  'MODPRECEDING: preceding, unless in the previous month
+        rcNone = 5          'NONE: the date unchanged
+    End Enum
 
 
 '
@@ -217,6 +232,133 @@ Public Function TryParseWeekend( _
         Next CharIndex
         Condition = cdNone
         TryParseWeekend = True
+
+End Function
+
+Public Function TryParseConvention( _
+    ByVal ScalarIn As Variant, _
+    ByRef Convention As KPRRollConvention, _
+    ByRef Condition As KPRCondition) As Boolean
+'
+'------------------------------------------------------------------------------
+'                        PARSE THE CONVENTION ARGUMENT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Reads Convention into the roll convention it names.
+'
+' WHY THIS EXISTS
+'   CALC-15 takes its convention as a token or an alias of the data contract
+'   (DATA_CONTRACT.md, Convention argument); one reader keeps every caller
+'   on the same list.
+'
+' INPUTS
+'   ScalarIn
+'     The argument's single element, already unwrapped.
+'
+'   Convention (ByRef, output)
+'     Assigned on success: the convention named.
+'
+'   Condition (ByRef, output)
+'     Always assigned: cdNone, or the failing condition.
+'
+' RETURNS
+'   Boolean
+'     True with the convention. False with:
+'       - cdSettingBlank              Empty
+'       - cdConventionUnknown         text that is no token or alias, empty
+'                                     text included
+'       - cdConventionErrorPropagated an Excel error, which the caller
+'                                     returns unchanged
+'       - cdConventionTypeRejected    any other type: a number, a Boolean,
+'                                     Null, a Date, an object or an array
+'
+' BEHAVIOR
+'   Text is compared after removing ASCII spaces and tabs before and after
+'   it and folding a-z to A-Z, so that " mf " is MODFOLLOWING. The tokens
+'   and aliases:
+'     - FOLLOWING, F
+'     - MODFOLLOWING, MF, MODIFIED FOLLOWING
+'     - PRECEDING, P
+'     - MODPRECEDING, MP, MODIFIED PRECEDING
+'     - NONE, UNADJUSTED, U
+'
+' ERROR POLICY
+'   Does not raise. Every failure is False with a condition, and leaves
+'   Convention unchanged.
+'
+' DEPENDENCIES
+'   CORE_Parse.AsciiTrim, CORE_Parse.AsciiUpper
+'
+' NOTES
+'   The blanks inside MODIFIED FOLLOWING are compared as written: one space
+'
+' UPDATED
+'   2026-12-21
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "CORE_BusinessDays.TryParseConvention"
+
+    Dim Folded          As String               'The text trimmed and folded
+    Dim Named           As KPRRollConvention    'The convention read
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Default outcome is a rejected type
+        TryParseConvention = False
+        Condition = cdConventionTypeRejected
+
+'------------------------------------------------------------------------------
+' READ VALUE
+'------------------------------------------------------------------------------
+    'Route each type to its rule
+        Select Case VBA.VarType(ScalarIn)
+
+            'A blank setting names no convention
+            Case vbEmpty
+                Condition = cdSettingBlank
+                Exit Function
+
+            'An Excel error is the caller's to return
+            Case vbError
+                Condition = cdConventionErrorPropagated
+                Exit Function
+
+            'Text: a token or an alias
+            Case vbString
+                Folded = CORE_Parse.AsciiUpper(CORE_Parse.AsciiTrim(VBA.CStr(ScalarIn)))
+                Select Case Folded
+                    Case "FOLLOWING", "F"
+                        Named = rcFollowing
+                    Case "MODFOLLOWING", "MF", "MODIFIED FOLLOWING"
+                        Named = rcModFollowing
+                    Case "PRECEDING", "P"
+                        Named = rcPreceding
+                    Case "MODPRECEDING", "MP", "MODIFIED PRECEDING"
+                        Named = rcModPreceding
+                    Case "NONE", "UNADJUSTED", "U"
+                        Named = rcNone
+                    Case Else
+                        Condition = cdConventionUnknown
+                        Exit Function
+                End Select
+
+            'Numbers, Booleans, Null, dates, objects and arrays are no convention
+            Case Else
+                Exit Function
+
+        End Select
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'The convention read
+        Convention = Named
+        Condition = cdNone
+        TryParseConvention = True
 
 End Function
 
@@ -749,6 +891,174 @@ Public Function TryBusinessDaysBetween( _
         End If
         Condition = cdNone
         TryBusinessDaysBetween = True
+
+End Function
+
+Public Function TryRollDate( _
+    ByVal Calendar As CJointCalendar, _
+    ByVal DateIn As Date, _
+    ByVal Convention As KPRRollConvention, _
+    ByRef Result As Date, _
+    ByRef Condition As KPRCondition) As Boolean
+'
+'------------------------------------------------------------------------------
+'                   ROLL A DATE BY A BUSINESS DAY CONVENTION
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns a date moved to a business day by a roll convention.
+'
+' WHY THIS EXISTS
+'   CALC-15: KPR_Dates_RollDate, the FpML business day conventions.
+'
+' INPUTS
+'   Calendar
+'     The call's joint calendar, its weekend set.
+'
+'   DateIn
+'     The date to roll, inside the window.
+'
+'   Convention
+'     The roll convention, as TryParseConvention read it.
+'
+'   Result (ByRef, output)
+'     Assigned on success: the rolled date.
+'
+'   Condition (ByRef, output)
+'     Always assigned: cdNone, or the failing condition.
+'
+' RETURNS
+'   Boolean
+'     True with the date. False with cdCalendarCoverage when DateIn, or a
+'     day the walk must reach, lies outside a built-in calendar's coverage,
+'     or cdResultWindow when the walk leaves the window.
+'
+' BEHAVIOR
+'   - DateIn must be covered, under every convention
+'   - NONE returns DateIn unchanged, even when it is closed (CALC-15 step 6)
+'   - A business day is returned unchanged (step 1)
+'   - FOLLOWING and PRECEDING walk to the first business day after or
+'     before DateIn (steps 2 and 4)
+'   - MODFOLLOWING walks forward when a business day is left in the month
+'     after DateIn, and back otherwise; MODPRECEDING mirrors it (steps 3, 5
+'     and 7)
+'
+' ERROR POLICY
+'   Does not raise. An unknown convention is False with
+'   cdConventionUnknown, which no caller that reads its convention with
+'   TryParseConvention can meet.
+'
+' DEPENDENCIES
+'   CJointCalendar (IsCovered, HasBuiltIn, IsWeekend, IsHoliday,
+'   CountBusinessDays), CORE_Dates (BeginOfMonth, EndOfMonth), FindForward,
+'   FindBackward
+'
+' NOTES
+'   A modified convention looks for a business day only up to the end, or
+'   from the start, of DateIn's month before it falls back (Decision (#92)):
+'   the first following day lies in the next month exactly when none is
+'   left in this one, so the answer is the definition's, and a date in the
+'   last month the calendar judges falls back instead of failing on a day
+'   it does not need
+'
+' UPDATED
+'   2026-12-21
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "CORE_BusinessDays.TryRollDate"
+
+    Dim Serial          As Long         'DateIn, as a serial
+    Dim FoundSerial     As Long         'The rolled date, as a serial
+    Dim Forward         As Boolean      'True to walk forward, False back
+    Dim LimitCondition  As KPRCondition 'Condition of a walk past the limit
+    Dim MonthEdge       As Date         'The month's last or first day
+
+'------------------------------------------------------------------------------
+' VALIDATE INPUTS
+'------------------------------------------------------------------------------
+    'A date outside a built-in calendar's coverage is refused
+        TryRollDate = False
+        Condition = cdCalendarCoverage
+        If Not Calendar.IsCovered(DateIn) Then Exit Function
+    'The limit a walk meets first: the coverage, or else the window
+        If Calendar.HasBuiltIn() Then
+            LimitCondition = cdCalendarCoverage
+        Else
+            LimitCondition = cdResultWindow
+        End If
+
+'------------------------------------------------------------------------------
+' KEEP DATE
+'------------------------------------------------------------------------------
+    'NONE, and a business day under every convention, keep the date
+        If Convention = rcNone Then
+            Result = DateIn
+            Condition = cdNone
+            TryRollDate = True
+            Exit Function
+        End If
+        If Not Calendar.IsWeekend(DateIn) Then
+            If Not Calendar.IsHoliday(DateIn) Then
+                Result = DateIn
+                Condition = cdNone
+                TryRollDate = True
+                Exit Function
+            End If
+        End If
+
+'------------------------------------------------------------------------------
+' CHOOSE DIRECTION
+'------------------------------------------------------------------------------
+    'The direction of the walk; a modified convention turns back when its
+    'month has no business day left in that direction
+        Serial = VBA.CLng(DateIn)
+        Select Case Convention
+            Case rcFollowing
+                Forward = True
+            Case rcPreceding
+                Forward = False
+            Case rcModFollowing
+                MonthEdge = CORE_Dates.EndOfMonth(DateIn)
+                Forward = False
+                If MonthEdge > DateIn Then
+                    Forward = Calendar.CountBusinessDays(DateIn + 1, MonthEdge) > 0
+                End If
+            Case rcModPreceding
+                MonthEdge = CORE_Dates.BeginOfMonth(DateIn)
+                Forward = True
+                If MonthEdge < DateIn Then
+                    Forward = Calendar.CountBusinessDays(MonthEdge, DateIn - 1) = 0
+                End If
+            Case Else
+                Condition = cdConventionUnknown
+                Exit Function
+        End Select
+
+'------------------------------------------------------------------------------
+' ROLL DATE
+'------------------------------------------------------------------------------
+    'Walk to the first business day in that direction
+        If Forward Then
+            If Not FindForward(Calendar, Serial, 1#, FoundSerial) Then
+                Condition = LimitCondition
+                Exit Function
+            End If
+        Else
+            If Not FindBackward(Calendar, Serial, 1#, FoundSerial) Then
+                Condition = LimitCondition
+                Exit Function
+            End If
+        End If
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'The rolled date
+        Result = VBA.CDate(FoundSerial)
+        Condition = cdNone
+        TryRollDate = True
 
 End Function
 
