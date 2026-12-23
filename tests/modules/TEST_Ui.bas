@@ -15,7 +15,7 @@ Option Private Module
 '
 ' WHY THIS EXISTS
 '   The menus run only in Excel. A menu item whose action is unknown, a Ribbon menu that does
-'   not list the 27 functions and a toolbar that a second install doubles would show only when
+'   not list the 28 functions and a toolbar that a second install doubles would show only when
 '   a user clicks them
 '
 ' INPUTS
@@ -47,7 +47,7 @@ Option Private Module
 '   item need Excel's user interface: the certification run checks them by hand (#20)
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -62,8 +62,8 @@ Option Private Module
     Private Const MSO_CONTROL_POPUP     As Long = 10                'msoControlPopup
 
     'The functions both menus list, and the buttons of a development toolbar
-    Private Const FUNCTIONS             As Long = 27                'Functions of the menus
-    Private Const TOOLBAR_BUTTONS       As Long = 31                '27 functions, demo, 2 setup, 1 test
+    Private Const FUNCTIONS             As Long = 28                'Functions of the menus
+    Private Const TOOLBAR_BUTTONS       As Long = 31                '28 functions, demo, 2 setup, 1 test
 
     'The checks of the Dates Demo sheet: its statuses, and the one that differs by design with
     'the sheet's own inputs (AddMonths with Keep EOM against EDATE)
@@ -256,7 +256,7 @@ Private Sub CaseFunctionList()
 '                         CHECK THE LIST OF FUNCTIONS
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   The menus list the 27 functions KPR_REGISTER_PUBLIC_UDFS registers, in its order, and
+'   The menus list the 28 functions KPR_REGISTER_PUBLIC_UDFS registers, in its order, and
 '   their groups hold each of them exactly once. 3 assertions.
 '
 ' WHY THIS EXISTS
@@ -308,7 +308,7 @@ Private Sub CaseFunctionList()
 '------------------------------------------------------------------------------
 ' RUN CASE
 '------------------------------------------------------------------------------
-    'The list holds the 27 functions, in registration order
+    'The list holds the 28 functions, in registration order
         Names = KPR_UI_Actions.FunctionNames()
         TEST_Harness.AssertEqualDouble "count", FUNCTIONS, UBound(Names) - LBound(Names) + 1
         For Index = LBound(Names) To UBound(Names)

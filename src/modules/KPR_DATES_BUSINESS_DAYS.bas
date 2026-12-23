@@ -8,7 +8,8 @@ Option Explicit
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The business-day worksheet functions: weekend, holiday and business-day
-'   tests, business-day shifts and business days between two dates.
+'   tests, business-day shifts, business days between two dates and the
+'   roll of a date by a business day convention.
 '
 ' WHY THIS EXISTS
 '   A worksheet calls these functions by name. Each one checks the calling
@@ -31,8 +32,8 @@ Option Explicit
 '     1. the host rule (M_Host.TryCheckHost);
 '     2. the shape of every value argument, then of Calendar, from type and
 '        dimensions alone;
-'     3. Calendar, read whole for the call, then Opt_Weekend, then the
-'        resolved shape (SHAPE_MISMATCH);
+'     3. Convention, then Calendar, each read whole for the call, then
+'        Opt_Weekend, then the resolved shape (SHAPE_MISMATCH);
 '     4. the capacity, from the dimensions alone;
 '     5. the read of every value argument;
 '     6. the elements, by rows, through EvaluateElement.
@@ -46,12 +47,12 @@ Option Explicit
 ' DEPENDENCIES
 '   CORE_BusinessDays, CJointCalendar, CORE_Err, CORE_Parse, CORE_Array,
 '   M_Ranges, M_Host. Calculation contracts:
-'   docs/methodology/CALCULATION_CONTRACTS.md, CALC-11 to CALC-14 and the
+'   docs/methodology/CALCULATION_CONTRACTS.md, CALC-11 to CALC-15 and the
 '   common rules; data contract: docs/methodology/DATA_CONTRACT.md, Calendar
-'   arguments
+'   arguments and Convention argument
 '
 ' NOTES
-'   - The public functions are exactly the five names of
+'   - The public functions are exactly the six names of
 '     docs/PUBLIC_API.txt for this module, [supported]. Every other member is
 '     Private
 '   - No function is volatile: a calendar's holidays are fixed by its rules
@@ -61,7 +62,7 @@ Option Explicit
 '     holidays of a year are built at most once per call
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -74,6 +75,7 @@ Option Explicit
         bfIsBusinessDay = 3             'KPR_Dates_IsBusinessDay
         bfAddBusinessDays = 4           'KPR_Dates_AddBusinessDays
         bfBusinessDaysBetween = 5       'KPR_Dates_BusinessDaysBetween
+        bfRollDate = 6                  'KPR_Dates_RollDate
     End Enum
 
 
@@ -146,7 +148,7 @@ Public Function KPR_Dates_IsWeekend( _
     'Store the date unread, then evaluate the call without a calendar
         StoreArgument Values(1), DateIn
         KPR_Dates_IsWeekend = EvaluateCall(bfIsWeekend, Values, Empty, _
-            Opt_Weekend)
+            Empty, Opt_Weekend)
 
 End Function
 
@@ -210,8 +212,8 @@ Public Function KPR_Dates_IsHoliday( _
 '------------------------------------------------------------------------------
     'Store the date unread, then evaluate the call with the default weekend
         StoreArgument Values(1), DateIn
-        KPR_Dates_IsHoliday = EvaluateCall(bfIsHoliday, Values, Calendar, _
-            Empty)
+        KPR_Dates_IsHoliday = EvaluateCall(bfIsHoliday, Values, Empty, _
+            Calendar, Empty)
 
 End Function
 
@@ -284,7 +286,7 @@ Public Function KPR_Dates_IsBusinessDay( _
     'Store the date unread, then evaluate the call
         StoreArgument Values(1), DateIn
         KPR_Dates_IsBusinessDay = EvaluateCall(bfIsBusinessDay, Values, _
-            Calendar, Opt_Weekend)
+            Empty, Calendar, Opt_Weekend)
 
 End Function
 
@@ -362,7 +364,7 @@ Public Function KPR_Dates_AddBusinessDays( _
         StoreArgument Values(1), DateIn
         StoreArgument Values(2), nDays
         KPR_Dates_AddBusinessDays = EvaluateCall(bfAddBusinessDays, Values, _
-            Calendar, Opt_Weekend)
+            Empty, Calendar, Opt_Weekend)
 
 End Function
 
@@ -441,7 +443,89 @@ Public Function KPR_Dates_BusinessDaysBetween( _
         StoreArgument Values(1), StartDate
         StoreArgument Values(2), EndDate
         KPR_Dates_BusinessDaysBetween = EvaluateCall(bfBusinessDaysBetween, _
-            Values, Calendar, Opt_Weekend)
+            Values, Empty, Calendar, Opt_Weekend)
+
+End Function
+
+Public Function KPR_Dates_RollDate( _
+    ByVal DateIn As Variant, _
+    ByVal Convention As Variant, _
+    ByVal Calendar As Variant, _
+    Optional ByVal Opt_Weekend As Variant = 1) As Variant
+'
+'------------------------------------------------------------------------------
+'                         WORKSHEET FUNCTION ROLLDATE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns a date moved to a business day by a business day convention.
+'
+' WHY THIS EXISTS
+'   The supported worksheet function of calculation contract CALC-15.
+'
+' INPUTS
+'   DateIn
+'     A date: a VBA Date, a 1900-system serial or exact YYYY-MM-DD text; a
+'     scalar, an array or a Range.
+'
+'   Convention
+'     FOLLOWING, MODFOLLOWING, PRECEDING, MODPRECEDING or NONE, or one of
+'     their aliases, without letter case: one cell or element, read for the
+'     whole call.
+'
+'   Calendar
+'     Codes or aliases, joined with + if several, and user holiday dates with
+'     an optional description beside each: a scalar, or a Range or array of
+'     one or two columns, read whole for the call.
+'
+'   Opt_Weekend
+'     The weekend, with the convention of WORKDAY.INTL: 1 to 7, 11 to 17, or
+'     seven characters 0 or 1, Monday first; one cell or element at most,
+'     default 1, Saturday and Sunday.
+'
+' RETURNS
+'   Variant
+'     For scalar arguments, a Date: DateIn when it is a business day or the
+'     convention is NONE, otherwise the business day the convention finds;
+'     #NUM! when the walk leaves the window, #N/A when it leaves a built-in
+'     calendar's coverage. For an array or a multi-cell Range, a
+'     two-dimensional array of the arguments' shape, with an Excel error at
+'     each position that fails. A call-level failure is one Excel error for
+'     the whole call.
+'
+' BEHAVIOR
+'   Runs EvaluateCall, which applies the stages of the calculation contracts
+'   and evaluates each position in signature order.
+'
+' ERROR POLICY
+'   Does not raise. Each condition returns the error of the data contract's
+'   Conditions table, and an error passed in is returned unchanged.
+'
+' DEPENDENCIES
+'   StoreArgument, EvaluateCall. CALC-15
+'
+' NOTES
+'   MODFOLLOWING walks forward only when the month holds a business day
+'   after DateIn, and MODPRECEDING back only when it holds one before it
+'   (CALC-15, step 8).
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "KPR_DATES_BUSINESS_DAYS.KPR_Dates_RollDate"
+
+    Dim Values(1 To 1)  As Variant  'Value arguments, in signature order
+
+'------------------------------------------------------------------------------
+' EVALUATE
+'------------------------------------------------------------------------------
+    'Store the value argument unread, then evaluate the call
+        StoreArgument Values(1), DateIn
+        KPR_Dates_RollDate = EvaluateCall(bfRollDate, Values, Convention, _
+            Calendar, Opt_Weekend)
 
 End Function
 
@@ -508,6 +592,7 @@ End Sub
 Private Function EvaluateCall( _
     ByVal Fn As KPRBusinessFunction, _
     ByRef Values() As Variant, _
+    ByVal ConventionIn As Variant, _
     ByVal Calendar As Variant, _
     ByVal Weekend As Variant) As Variant
 '
@@ -529,6 +614,10 @@ Private Function EvaluateCall( _
 '   Values()
 '     The value arguments, in signature order, stored unread.
 '
+'   ConventionIn
+'     The Convention argument as the worksheet passed it; read only by
+'     KPR_Dates_RollDate, Empty for the other functions.
+'
 '   Calendar
 '     The Calendar argument as the worksheet passed it; ignored by
 '     KPR_Dates_IsWeekend.
@@ -544,7 +633,8 @@ Private Function EvaluateCall( _
 '
 ' BEHAVIOR
 '   Stage 1, the host; stage 2, the shape of every value argument, then of
-'   Calendar; stage 3, Calendar, then Opt_Weekend, then the resolved shape;
+'   Calendar; stage 3, Convention, then Calendar, then Opt_Weekend, then the
+'   resolved shape;
 '   stage 4, the capacity; stage 5, the read; then each position by rows,
 '   every column of the first row first, against one joint calendar.
 '
@@ -555,17 +645,18 @@ Private Function EvaluateCall( _
 '
 ' DEPENDENCIES
 '   M_Host, M_Ranges, CORE_Array, CORE_Err, CJointCalendar,
-'   TryResolveCalendar, TryResolveWeekend, EvaluateElement. Calculation
+'   TryResolveConvention, TryResolveCalendar, TryResolveWeekend,
+'   EvaluateElement. Calculation
 '   contracts: Arrays and evaluation, Business-day contracts
 '
 ' NOTES
-'   - Calendar is a setting argument: it never decides the result's shape,
-'     and it is read at stage 3, before the controls, in signature order, so
-'     that every failure it causes is call-level
+'   - Convention and Calendar are setting arguments: they never decide the
+'     result's shape, and they are read at stage 3, before the controls, in
+'     signature order, so that every failure they cause is call-level
 '   - KPR_Dates_IsWeekend builds a joint calendar with the weekend only
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -573,25 +664,26 @@ Private Function EvaluateCall( _
 '------------------------------------------------------------------------------
     Const PROC_NAME     As String = "KPR_DATES_BUSINESS_DAYS.EvaluateCall"
 
-    Dim Count           As Long           'Number of value arguments
-    Dim Kinds()         As KPRArgShape    'Shape kind of each value argument
-    Dim RowCounts()     As Long           'Rows of each value argument
-    Dim ColCounts()     As Long           'Columns of each value argument
-    Dim Payloads()      As Variant        'Read payload of each value argument
-    Dim Elements()      As Variant        'Each argument's value at a position
-    Dim CalendarKind    As KPRArgShape    'Shape kind of Calendar
-    Dim CalendarRows    As Long           'Rows of Calendar
-    Dim CalendarCols    As Long           'Columns of Calendar
-    Dim Joint           As CJointCalendar 'The call's joint calendar
-    Dim OutKind         As KPRArgShape    'Resolved shape kind
-    Dim OutRows         As Long           'Resolved rows
-    Dim OutCols         As Long           'Resolved columns
-    Dim Result          As Variant        'Result of a non-scalar call
-    Dim Failure         As Variant        'The error a failing stage returns
-    Dim Condition       As KPRCondition   'Condition of a failing stage
-    Dim I               As Long           'Argument cursor
-    Dim R               As Long           'Row cursor
-    Dim C               As Long           'Column cursor
+    Dim Count           As Long              'Number of value arguments
+    Dim Kinds()         As KPRArgShape       'Shape kind of each value argument
+    Dim RowCounts()     As Long              'Rows of each value argument
+    Dim ColCounts()     As Long              'Columns of each value argument
+    Dim Payloads()      As Variant           'Read payload of each value argument
+    Dim Elements()      As Variant           'Each argument's value at a position
+    Dim CalendarKind    As KPRArgShape       'Shape kind of Calendar
+    Dim CalendarRows    As Long              'Rows of Calendar
+    Dim CalendarCols    As Long              'Columns of Calendar
+    Dim Joint           As CJointCalendar    'The call's joint calendar
+    Dim Rule            As KPRRollConvention 'The call's roll convention
+    Dim OutKind         As KPRArgShape       'Resolved shape kind
+    Dim OutRows         As Long              'Resolved rows
+    Dim OutCols         As Long              'Resolved columns
+    Dim Result          As Variant           'Result of a non-scalar call
+    Dim Failure         As Variant           'The error a failing stage returns
+    Dim Condition       As KPRCondition      'Condition of a failing stage
+    Dim I               As Long              'Argument cursor
+    Dim R               As Long              'Row cursor
+    Dim C               As Long              'Column cursor
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -641,6 +733,13 @@ Private Function EvaluateCall( _
 '------------------------------------------------------------------------------
 ' RESOLVE SETTINGS
 '------------------------------------------------------------------------------
+    'Stage 3: Convention, one cell or element, read for the whole call
+        If Fn = bfRollDate Then
+            If Not TryResolveConvention(ConventionIn, Rule, Failure) Then
+                EvaluateCall = Failure
+                GoTo SafeExit
+            End If
+        End If
     'Stage 3: Calendar, read whole for the call
         If Fn <> bfIsWeekend Then
             If Not TryResolveCalendar(Calendar, CalendarKind, CalendarRows, _
@@ -696,7 +795,7 @@ Private Function EvaluateCall( _
             For I = 1 To Count
                 Elements(I) = Payloads(I)
             Next I
-            EvaluateCall = EvaluateElement(Fn, Elements, Joint)
+            EvaluateCall = EvaluateElement(Fn, Elements, Joint, Rule)
             GoTo SafeExit
         End If
     'Any other call returns a two-dimensional array, evaluated by rows
@@ -711,7 +810,7 @@ Private Function EvaluateCall( _
                     Elements(I) = CORE_Array.ElementAt(Payloads(I), Kinds(I), _
                         R, C)
                 Next I
-                Result(R, C) = EvaluateElement(Fn, Elements, Joint)
+                Result(R, C) = EvaluateElement(Fn, Elements, Joint, Rule)
             Next C
         Next R
         EvaluateCall = Result
@@ -731,6 +830,98 @@ Contained:
     'A defect, contained as #VALUE! (data contract, Internal failures)
         EvaluateCall = CORE_Err.ErrValue() ' Error discarded by design: style-ignore: ErrorCapture
         Set Joint = Nothing
+
+End Function
+
+Private Function TryResolveConvention( _
+    ByVal ConventionIn As Variant, _
+    ByRef Convention As KPRRollConvention, _
+    ByRef Failure As Variant) As Boolean
+'
+'------------------------------------------------------------------------------
+'                         READ THE CONVENTION SETTING
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Reads the Convention argument, one cell or element, for the whole call.
+'
+' WHY THIS EXISTS
+'   Convention is a setting argument: a scalar whose every failure is
+'   call-level, with the conditions of the data contract's Convention
+'   argument.
+'
+' INPUTS
+'   ConventionIn
+'     The argument as the worksheet passed it.
+'
+'   Convention (ByRef, output)
+'     Assigned on success: the convention named.
+'
+'   Failure (ByRef, output)
+'     Assigned on failure: the call-level Excel error.
+'
+' RETURNS
+'   Boolean
+'     True with the convention; False with Failure.
+'
+' BEHAVIOR
+'   An omitted argument is SETTING_BLANK. Reads the single element through
+'   M_Ranges, where more than one cell or element is SETTING_NOT_SCALAR, then
+'   parses it with CORE_BusinessDays. An error passed in is returned
+'   unchanged.
+'
+' ERROR POLICY
+'   Does not raise.
+'
+' DEPENDENCIES
+'   M_Ranges.TryReadControl, CORE_BusinessDays.TryParseConvention,
+'   CORE_Err.ErrForCondition
+'
+' NOTES
+'   Missing is tested first: VBA passes it as an error value, which must not
+'   be returned as an error passed in.
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "KPR_DATES_BUSINESS_DAYS.TryResolveConvention"
+
+    Dim ScalarOut       As Variant      'The setting's single element
+    Dim Condition       As KPRCondition 'Condition of a rejected setting
+
+'------------------------------------------------------------------------------
+' READ
+'------------------------------------------------------------------------------
+    'Default outcome is failure
+        TryResolveConvention = False
+    'An omitted setting names no convention
+        If IsMissing(ConventionIn) Then
+            Failure = CORE_Err.ErrForCondition(cdSettingBlank)
+            Exit Function
+        End If
+    'One cell or element; a larger setting is not a scalar
+        If Not M_Ranges.TryReadControl(ConventionIn, ScalarOut, _
+            Condition) Then
+            If Condition = cdControlNotScalar Then
+                Condition = cdSettingNotScalar
+            End If
+            Failure = CORE_Err.ErrForCondition(Condition)
+            Exit Function
+        End If
+    'Parse the convention; an error passed in is returned unchanged
+        If Not CORE_BusinessDays.TryParseConvention(ScalarOut, Convention, _
+            Condition) Then
+            If Condition = cdConventionErrorPropagated Then
+                Failure = ScalarOut
+            Else
+                Failure = CORE_Err.ErrForCondition(Condition)
+            End If
+            Exit Function
+        End If
+        TryResolveConvention = True
 
 End Function
 
@@ -925,7 +1116,8 @@ End Function
 Private Function EvaluateElement( _
     ByVal Fn As KPRBusinessFunction, _
     ByRef Elements() As Variant, _
-    ByVal Joint As CJointCalendar) As Variant
+    ByVal Joint As CJointCalendar, _
+    ByVal Rule As KPRRollConvention) As Variant
 '
 '------------------------------------------------------------------------------
 '                            EVALUATE ONE POSITION
@@ -947,6 +1139,9 @@ Private Function EvaluateElement( _
 '
 '   Joint
 '     The call's joint calendar, its weekend set.
+'
+'   Rule
+'     The call's roll convention; read only by KPR_Dates_RollDate.
 '
 ' RETURNS
 '   Variant
@@ -970,7 +1165,7 @@ Private Function EvaluateElement( _
 '   None
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1025,6 +1220,11 @@ Private Function EvaluateElement( _
                 If Not CORE_BusinessDays.TryBusinessDaysBetween(Joint, D1, D2, _
                     Counted, Condition) Then GoTo Rejected
                 EvaluateElement = Counted
+            Case bfRollDate
+                If Not TryElementDate(Elements(1), D1, Failure) Then GoTo Failed
+                If Not CORE_BusinessDays.TryRollDate(Joint, D1, Rule, Shifted, _
+                    Condition) Then GoTo Rejected
+                EvaluateElement = Shifted
             Case Else
                 'Every function the facade evaluates has its own case above
         End Select

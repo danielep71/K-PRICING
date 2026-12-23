@@ -8,13 +8,13 @@ Option Private Module
 ' MODULE: TEST_BusinessDays
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Tests of the KPR_DATES_BUSINESS_DAYS facade: results of each of the five
-'   functions, every condition of the Calendar and Opt_Weekend arguments, the
-'   order of the call-level stages and the array rules
+'   Tests of the KPR_DATES_BUSINESS_DAYS facade: results of each of the six
+'   functions, every condition of the Calendar, Convention and Opt_Weekend
+'   arguments, the order of the call-level stages and the array rules
 '
 ' WHY THIS EXISTS
-'   The facade joins the host rule, the shape engine, the calendar and weekend
-'   readers and the business-day core. These cases check the joined behaviour
+'   The facade joins the host rule, the shape engine, the convention, calendar
+'   and weekend readers and the business-day core. These cases check the joined behaviour
 '   through the supported entry points, as a worksheet calls them
 '
 ' INPUTS
@@ -49,7 +49,7 @@ Option Private Module
 '   Excel run
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -57,8 +57,8 @@ Option Private Module
 '------------------------------------------------------------------------------
     'A complete run starts every case and evaluates every assertion once
     Private Const SUITE_NAME            As String = "business-days"     'Suite name in the run log
-    Private Const EXPECTED_CASES        As Long = 9                     'Cases a complete run starts
-    Private Const EXPECTED_ASSERTIONS   As Long = 119                   'Assertions a complete run evaluates
+    Private Const EXPECTED_CASES        As Long = 11                    'Cases a complete run starts
+    Private Const EXPECTED_ASSERTIONS   As Long = 164                   'Assertions a complete run evaluates
 
     'The native error numbers that the cases pass in
     Private Const ERROR_NA              As Long = 2042                  '#N/A
@@ -82,7 +82,7 @@ Public Sub RunBusinessDaysTests()
 ' PURPOSE
 '   Run every case in a fixed order between BeginRun and EndRun. A passing
 '   run ends with RESULT=PASS; suite=business-days; operation=PASS;
-'   completeness=COMPLETE; cases=9; assertions=119; failures=0;
+'   completeness=COMPLETE; cases=11; assertions=164; failures=0;
 '   cleanup=PASS; recovery=NONE
 '
 ' WHY THIS EXISTS
@@ -110,7 +110,7 @@ Public Sub RunBusinessDaysTests()
 '   None
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -140,6 +140,8 @@ Public Sub RunBusinessDaysTests()
         CaseBusinessDays
         CaseShifts
         CaseBetween
+        CaseRolls
+        CaseConventionArgument
         CaseCalendarArgument
         CaseWeekendArgument
         CaseStages
@@ -710,6 +712,255 @@ Private Sub CaseBetween()
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Exit before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+CaseFailed:
+    'Record the unexpected error against the case
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
+
+End Sub
+
+Private Sub CaseRolls()
+
+'
+'------------------------------------------------------------------------------
+'                          TEST THE ROLL CONVENTIONS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   KPR_Dates_RollDate under each convention, at month ends, on a joint
+'   calendar, a user list and the window's edges. 20 assertions.
+'
+' WHY THIS EXISTS
+'   Part of the evidence that the business-day facade follows calculation
+'   contract CALC-15 and the Convention argument of the data contract
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Calls the worksheet functions from VBA and compares each encoded result
+'   with its expected text
+'
+' ERROR POLICY
+'   An unexpected error is recorded against the case by
+'   TEST_Harness.RecordCaseError and does not stop the run
+'
+' DEPENDENCIES
+'   KPR_DATES_BUSINESS_DAYS, TEST_Harness
+'
+' NOTES
+'   MODFOLLOWING at a month end and MODPRECEDING at a month start return
+'   into the month, as CALC-15 steps 3, 5 and 8 say
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_BusinessDays.CaseRolls"
+
+    Dim Holidays    As Variant 'A list of user holiday dates
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an unexpected error against the case
+        On Error GoTo CaseFailed
+    'Start the case
+        TEST_Harness.BeginCase "rolls"
+
+'------------------------------------------------------------------------------
+' RUN CASE
+'------------------------------------------------------------------------------
+    'A closed date rolls by its convention; an open date and NONE keep it
+        TEST_Harness.AssertEqualText "following-holiday", "D:2026-12-28", _
+            Encoded(KPR_Dates_RollDate("2026-12-25", "FOLLOWING", "EUTA"))
+        TEST_Harness.AssertEqualText "preceding-holiday", "D:2026-12-24", _
+            Encoded(KPR_Dates_RollDate("2026-12-25", "PRECEDING", "EUTA"))
+        TEST_Harness.AssertEqualText "business-day-unchanged", "D:2026-12-24", _
+            Encoded(KPR_Dates_RollDate("2026-12-24", "FOLLOWING", "EUTA"))
+        TEST_Harness.AssertEqualText "none-on-holiday", "D:2026-12-25", _
+            Encoded(KPR_Dates_RollDate("2026-12-25", "NONE", "EUTA"))
+        TEST_Harness.AssertEqualText "modfollowing-month-end", "D:2026-10-30", _
+            Encoded(KPR_Dates_RollDate("2026-10-31", "MODFOLLOWING", "EUTA"))
+        TEST_Harness.AssertEqualText "following-month-end", "D:2026-11-02", _
+            Encoded(KPR_Dates_RollDate("2026-10-31", "FOLLOWING", "EUTA"))
+        TEST_Harness.AssertEqualText "modpreceding-month-start", "D:2026-08-03", _
+            Encoded(KPR_Dates_RollDate("2026-08-01", "MODPRECEDING", "EUTA"))
+        TEST_Harness.AssertEqualText "preceding-month-start", "D:2026-07-31", _
+            Encoded(KPR_Dates_RollDate("2026-08-01", "PRECEDING", "EUTA"))
+        TEST_Harness.AssertEqualText "modfollowing-new-year", "D:2027-01-04", _
+            Encoded(KPR_Dates_RollDate("2027-01-01", "MODFOLLOWING", "EUTA"))
+        TEST_Harness.AssertEqualText "modpreceding-new-year", "D:2027-01-04", _
+            Encoded(KPR_Dates_RollDate("2027-01-01", "MODPRECEDING", "EUTA"))
+        TEST_Harness.AssertEqualText "joint-calendar", "D:2026-07-06", _
+            Encoded(KPR_Dates_RollDate("2026-07-04", "MODFOLLOWING", "EUTA+USNY"))
+        TEST_Harness.AssertEqualText "bank-holiday-month-end", "D:2026-08-28", _
+            Encoded(KPR_Dates_RollDate("2026-08-31", "MODPRECEDING", "GBLO"))
+        TEST_Harness.AssertEqualText "weekend-code-7", "D:2026-12-27", _
+            Encoded(KPR_Dates_RollDate("2026-12-25", "FOLLOWING", "EUTA", 7))
+    'At the window's edges the walk the month allows stays in, the other leaves it
+        TEST_Harness.AssertEqualText "window-last-modfollowing", "D:9999-12-30", _
+            Encoded(KPR_Dates_RollDate("9999-12-31", "MODFOLLOWING", "NONE", 16))
+        TEST_Harness.AssertEqualText "window-last-following", "E:2036", _
+            Encoded(KPR_Dates_RollDate("9999-12-31", "FOLLOWING", "NONE", 16))
+        TEST_Harness.AssertEqualText "window-first-modpreceding", "D:1900-03-02", _
+            Encoded(KPR_Dates_RollDate("1900-03-01", "MODPRECEDING", "NONE", 15))
+        TEST_Harness.AssertEqualText "window-first-preceding", "E:2036", _
+            Encoded(KPR_Dates_RollDate("1900-03-01", "PRECEDING", "NONE", 15))
+        TEST_Harness.AssertEqualText "outside-coverage-none", "E:2042", _
+            Encoded(KPR_Dates_RollDate("1999-12-31", "NONE", "EUTA"))
+    'A user list rolls past its dates; MODFOLLOWING returns into the month
+        Holidays = Column("2026-12-31", "2027-01-01")
+        TEST_Harness.AssertEqualText "user-list-following", "D:2027-01-04", _
+            Encoded(KPR_Dates_RollDate("2026-12-31", "FOLLOWING", Holidays))
+        TEST_Harness.AssertEqualText "user-list-modfollowing", "D:2026-12-30", _
+            Encoded(KPR_Dates_RollDate("2026-12-31", "MODFOLLOWING", Holidays))
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Exit before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+CaseFailed:
+    'Record the unexpected error against the case
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
+
+End Sub
+
+Private Sub CaseConventionArgument()
+
+'
+'------------------------------------------------------------------------------
+'                        CHECK THE CONVENTION ARGUMENT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The tokens and aliases of Convention, each of its conditions, its stage
+'   and an array of dates under one convention. 25 assertions.
+'
+' WHY THIS EXISTS
+'   Part of the evidence that the business-day facade follows calculation
+'   contract CALC-15 and the Convention argument of the data contract
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Calls the worksheet functions from VBA and compares each encoded result
+'   with its expected text
+'
+' ERROR POLICY
+'   An unexpected error is recorded against the case by
+'   TEST_Harness.RecordCaseError and does not stop the run
+'
+' DEPENDENCIES
+'   KPR_DATES_BUSINESS_DAYS, TEST_Harness
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_BusinessDays.CaseConventionArgument"
+
+    Dim Item        As Collection 'An object that is not a Range
+    Dim Result      As Variant    'The result of an array call
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an unexpected error against the case
+        On Error GoTo CaseFailed
+    'Start the case
+        TEST_Harness.BeginCase "convention-argument"
+
+'------------------------------------------------------------------------------
+' RUN CASE
+'------------------------------------------------------------------------------
+    'Tokens and aliases, compared without letter case after the blanks around them
+        TEST_Harness.AssertEqualText "alias-lower-case", "D:2026-12-28", _
+            Encoded(KPR_Dates_RollDate("2026-12-26", "mf", "EUTA"))
+        TEST_Harness.AssertEqualText "alias-blanks", "D:2026-12-28", _
+            Encoded(KPR_Dates_RollDate("2026-12-26", " Modified Following ", "EUTA"))
+        TEST_Harness.AssertEqualText "alias-tab", "D:2026-12-28", _
+            Encoded(KPR_Dates_RollDate("2026-12-26", vbTab & "F", "EUTA"))
+        TEST_Harness.AssertEqualText "alias-unadjusted", "D:2026-12-26", _
+            Encoded(KPR_Dates_RollDate("2026-12-26", "U", "EUTA"))
+        TEST_Harness.AssertEqualText "one-element-array", "D:2026-12-24", _
+            Encoded(KPR_Dates_RollDate("2026-12-26", Array("P"), "EUTA"))
+    'Each condition of the Convention argument is call-level
+        Set Item = New Collection
+        TEST_Harness.AssertEqualText "unknown", "E:2015", _
+            Encoded(KPR_Dates_RollDate("2026-12-26", "MODF", "EUTA"))
+        TEST_Harness.AssertEqualText "unknown-empty-text", "E:2015", _
+            Encoded(KPR_Dates_RollDate("2026-12-26", "", "EUTA"))
+        TEST_Harness.AssertEqualText "unknown-inner-blanks", "E:2015", _
+            Encoded(KPR_Dates_RollDate("2026-12-26", "MODIFIED  FOLLOWING", "EUTA"))
+        TEST_Harness.AssertEqualText "type-rejected-number", "E:2015", _
+            Encoded(KPR_Dates_RollDate("2026-12-26", 1, "EUTA"))
+        TEST_Harness.AssertEqualText "type-rejected-boolean", "E:2015", _
+            Encoded(KPR_Dates_RollDate("2026-12-26", True, "EUTA"))
+        TEST_Harness.AssertEqualText "type-rejected-date", "E:2015", _
+            Encoded(KPR_Dates_RollDate("2026-12-26", DateSerial(2026, 12, 24), "EUTA"))
+        TEST_Harness.AssertEqualText "type-rejected-null", "E:2015", _
+            Encoded(KPR_Dates_RollDate("2026-12-26", Null, "EUTA"))
+        TEST_Harness.AssertEqualText "setting-blank", "E:2015", _
+            Encoded(KPR_Dates_RollDate("2026-12-26", Empty, "EUTA"))
+        TEST_Harness.AssertEqualText "setting-blank-missing", "E:2015", _
+            Encoded(ForwardRollDate("2026-12-26", "EUTA"))
+        TEST_Harness.AssertEqualText "setting-not-scalar", "E:2015", _
+            Encoded(KPR_Dates_RollDate("2026-12-26", Array("F", "P"), "EUTA"))
+        TEST_Harness.AssertEqualText "shape-unsupported", "E:2015", _
+            Encoded(KPR_Dates_RollDate("2026-12-26", Item, "EUTA"))
+        TEST_Harness.AssertEqualText "error-propagated", "E:2042", _
+            Encoded(KPR_Dates_RollDate("2026-12-26", CVErr(ERROR_NA), "EUTA"))
+    'Convention is read at stage 3, after the shapes and before Calendar and the elements
+        TEST_Harness.AssertEqualText "shape-before-convention", "E:2015", _
+            Encoded(KPR_Dates_RollDate(Item, CVErr(ERROR_NA), "EUTA"))
+        TEST_Harness.AssertEqualText "convention-before-calendar", "E:2042", _
+            Encoded(KPR_Dates_RollDate("2026-12-25", CVErr(ERROR_NA), CVErr(ERROR_DIV0)))
+        TEST_Harness.AssertEqualText "calendar-after-convention", "E:2007", _
+            Encoded(KPR_Dates_RollDate("2026-12-25", "F", CVErr(ERROR_DIV0)))
+        TEST_Harness.AssertEqualText "convention-before-elements", "E:2015", _
+            Encoded(KPR_Dates_RollDate(CVErr(ERROR_DIV0), "MODF", "EUTA"))
+        Set Item = Nothing
+    'Each date of an array rolls on its own and keeps its error
+        Result = KPR_Dates_RollDate(Column("2026-12-25", "bad", "2026-12-24"), "F", "EUTA")
+        TEST_Harness.AssertEqualText "array-shape", "3x1", _
+            ShapeText(Result)
+        TEST_Harness.AssertEqualText "array-first", "D:2026-12-28", _
+            Encoded(Result(1, 1))
+        TEST_Harness.AssertEqualText "array-second", "E:2015", _
+            Encoded(Result(2, 1))
+        TEST_Harness.AssertEqualText "array-third", "D:2026-12-24", _
+            Encoded(Result(3, 1))
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Release the object reference
+        Set Item = Nothing
     'Exit before the error handler
         Exit Sub
 
@@ -1522,5 +1773,60 @@ Private Function ForwardIsBusinessDay( _
     'Weekend is Missing when the caller left it out
         ForwardIsBusinessDay = KPR_Dates_IsBusinessDay(DateIn, Calendar, _
             Weekend)
+
+End Function
+
+Private Function ForwardRollDate( _
+    ByVal DateIn As Variant, _
+    ByVal Calendar As Variant, _
+    Optional ByVal Convention As Variant) As Variant
+'
+'------------------------------------------------------------------------------
+'                        FORWARD AN OMITTED CONVENTION
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Calls KPR_Dates_RollDate with its own omitted Optional argument as the
+'   convention, which arrives as Missing.
+'
+' WHY THIS EXISTS
+'   A worksheet that leaves Convention out passes Missing, which must be
+'   SETTING_BLANK and not an error passed in (data contract, Convention
+'   argument)
+'
+' INPUTS
+'   DateIn
+'     The date
+'
+'   Calendar
+'     The calendar
+'
+'   Convention
+'     Left out, so that it is Missing
+'
+' RETURNS
+'   Variant
+'     The result of KPR_Dates_RollDate
+'
+' BEHAVIOR
+'   Forwards the three arguments
+'
+' ERROR POLICY
+'   None
+'
+' DEPENDENCIES
+'   KPR_Dates_RollDate
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' FORWARD
+'------------------------------------------------------------------------------
+    'Convention is Missing when the caller left it out
+        ForwardRollDate = KPR_Dates_RollDate(DateIn, Convention, Calendar)
 
 End Function

@@ -40,7 +40,7 @@
      "certification_log": "dates-certification.log"},
     {"name": "business-days", "source": "tests/modules/TEST_BusinessDays.bas",
      "certification_entry_point": "CertifyBusinessDays", "runner": "RunBusinessDaysTests",
-     "expected_cases": 9, "expected_assertions": 119, "log": "business-days.log",
+     "expected_cases": 11, "expected_assertions": 164, "log": "business-days.log",
      "certification_log": "business-days-certification.log"},
     {"name": "date-cases", "source": "tests/modules/TEST_DateCases.bas",
      "certification_entry_point": "CertifyDateCases", "expected_cases": 77,
