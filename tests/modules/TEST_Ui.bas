@@ -63,7 +63,7 @@ Option Private Module
 
     'The functions both menus list, and the buttons of a development toolbar
     Private Const FUNCTIONS             As Long = 28                'Functions of the menus
-    Private Const TOOLBAR_BUTTONS       As Long = 31                '28 functions, demo, 2 setup, 1 test
+    Private Const TOOLBAR_BUTTONS       As Long = 32                '28 functions, demo, 2 setup, 1 test
 
     'The checks of the Dates Demo sheet: its statuses, and the one that differs by design with
     'the sheet's own inputs (AddMonths with Keep EOM against EDATE)
