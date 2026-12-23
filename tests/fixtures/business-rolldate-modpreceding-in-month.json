@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-modpreceding-in-month",
+  "synthetic": true,
+  "description": "Christmas Day under EUTA: the previous business day is in December.",
+  "category": "nominal",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-25",
+    "str:\"MODPRECEDING\"",
+    "str:\"EUTA\""
+  ]
+}

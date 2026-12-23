@@ -82,6 +82,7 @@ CONTRACTS: dict[str, tuple[str, str, str]] = {
     "KPR_Dates_AddBusinessDays": ("CALC-13", "business_day_date", "business_day_shift_status"),
     "KPR_Dates_BusinessDaysBetween": ("CALC-14", "business_day_count",
                                       "business_days_between_status"),
+    "KPR_Dates_RollDate": ("CALC-15", "rolled_date", "roll_status"),
 }
 
 
@@ -681,11 +682,12 @@ FUNCTIONS: dict[str, Spec] = {
         lambda v, c: date_from_pillar(_d(v, 0), _pillar_value(v))),
 }
 # ---------------------------------------------------------------------------
-# The business-day functions (CALC-11 to CALC-14)
+# The business-day functions (CALC-11 to CALC-15)
 # ---------------------------------------------------------------------------
 #
-# A business-day function reads its Calendar whole for the call, then its
-# weekend, before any value argument (Business-day contracts, Arguments). The
+# A business-day function reads its settings whole for the call, Convention then
+# Calendar, then its weekend, before any value argument (Business-day
+# contracts, Arguments). The
 # holidays come from tests/derivations/calendar_reference.py and the walks
 # from tests/derivations/business_day_reference.py, day by day.
 
@@ -776,6 +778,19 @@ def read_weekend(value: Val, context: str) -> tuple[bool, ...] | Fail:
         return fail("#VALUE!", str(refused))
 
 
+def read_convention(value: Val) -> str | Fail:
+    """Convention (data contract, Convention argument), once unwrapped: its token."""
+    kind = value.kind
+    if kind in {"missing", "empty"}:
+        return fail("#VALUE!", "SETTING_BLANK")
+    if kind == "err":
+        return fail(value.payload, "CONVENTION_ERROR_PROPAGATED")
+    try:
+        return business.convention(value.payload if kind == "str" else 0)
+    except business.Refused as refused:
+        return fail("#VALUE!", str(refused))
+
+
 def _covered(setting: Setting, *days: dt.date) -> bool:
     return all(setting.joint.covered(day) for day in days)
 
@@ -825,6 +840,26 @@ def business_days_between(setting: Setting, start: dt.date, end: dt.date) -> Val
     return L(count if start < end else -count)
 
 
+def roll_date(setting: Setting, day: dt.date, token: str) -> Val | Fail:
+    """CALC-15 by the definitions, with the month rule of step 8, day by day."""
+    if not _covered(setting, day):
+        return fail("#N/A", "CALENDAR_COVERAGE")
+    if token == "NONE" or _open(setting, day):
+        return D(day.isoformat())
+    forward = token in ("FOLLOWING", "MODFOLLOWING")
+    try:
+        rolled = business._walk(setting.joint, setting.closed, day, forward,
+                                token.startswith("MOD"))
+        if rolled is None:
+            rolled = business._walk(setting.joint, setting.closed, day, not forward, False)
+    except business.Refused as refused:
+        limit = str(refused)
+        return fail("#N/A" if limit == "CALENDAR_COVERAGE" else "#NUM!", limit)
+    if rolled is None:
+        raise FixtureError("a walk that does not stop at the month found no day")
+    return D(rolled.isoformat())
+
+
 def _setting(controls: list[Any]) -> Setting:
     setting = controls[0]
     if not isinstance(setting, Setting):
@@ -833,6 +868,7 @@ def _setting(controls: list[Any]) -> Setting:
 
 
 CALENDAR = (("Calendar", "calendar"),)
+CONVENTION = (("Convention", "convention"),)
 WEEKEND = (("Opt_Weekend", "weekend-control"),)
 BUSINESS_FUNCTIONS: dict[str, Spec] = {
     "KPR_Dates_IsHoliday": Spec(
@@ -850,6 +886,10 @@ BUSINESS_FUNCTIONS: dict[str, Spec] = {
     "KPR_Dates_BusinessDaysBetween": Spec(
         (("StartDate", "date"), ("EndDate", "date")),
         lambda v, c: business_days_between(_setting(c), _d(v, 0), _d(v, 1)), WEEKEND, CALENDAR),
+    "KPR_Dates_RollDate": Spec(
+        (("DateIn", "date"),),
+        lambda v, c: roll_date(_setting(c), _d(v, 0), str(c[1])), WEEKEND,
+        CONVENTION + CALENDAR),
 }
 FUNCTIONS.update(BUSINESS_FUNCTIONS)
 
@@ -961,19 +1001,44 @@ def dimensions(value: Val) -> tuple[int, int]:
     return 1, 1
 
 
+def read_convention_setting(value: Val | None) -> str | Outcome:
+    """Convention, one cell or element, read whole for the call: its token, "" for a
+    function without one, or the call-level outcome of its condition."""
+    if value is None:
+        return ""
+    if value.kind == "arr1" and not value.items:
+        return call_level("#VALUE!", "SHAPE_UNSUPPORTED")
+    if value.kind in ARRAY_KINDS and shape_of(value) is not None:
+        return call_level("#VALUE!", "SETTING_NOT_SCALAR")
+    if holds_array(value):
+        return call_level("#VALUE!", "SHAPE_UNSUPPORTED")
+    named = read_convention(unwrap(value))
+    if isinstance(named, Fail):
+        return call_level(named.error, named.condition)
+    return named
+
+
 def evaluate_business(spec: Spec, args: list[Val], context: str) -> Outcome:
     """The stages of a business-day call: the shapes of the value arguments and of
-    Calendar, Calendar read whole, then the weekend, then the value arguments."""
+    Calendar, Convention and Calendar read whole, then the weekend, then the value
+    arguments."""
     width = len(spec.params)
     values = args[:width]
     rest = args[width:]
-    calendar = rest[0] if spec.setting else None
-    controls_in = rest[1:] if spec.setting else rest
+    names = [name for name, _ in spec.setting]
+    settings = dict(zip(names, rest + [MISSING] * (len(names) - len(rest))))
+    calendar = settings.get("Calendar")
+    convention_in = settings.get("Convention")
+    controls_in = rest[len(names):]
     weekend_in = controls_in[0] if controls_in else MISSING
     # Stage 2: every value argument, then Calendar, from type and dimensions alone.
     described = [*values, *([calendar] if calendar is not None else [])]
     if any(v.kind == "arr1" and not v.items for v in described):
         return call_level("#VALUE!", "SHAPE_UNSUPPORTED")
+    # Stage 3: Convention, one cell or element, read before Calendar.
+    token = read_convention_setting(convention_in)
+    if isinstance(token, Outcome):
+        return token
     # Stage 3: Calendar, its capacity first, then its elements, then its rows.
     joint = business.Joint("NONE")
     if calendar is not None:
@@ -996,7 +1061,7 @@ def evaluate_business(spec: Spec, args: list[Val], context: str) -> Outcome:
     closed = read_weekend(unwrap(weekend_in), context)
     if isinstance(closed, Fail):
         return call_level(closed.error, closed.condition)
-    controls: list[Any] = [Setting(joint, closed)]
+    controls: list[Any] = [Setting(joint, closed), token]
     # Stage 3: the resolved shape, then the capacity, then the values are read.
     shapes = {shape for shape in map(shape_of, values) if shape is not None}
     if len(shapes) > 1:

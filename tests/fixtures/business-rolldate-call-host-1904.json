@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-call-host-1904",
+  "synthetic": true,
+  "description": "A worksheet caller in a 1904 workbook.",
+  "category": "invalid",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "ws1904",
+  "arguments": [
+    "date:2026-12-25",
+    "str:\"F\"",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

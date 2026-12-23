@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-calendar-blank",
+  "synthetic": true,
+  "description": "Calendar is Empty, which names no calendar: SETTING_BLANK.",
+  "category": "invalid",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-25",
+    "str:\"F\"",
+    "empty",
+    "num:1"
+  ]
+}

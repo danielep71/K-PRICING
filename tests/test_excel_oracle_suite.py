@@ -81,15 +81,17 @@ class ExcelOracleSuiteTest(unittest.TestCase):
         for path in (ROOT / "tests/expected").glob("*.json"):
             expected = json.loads(path.read_text(encoding="utf-8"))
             for output in expected.get("outputs", []):
-                if output["reference"]["source"] in ("IMPL-01", "IMPL-02"):
+                if output["reference"]["source"] in ("IMPL-01", "IMPL-02", "IMPL-03"):
                     cited[expected["fixture"]] = output
         self.assertEqual(sorted(cited), sorted(covered))
         for case_id, output in cited.items():
             with self.subTest(case=case_id):
                 case = covered[case_id]
                 # WORKDAY.INTL and NETWORKDAYS.INTL computed the business-day values in a
-                # later run than the date functions (#91), so they cite their own source.
-                source = "IMPL-02" if ".INTL(" in case["formula"] else "IMPL-01"
+                # later run than the date functions (#91), and the rolls in a later run
+                # and build still (#92), so each cites its own source.
+                source = ("IMPL-03" if case_id.startswith("business-rolldate-")
+                          else "IMPL-02" if ".INTL(" in case["formula"] else "IMPL-01")
                 self.assertEqual(output["reference"]["source"], source)
                 self.assertEqual(output["reference"]["class"], "independent")
                 self.assertEqual(output["reference"]["locator"],

@@ -119,6 +119,19 @@ Use only the categories an entry needs.
   group of the **Functions** menus; the VBA suite `business-days` calls it
   as a worksheet would
   ([#92](https://github.com/danielep71/K-PRICING/issues/92)).
+- 95 worksheet-function cases of `KPR_Dates_RollDate`, derived by the
+  reference model of the date layer, which now reads `Convention` before
+  `Calendar`: every convention and alias, the modified conventions at month
+  ends and on a month with no business day, the edges of the coverage and
+  the window, every condition of every argument, the order of the call's
+  stages and three worksheet callers; the completeness policy now requires
+  them. The Excel oracle computes 33 of them again with `WORKDAY.INTL`, and with
+  `MONTH` and `IF` for a modified convention; both suites pass in Excel.
+  `IMPL-03` in the source register is Excel's `WORKDAY.INTL`, `MONTH` and
+  `IF`, in Excel 16.0 build 20625, 64-bit: the 33 values the oracle
+  confirmed are `independent`, each citing `IMPL-03`, its formula, the
+  passing run and the step of its contract; the other 62 stay
+  `illustrative` ([#92](https://github.com/danielep71/K-PRICING/issues/92)).
 - Five business-day worksheet functions in the facade
   `KPR_DATES_BUSINESS_DAYS`: `KPR_Dates_IsWeekend`, `KPR_Dates_IsHoliday`,
   `KPR_Dates_IsBusinessDay`, `KPR_Dates_AddBusinessDays` and

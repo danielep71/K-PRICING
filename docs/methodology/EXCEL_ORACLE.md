@@ -61,6 +61,7 @@ holiday list as an array constant of serials, `{46381,46382}`.
 | `KPR_Dates_IsBusinessDay` | `NETWORKDAYS.INTL(d,d,w,H)=1` | |
 | `KPR_Dates_AddBusinessDays` | `WORKDAY.INTL(d,n,w,H)` | `CALC-13` step 4 |
 | `KPR_Dates_BusinessDaysBetween` | `NETWORKDAYS.INTL(s,e,w,H)-NETWORKDAYS.INTL(s,s,w,H)`, with `+` when `s` is after `e` | `CALC-14` step 5: `NETWORKDAYS.INTL` counts both ends |
+| `KPR_Dates_RollDate` | `FOLLOWING`: `F` = `WORKDAY.INTL(d-1,1,w,H)`; `PRECEDING`: `P` = `WORKDAY.INTL(d+1,-1,w,H)`; `MODFOLLOWING`: `IF(MONTH(F)=MONTH(d),F,P)`; `MODPRECEDING`: `IF(MONTH(P)=MONTH(d),P,F)` | `CALC-15` steps 2 to 5 and 8; not for `NONE` |
 
 `H` is the calendar as a list of holidays ([validation plan](VALIDATION_PLAN.md#business-day-coverage)):
 the dates of a user list, and the holidays that a built-in calendar closes
@@ -96,7 +97,12 @@ case is excluded, with its reason, when:
 - it asks `KPR_Dates_IsHoliday` about a built-in calendar, whose holidays the
   publishers' lists check;
 - its formula is longer than the 255 characters that `Worksheet.Evaluate`
-  reads, as a holiday list over many years makes it.
+  reads, as a holiday list over many years makes it;
+- it asks `KPR_Dates_RollDate` for the convention `NONE`, which returns its
+  date unchanged;
+- a walk of its identity, or the day before or after its date, leaves the
+  window or the coverage, where `WORKDAY.INTL` fails or the date layer
+  returns its own condition.
 
 <!-- excel-oracle-coverage:start -->
 | Function | Covered | Excluded |
@@ -128,20 +134,23 @@ case is excluded, with its reason, when:
 | `KPR_Dates_IsBusinessDay` | 9 | 33 |
 | `KPR_Dates_AddBusinessDays` | 34 | 45 |
 | `KPR_Dates_BusinessDaysBetween` | 28 | 44 |
-| `KPR_Dates_RollDate` | 0 | 0 |
-| **Total** | **516** | **1409** |
+| `KPR_Dates_RollDate` | 33 | 62 |
+| **Total** | **549** | **1471** |
 
 | Reason a case is excluded | Cases |
 | --- | --- |
-| A 1904 workbook: the refusal is the date layer's own rule | 55 |
+| A 1904 workbook: the refusal is the date layer's own rule | 56 |
 | No Excel worksheet function computes it | 508 |
-| An expected error: Excel has no such condition | 685 |
-| A text input: Excel converts text by the regional settings | 50 |
-| An array input: the oracle evaluates one value per case | 76 |
-| A fractional number or a date with a time | 10 |
+| An expected error: Excel has no such condition | 736 |
+| A text input: Excel converts text by the regional settings | 51 |
+| An array input: the oracle evaluates one value per case | 77 |
+| A fractional number or a date with a time | 11 |
+| An input of another type, which Excel converts differently | 1 |
 | Year 1900, which Excel counts as a leap year | 6 |
 | A holiday test of a built-in calendar, whose holidays the publishers' lists check | 18 |
 | A formula longer than the 255 characters that Evaluate reads | 1 |
+| The convention NONE, which returns its date unchanged | 3 |
+| A roll whose identity steps beyond the window or the coverage, where WORKDAY.INTL fails | 3 |
 <!-- excel-oracle-coverage:end -->
 
 ## What it proves
@@ -159,8 +168,11 @@ new passing run. The holdouts of `ACC-02` to `ACC-20` hold only covered cases.
 The covered business-day cases cite `IMPL-02`, Excel's `WORKDAY.INTL` and
 `NETWORKDAYS.INTL`, which computed them in the Excel run of `b9a79da`
 ([#91](https://github.com/danielep71/K-PRICING/issues/91));
-`tests/test_excel_oracle_suite.py` holds them to `IMPL-02` and the other
-covered cases to `IMPL-01`. A case keeps the step its expected value names,
+The covered cases of `KPR_Dates_RollDate` cite `IMPL-03`, Excel's
+`WORKDAY.INTL`, `MONTH` and `IF`, which computed them in the Excel run of
+`e7b888a` ([#92](https://github.com/danielep71/K-PRICING/issues/92)).
+`tests/test_excel_oracle_suite.py` holds them to `IMPL-03`, the other
+business-day cases to `IMPL-02` and the other covered cases to `IMPL-01`. A case keeps the step its expected value names,
 such as the identity with `WORKDAY.INTL` of `CALC-13` step 4; the generator
 gives a step only to a case that names none, and the test checks that the
 step is one of its function's contract.

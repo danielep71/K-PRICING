@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-datein-input-blank",
+  "synthetic": true,
+  "description": "DateIn is Empty.",
+  "category": "invalid",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "empty",
+    "str:\"F\"",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

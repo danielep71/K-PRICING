@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-datein-date-type-rejected",
+  "synthetic": true,
+  "description": "DateIn is a Boolean.",
+  "category": "invalid",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "bool:TRUE",
+    "str:\"F\"",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

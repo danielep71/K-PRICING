@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-alias-mp",
+  "synthetic": true,
+  "description": "The convention written 'MP' on 26 December under EUTA.",
+  "category": "nominal",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-26",
+    "str:\"MP\"",
+    "str:\"EUTA\""
+  ]
+}
