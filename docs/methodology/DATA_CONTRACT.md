@@ -486,15 +486,10 @@ argument's conditions, `SETTING_BLANK` for `Calendar` and
 `WEEKEND_NO_BUSINESS_DAY` joined it with the business-day core
 ([#91](https://github.com/danielep71/K-PRICING/issues/91)); the convention
 argument's conditions and `SETTING_NOT_SCALAR` with the roll core
-([#92](https://github.com/danielep71/K-PRICING/issues/92)). The condition
-below joins that table in the change that implements it, with its
-identifier, error and level unchanged
-([#93](https://github.com/danielep71/K-PRICING/issues/93)). Until then it is
-planned and no code returns it:
-
-| Condition | When | Error | Level |
-| --- | --- | --- | --- |
-| `HOLIDAYS_NONE` | `KPR_Dates_Holidays` with no holiday from `StartDate` to `EndDate`, or with `StartDate` after `EndDate` | `#N/A` | Call |
+([#92](https://github.com/danielep71/K-PRICING/issues/92));
+`HOLIDAYS_NONE` with the listing core
+([#93](https://github.com/danielep71/K-PRICING/issues/93)), with the
+identifier, error and level that were planned for it.
 
 `CONTROL_TOKEN_UNKNOWN`, `CONTROL_TYPE_REJECTED`, `CONTROL_NOT_SCALAR` and
 `CONTROL_ERROR_PROPAGATED` keep their identifiers and also cover
@@ -581,6 +576,7 @@ cases and evidence can name what the Excel value cannot (Decision (#4)):
 | `CONVENTION_ERROR_PROPAGATED` | An Excel error passed as `Convention`, returned unchanged | The error passed in | Call |
 | `SETTING_BLANK` | `Calendar` or `Convention` omitted or blank, or a `Calendar` list with no code and no date | `#VALUE!` | Call |
 | `SETTING_NOT_SCALAR` | A `Convention` of more than one cell or element | `#VALUE!` | Call |
+| `HOLIDAYS_NONE` | `KPR_Dates_Holidays` with no holiday from `StartDate` to `EndDate`, or with `StartDate` after `EndDate` | `#N/A` | Call |
 
 <a id="internal-failures"></a>
 

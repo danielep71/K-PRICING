@@ -10,6 +10,8 @@ keep those literals honest without Excel:
   CALC-13 from the start to the end;
 - FOLLOWING and PRECEDING of CALC-15 are WORKDAY.INTL one day on from the day before or
   after, and a modified convention stays in the month whenever it can;
+- the holiday list of CALC-16 is, year by year, the closed days and names of every
+  built-in calendar, and a holiday named alike by several calendars is named once;
 - every literal call of the suite's text helpers, with its expected text, equals the
   reference.
 """
@@ -28,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests" / "derivations"))
 
 import business_day_reference as reference  # noqa: E402
+import calendar_reference  # noqa: E402
 
 SUITE = ROOT / "tests/modules/TEST_CoreBusinessDays.bas"
 
@@ -51,7 +54,7 @@ NETWORKDAYS_INTL_EXAMPLES: tuple[tuple[dt.date, dt.date, Weekend, list[dt.date],
 )
 
 HELPERS = ("WeekendText", "HolidayText", "BusinessText", "AddText", "BetweenText",
-           "ConventionText", "RollText")
+           "ConventionText", "RollText", "NameText", "ListText")
 # The helpers whose case also passes values that are not literals: types and Empty.
 TYPED = ("WeekendText", "ConventionText")
 ASSERTION = re.compile(
@@ -115,6 +118,13 @@ def recompute(helper: str, args: list[Any]) -> str:
         return mark(reference.convention_text(args[0]))
     if helper == "RollText":
         return mark(reference.roll_date(*args))
+    if helper == "NameText":
+        return mark(reference.holiday_name(*args))
+    if helper == "ListText":
+        rows = reference.holidays(*args)
+        if isinstance(rows, str):
+            return mark(rows)
+        return "|".join(f"{day}={name}" for day, name in rows)
     return mark(reference.business_days_between(*args))
 
 
@@ -205,6 +215,29 @@ class RollContractTest(unittest.TestCase):
                 self.assertEqual(reference.roll_date(spec, iso, "NONE", weekend), iso)
 
 
+class ListingContractTest(unittest.TestCase):
+    """CALC-16 on the reference: the list is the calendars' closed days, named once."""
+
+    def test_the_list_of_a_year_is_the_calendars_closed_days(self) -> None:
+        for code in ("EUTA", "USNY", "USGS", "NYSE", "GBLO"):
+            for year in (2000, 2026, 2100, 2199):
+                with self.subTest(code=code, year=year):
+                    rows = reference.holidays(code, f"{year}-01-01", f"{year}-12-31")
+                    expected = [(day.isoformat(), name) for day, name
+                                in calendar_reference.closed_days(code, year)]
+                    self.assertEqual(rows, expected)
+
+    def test_a_holiday_of_several_calendars_is_named_once(self) -> None:
+        self.assertEqual(reference.holiday_name("USNY|USGS|NYSE", "2027-02-15"),
+                         "Washington's Birthday")
+        self.assertEqual(reference.holiday_name("USNY|GBLO", "2027-05-31"),
+                         "Memorial Day; Spring Bank Holiday")
+
+    def test_a_weekend_day_is_listed_only_when_it_is_a_holiday(self) -> None:
+        rows = reference.holidays("EUTA", "2026-12-24", "2026-12-27")
+        self.assertEqual(rows, [("2026-12-25", "Christmas Day"), ("2026-12-26", "Boxing Day")])
+
+
 class SuiteLiteralTest(unittest.TestCase):
     def test_every_literal_call_of_the_suite_is_the_reference(self) -> None:
         checked = {helper: 0 for helper in HELPERS}
@@ -226,6 +259,8 @@ class SuiteLiteralTest(unittest.TestCase):
         self.assertGreaterEqual(checked["BetweenText"], 35)
         self.assertGreaterEqual(checked["ConventionText"], 28)
         self.assertGreaterEqual(checked["RollText"], 75)
+        self.assertGreaterEqual(checked["NameText"], 25)
+        self.assertGreaterEqual(checked["ListText"], 17)
 
     def test_the_suite_holds_the_published_examples(self) -> None:
         text = "\n".join(statements(SUITE))

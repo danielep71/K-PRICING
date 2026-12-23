@@ -132,6 +132,17 @@ Use only the categories an entry needs.
   confirmed are `independent`, each citing `IMPL-03`, its formula, the
   passing run and the step of its contract; the other 62 stay
   `illustrative` ([#92](https://github.com/danielep71/K-PRICING/issues/92)).
+- The holiday names and lists of `CALC-16` in the business-day core: the
+  name of the holiday on a date, its different names joined with `; ` in the
+  order the calendars are given, a user holiday's description or
+  `User holiday`, and the holidays between two dates with their names, with
+  the condition `HOLIDAYS_NONE` in the
+  [conditions table](docs/methodology/DATA_CONTRACT.md#conditions). A user
+  holiday list takes its place in that order at its first holiday. The VBA
+  suite `core-business-days` tests it against the reference, which lists
+  the holidays day by day, and checks the list of every built-in calendar,
+  year by year, against `CORE_Calendars`; the worksheet functions follow
+  ([#93](https://github.com/danielep71/K-PRICING/issues/93)).
 - Five business-day worksheet functions in the facade
   `KPR_DATES_BUSINESS_DAYS`: `KPR_Dates_IsWeekend`, `KPR_Dates_IsHoliday`,
   `KPR_Dates_IsBusinessDay`, `KPR_Dates_AddBusinessDays` and

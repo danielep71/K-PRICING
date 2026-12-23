@@ -53,14 +53,14 @@ Option Private Module
 '     unchanged without passing through this module. ErrForCondition refuses
 '     the propagation conditions so that a discarded incoming error cannot be
 '     hidden behind a new one
-'   - ErrNA serves the two host conditions and CALENDAR_COVERAGE only. It is
-'     the same Excel value as an #N/A passed in; the condition identifier
-'     tells them apart
+'   - ErrNA serves the two host conditions, CALENDAR_COVERAGE and
+'     HOLIDAYS_NONE only. It is the same Excel value as an #N/A passed in; the
+'     condition identifier tells them apart
 '   - Option Private Module keeps every member out of the Excel function list.
 '     Nothing here is supported API
 '
 ' UPDATED
-'   2026-12-21
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -157,6 +157,9 @@ Option Private Module
         'Setting conditions
         cdSettingBlank = 90             'SETTING_BLANK
         cdSettingNotScalar = 91         'SETTING_NOT_SCALAR
+
+        'Listing conditions
+        cdHolidaysNone = 95             'HOLIDAYS_NONE
     End Enum
 
 
@@ -336,8 +339,8 @@ Public Function ErrForCondition(ByVal Condition As KPRCondition) As Variant
 '   - Contract-invalid input conditions map to #VALUE!
 '   - Well-formed input whose answer does not exist or leaves the domain maps
 '     to #NUM!
-'   - The two host date-system conditions and a date outside a calendar's
-'     coverage map to #N/A
+'   - The two host date-system conditions, a date outside a calendar's
+'     coverage and a holiday list with no row map to #N/A
 '   - Anything else raises
 '
 ' ERROR POLICY
@@ -356,12 +359,12 @@ Public Function ErrForCondition(ByVal Condition As KPRCondition) As Variant
 '   ErrValue, ErrNum, ErrNA. Data contract: Function arguments, Conditions
 '
 ' NOTES
-'   - The two host conditions and CALENDAR_COVERAGE are the only #N/A the
-'     library produces. A propagated incoming #N/A never passes through this
+'   - The two host conditions, CALENDAR_COVERAGE and HOLIDAYS_NONE are the
+'     only #N/A the library produces. A propagated incoming #N/A never passes through this
 '     mapper
 '
 ' UPDATED
-'   2026-12-21
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -408,7 +411,8 @@ Public Function ErrForCondition(ByVal Condition As KPRCondition) As Variant
             'Result unavailable in this host configuration or calendar
             Case cdHostDate1904, _
                 cdHostUnresolved, _
-                cdCalendarCoverage
+                cdCalendarCoverage, _
+                cdHolidaysNone
                 ErrForCondition = ErrNA()
 
             'Success sentinel, propagation conditions and unknown codes
@@ -455,7 +459,7 @@ Public Function ConditionName(ByVal Condition As KPRCondition) As String
 '   None
 '
 ' UPDATED
-'   2026-12-21
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -549,6 +553,8 @@ Public Function ConditionName(ByVal Condition As KPRCondition) As String
                 ConditionName = "SETTING_BLANK"
             Case cdSettingNotScalar
                 ConditionName = "SETTING_NOT_SCALAR"
+            Case cdHolidaysNone
+                ConditionName = "HOLIDAYS_NONE"
             Case Else
                 ConditionName = vbNullString
         End Select

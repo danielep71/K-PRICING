@@ -53,7 +53,7 @@ def enum_members() -> dict[str, int]:
 class ConditionRegistryTest(unittest.TestCase):
     def test_the_enum_mirrors_the_registry(self) -> None:
         members = enum_members()
-        self.assertEqual(len(registry()), 43)
+        self.assertEqual(len(registry()), 44)
         # cdNone is the success sentinel: success has no identifier.
         self.assertEqual({identifier_of(name) for name in members if name != "cdNone"},
                          set(registry()))

@@ -39,10 +39,11 @@ Option Explicit
 '     1. TryAddCode and AddHoliday, once per code and user holiday read;
 '     2. SetWeekend, once;
 '     3. the queries: HasBuiltIn, IsBlank, IsCovered, FirstDay, LastDay,
-'        OpenPerWeek, IsWeekend, IsHoliday, HolidayLabel and
-'        CountBusinessDays.
+'        OpenPerWeek, IsWeekend, IsHoliday, HolidayLabel,
+'        CountBusinessDays, HolidayName and ListHolidays.
 '   The first query sorts the user holidays and removes repeated dates. A
-'   covered year's closed days are built the first time a query needs them.
+'   covered year's closed days are built the first time a query needs them,
+'   and their names the first time HolidayName or ListHolidays needs them.
 '
 ' ERROR POLICY
 '   No member raises to its caller: TryAddCode returns False with a
@@ -53,7 +54,7 @@ Option Explicit
 ' DEPENDENCIES
 '   CORE_Calendars (TryResolveCalendar, TryClosedDays, the coverage years),
 '   CORE_Dates.DayOfWeek, CORE_Parse (the window), CORE_Err. No Excel object
-'   model. Contracts: CALC-11 to CALC-14 of
+'   model. Contracts: CALC-11 to CALC-16 of
 '   docs/methodology/CALCULATION_CONTRACTS.md; the calendar and weekend
 '   arguments of docs/methodology/DATA_CONTRACT.md
 '
@@ -65,9 +66,11 @@ Option Explicit
 '     holiday on the weekend is never subtracted twice
 '   - NONE is a code that adds nothing: a calendar of NONE alone is not
 '     blank, has no built-in calendar and covers the whole window
+'   - The user list takes its place in the order of the calendars at its
+'     first holiday, after the codes read before it (CALC-16 step 4)
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -78,6 +81,12 @@ Option Explicit
 
     'The days of a week, Monday first
     Private Const DAYS_PER_WEEK     As Long = 7            'Days in a week
+
+    'The separator of the names of one day (CALC-16 step 4)
+    Private Const NAME_SEPARATOR    As String = "; "       'Joins the names of one day
+
+    'The name of a user holiday without a description (CALC-16 step 3)
+    Private Const USER_HOLIDAY_NAME As String = "User holiday" 'Name without a description
 
 '------------------------------------------------------------------------------
 ' PRIVATE VARIABLES
@@ -90,6 +99,7 @@ Option Explicit
     Private mUserLabels()       As String       'Description of each user holiday
     Private mUserCount          As Long         'User holidays held
     Private mUserSorted         As Boolean      'User holidays sorted and unique
+    Private mUserRank           As Long         'Codes held when the first user holiday was read
 
     'The weekend and the lists that depend on it
     Private mWeekend()          As Boolean      'Closed weekdays, Monday = 1
@@ -102,6 +112,8 @@ Option Explicit
     Private mYearBuilt()        As Boolean      'Year built, by year
     Private mYearClosed()       As Variant      'Every closed day of the year, sorted
     Private mYearOpenClosed()   As Variant      'Closed days off the weekend, sorted
+    Private mYearNamed()        As Boolean      'Names built, by year
+    Private mYearNames()        As Variant      'Name of each closed day of the year
 
 
 '
@@ -229,7 +241,7 @@ Public Sub AddHoliday( _
 '   date
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -240,8 +252,10 @@ Public Sub AddHoliday( _
 '------------------------------------------------------------------------------
 ' ADD HOLIDAY
 '------------------------------------------------------------------------------
-    'Grow the list when it is full
+    'Grow the list when it is full; the first holiday places the list among
+    'the codes
         If mUserCount = 0 Then
+            mUserRank = mCodeCount
             ReDim mUserDays(1 To 16)
             ReDim mUserLabels(1 To 16)
         ElseIf mUserCount = UBound(mUserDays) Then
@@ -897,6 +911,222 @@ Public Function CountBusinessDays( _
 
 End Function
 
+Public Function HolidayName(ByVal DateIn As Date) As String
+
+'
+'------------------------------------------------------------------------------
+'                          NAME THE HOLIDAY ON A DATE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the name of the holiday on a date, joined over the calendars
+'   of the joint calendar that close it.
+'
+' WHY THIS EXISTS
+'   CALC-16 steps 3 and 4: KPR_Dates_HolidayName returns a built-in
+'   holiday's name, a user holiday's description or User holiday, and joins
+'   the different names of several calendars with "; ", in the order the
+'   calendars are given.
+'
+' INPUTS
+'   DateIn
+'     A covered date inside the window (IsCovered is True).
+'
+' RETURNS
+'   String
+'     The joined names, or an empty string when the joint calendar does not
+'     close DateIn.
+'
+' BEHAVIOR
+'   With a built-in calendar, looks the date up in the named closed days of
+'   its year, building them the first time; otherwise in the user holidays.
+'
+' ERROR POLICY
+'   None. A date outside the coverage is a precondition failure, checked by
+'   the caller with IsCovered.
+'
+' DEPENDENCIES
+'   PrepareUserDays, BuildNames, FindDay, UserName
+'
+' NOTES
+'   A weekend day that no calendar closes has no name: membership does not
+'   depend on the weekend (CALC-11 step 4)
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "CJointCalendar.HolidayName"
+
+    Dim YearIn      As Long     'The date's year
+    Dim Days()      As Long     'Closed days of the year
+    Dim NameList()  As String   'Their names
+    Dim Position    As Long     'Position of the date, 0 when absent
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Prepare the user holidays once
+        PrepareUserDays
+        HolidayName = vbNullString
+    'A built-in calendar: the named closed days of the year, built once
+        If mCodeCount > 0 Then
+            YearIn = VBA.Year(DateIn)
+            BuildNames YearIn
+            If VBA.IsArray(mYearClosed(YearIn)) Then
+                Days = mYearClosed(YearIn)
+                NameList = mYearNames(YearIn)
+                Position = FindDay(Days, UBound(Days), VBA.CLng(DateIn))
+                If Position > 0 Then HolidayName = NameList(Position)
+            End If
+    'A user list alone: the user holidays
+        Else
+            Position = FindDay(mUserDays, mUserCount, VBA.CLng(DateIn))
+            If Position > 0 Then HolidayName = UserName(Position)
+        End If
+
+End Function
+
+Public Function ListHolidays( _
+    ByVal FromDate As Date, _
+    ByVal ToDate As Date, _
+    ByRef Dates() As Date, _
+    ByRef NameList() As String) As Long
+'
+'------------------------------------------------------------------------------
+'                     LIST THE HOLIDAYS BETWEEN TWO DATES
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Lists, in ascending order, the days from one date to another that the
+'   joint calendar closes, with their names.
+'
+' WHY THIS EXISTS
+'   CALC-16 step 5: KPR_Dates_Holidays returns every date from StartDate to
+'   EndDate, both included, that CALC-11 closes, with its name; a weekend
+'   day is listed only when it is a holiday.
+'
+' INPUTS
+'   FromDate
+'     The first day, covered and inside the window.
+'
+'   ToDate
+'     The last day, covered and inside the window.
+'
+'   Dates (ByRef, output)
+'     Assigned when the result is not 0: a new array (1 To count) of the
+'     holidays, each once, in ascending order.
+'
+'   NameList (ByRef, output)
+'     Assigned when the result is not 0: a new array (1 To count), the name
+'     of each holiday, as HolidayName returns it.
+'
+' RETURNS
+'   Long
+'     The number of holidays listed: 0 when ToDate is before FromDate or no
+'     day between them is closed.
+'
+' BEHAVIOR
+'   With a built-in calendar, counts the closed days of each year of the
+'   range, then copies them with their names; otherwise copies the user
+'   holidays of the range.
+'
+' ERROR POLICY
+'   None. A date outside the coverage is a precondition failure, checked by
+'   the caller with IsCovered; the coverage is one run of years, so the two
+'   ends cover every day between them.
+'
+' DEPENDENCIES
+'   PrepareUserDays, BuildNames, CountBetween, UserName,
+'   CORE_BusinessDays.LowerBound
+'
+' NOTES
+'   The count is taken before any array is sized, so that the caller can
+'   refuse a list too long to return
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "CJointCalendar.ListHolidays"
+
+    Dim FromSerial  As Long     'FromDate, as a serial
+    Dim ToSerial    As Long     'ToDate, as a serial
+    Dim YearIn      As Long     'Year being counted or copied
+    Dim Days()      As Long     'Closed days of the year
+    Dim DayNames()  As String   'Their names
+    Dim Total       As Long     'Holidays in the range
+    Dim Copied      As Long     'Holidays copied
+    Dim First       As Long     'First position inside the range
+    Dim Position    As Long     'Position being copied
+    Dim DaySerial   As Long     'Day being copied, as a serial
+
+'------------------------------------------------------------------------------
+' COUNT HOLIDAYS
+'------------------------------------------------------------------------------
+    'An empty range lists nothing
+        PrepareUserDays
+        ListHolidays = 0
+        FromSerial = VBA.CLng(FromDate)
+        ToSerial = VBA.CLng(ToDate)
+        If ToSerial < FromSerial Then Exit Function
+    'A built-in calendar: the closed days of each year, built once
+        Total = 0
+        If mCodeCount > 0 Then
+            For YearIn = VBA.Year(FromDate) To VBA.Year(ToDate)
+                BuildNames YearIn
+                If VBA.IsArray(mYearClosed(YearIn)) Then
+                    Days = mYearClosed(YearIn)
+                    Total = Total + CountBetween(Days, UBound(Days), FromSerial, ToSerial)
+                End If
+            Next YearIn
+    'A user list alone: the user holidays
+        Else
+            Total = CountBetween(mUserDays, mUserCount, FromSerial, ToSerial)
+        End If
+        If Total = 0 Then Exit Function
+
+'------------------------------------------------------------------------------
+' COPY HOLIDAYS
+'------------------------------------------------------------------------------
+    'Size the lists once
+        ReDim Dates(1 To Total)
+        ReDim NameList(1 To Total)
+        Copied = 0
+    'A built-in calendar: the named closed days of each year in the range
+        If mCodeCount > 0 Then
+            For YearIn = VBA.Year(FromDate) To VBA.Year(ToDate)
+                If VBA.IsArray(mYearClosed(YearIn)) Then
+                    Days = mYearClosed(YearIn)
+                    DayNames = mYearNames(YearIn)
+                    First = CORE_BusinessDays.LowerBound(Days, UBound(Days), FromSerial)
+                    For Position = First To UBound(Days)
+                        DaySerial = Days(Position)
+                        If DaySerial > ToSerial Then Exit For
+                        Copied = Copied + 1
+                        Dates(Copied) = VBA.CDate(DaySerial)
+                        NameList(Copied) = DayNames(Position)
+                    Next Position
+                End If
+            Next YearIn
+    'A user list alone: the user holidays in the range
+        Else
+            First = CORE_BusinessDays.LowerBound(mUserDays, mUserCount, FromSerial)
+            For Position = First To First + Total - 1
+                DaySerial = mUserDays(Position)
+                Copied = Copied + 1
+                Dates(Copied) = VBA.CDate(DaySerial)
+                NameList(Copied) = UserName(Position)
+            Next Position
+        End If
+        ListHolidays = Total
+
+End Function
+
 '
 '------------------------------------------------------------------------------
 '
@@ -1077,7 +1307,7 @@ Private Sub BuildYear(ByVal YearIn As Long)
 '   forgets them
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1107,6 +1337,8 @@ Private Sub BuildYear(ByVal YearIn As Long)
             ReDim mYearBuilt(CORE_Calendars.COVERAGE_FIRST_YEAR To CORE_Calendars.COVERAGE_LAST_YEAR)
             ReDim mYearClosed(CORE_Calendars.COVERAGE_FIRST_YEAR To CORE_Calendars.COVERAGE_LAST_YEAR)
             ReDim mYearOpenClosed(CORE_Calendars.COVERAGE_FIRST_YEAR To CORE_Calendars.COVERAGE_LAST_YEAR)
+            ReDim mYearNamed(CORE_Calendars.COVERAGE_FIRST_YEAR To CORE_Calendars.COVERAGE_LAST_YEAR)
+            ReDim mYearNames(CORE_Calendars.COVERAGE_FIRST_YEAR To CORE_Calendars.COVERAGE_LAST_YEAR)
             mYearsSized = True
         End If
         If mYearBuilt(YearIn) Then Exit Sub
@@ -1159,6 +1391,235 @@ Private Sub BuildYear(ByVal YearIn As Long)
         End If
 
 End Sub
+
+Private Sub BuildNames(ByVal YearIn As Long)
+
+'
+'------------------------------------------------------------------------------
+'                    NAME THE CLOSED DAYS OF A COVERED YEAR
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Builds the name of each closed day of a covered year, aligned with the
+'   closed days that BuildYear lists.
+'
+' WHY THIS EXISTS
+'   CALC-16 steps 3 to 5: a day closed by several calendars has their
+'   different names joined with "; ", in the order the calendars are given.
+'   Only the listing functions need names, so the business-day functions
+'   never pay for them.
+'
+' INPUTS
+'   YearIn
+'     A year of the coverage, with a built-in calendar held.
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Builds the year's closed days, then, once per year, visits the
+'   calendars in the order given: each built-in calendar's named days from
+'   CORE_Calendars.TryClosedDays, and the user list at the place of its
+'   first holiday. Each name is added to its day once.
+'
+' ERROR POLICY
+'   None. A covered year lists every built-in calendar.
+'
+' DEPENDENCIES
+'   BuildYear, AddName, UserName, FindDay, CORE_Calendars.TryClosedDays
+'
+' NOTES
+'   Names are joined with vbNullChar while they are built, so that a name
+'   that holds "; " is never mistaken for two; the separator becomes "; "
+'   at the end
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "CJointCalendar.BuildNames"
+
+    Dim Days()      As Long         'Closed days of the year
+    Dim Count       As Long         'Closed days of the year
+    Dim NameList()  As String       'Name of each closed day
+    Dim Slot        As Long         'Place in the order the calendars are given
+    Dim Dates()     As Date         'Closed days of one built-in calendar
+    Dim DayNames()  As String       'Their names
+    Dim DayCount    As Long         'Closed days of one built-in calendar
+    Dim Condition   As KPRCondition 'Condition of a failed list
+    Dim DayIndex    As Long         'Day being named
+    Dim YearStart   As Long         'First day of the year, as a serial
+    Dim YearEnd     As Long         'Last day of the year, as a serial
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Build the closed days first, and the names once per year
+        BuildYear YearIn
+        If mYearNamed(YearIn) Then Exit Sub
+        mYearNamed(YearIn) = True
+        mYearNames(YearIn) = Empty
+        If Not VBA.IsArray(mYearClosed(YearIn)) Then Exit Sub
+        Days = mYearClosed(YearIn)
+        Count = UBound(Days)
+        ReDim NameList(1 To Count)
+        YearStart = VBA.CLng(VBA.DateSerial(YearIn, 1, 1))
+        YearEnd = VBA.CLng(VBA.DateSerial(YearIn, 12, 31))
+
+'------------------------------------------------------------------------------
+' NAME DAYS
+'------------------------------------------------------------------------------
+    'Visit the calendars in the order given: the user list after the codes
+    'read before its first holiday
+        For Slot = 1 To mCodeCount + 1
+            If mUserCount > 0 And Slot = mUserRank + 1 Then
+                For DayIndex = CORE_BusinessDays.LowerBound(mUserDays, mUserCount, YearStart) To mUserCount
+                    If mUserDays(DayIndex) > YearEnd Then Exit For
+                    AddName NameList, FindDay(Days, Count, mUserDays(DayIndex)), UserName(DayIndex)
+                Next DayIndex
+            End If
+            If Slot <= mCodeCount Then
+                If CORE_Calendars.TryClosedDays(mCodes(Slot), YearIn, Dates, DayNames, DayCount, _
+                    Condition) Then
+                    For DayIndex = 1 To DayCount
+                        AddName NameList, FindDay(Days, Count, VBA.CLng(Dates(DayIndex))), _
+                            DayNames(DayIndex)
+                    Next DayIndex
+                End If
+            End If
+        Next Slot
+    'Join the names with the separator of the contract
+        For DayIndex = 1 To Count
+            NameList(DayIndex) = VBA.Replace(NameList(DayIndex), vbNullChar, NAME_SEPARATOR, 1, -1, _
+                vbBinaryCompare)
+        Next DayIndex
+        mYearNames(YearIn) = NameList
+
+End Sub
+
+Private Sub AddName( _
+    ByRef NameList() As String, _
+    ByVal Position As Long, _
+    ByVal NameIn As String)
+'
+'------------------------------------------------------------------------------
+'                          ADD A NAME TO A CLOSED DAY
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Appends a name to the names of one closed day, unless the day already
+'   has it.
+'
+' WHY THIS EXISTS
+'   CALC-16 step 4: a day closed by several calendars lists their
+'   different names once each.
+'
+' INPUTS
+'   NameList
+'     The names of the year's closed days, joined with vbNullChar.
+'
+'   Position
+'     The day's position in the year's closed days, 0 when absent.
+'
+'   NameIn
+'     The name to add.
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Sets the name of a day with none, or appends it after vbNullChar when
+'   the day does not hold it already.
+'
+' ERROR POLICY
+'   None.
+'
+' DEPENDENCIES
+'   None
+'
+' NOTES
+'   The names of a day are joined with vbNullChar until BuildNames replaces
+'   it, so that each name is compared whole
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "CJointCalendar.AddName"
+
+'------------------------------------------------------------------------------
+' ADD NAME
+'------------------------------------------------------------------------------
+    'A day not held, or a name the day already has, adds nothing
+        If Position <= 0 Then Exit Sub
+        If VBA.Len(NameList(Position)) = 0 Then
+            NameList(Position) = NameIn
+        ElseIf VBA.InStr(1, vbNullChar & NameList(Position) & vbNullChar, _
+            vbNullChar & NameIn & vbNullChar, vbBinaryCompare) = 0 Then
+            NameList(Position) = NameList(Position) & vbNullChar & NameIn
+        End If
+
+End Sub
+
+Private Function UserName(ByVal Position As Long) As String
+
+'
+'------------------------------------------------------------------------------
+'                             NAME A USER HOLIDAY
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the name of a sorted user holiday: its description, or
+'   User holiday when it has none.
+'
+' WHY THIS EXISTS
+'   CALC-16 step 3: a user holiday is named by its description, and one
+'   without a description by User holiday.
+'
+' INPUTS
+'   Position
+'     The position of the holiday in the sorted user list.
+'
+' RETURNS
+'   String
+'     The description of the first row that named the date, or
+'     USER_HOLIDAY_NAME.
+'
+' BEHAVIOR
+'   Returns the description when it is not empty.
+'
+' ERROR POLICY
+'   None. Position is a precondition, checked by the caller.
+'
+' DEPENDENCIES
+'   None
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "CJointCalendar.UserName"
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'The description, or the name of a user holiday without one
+        If VBA.Len(mUserLabels(Position)) = 0 Then
+            UserName = USER_HOLIDAY_NAME
+        Else
+            UserName = mUserLabels(Position)
+        End If
+
+End Function
 
 Private Sub AppendSerial( _
     ByRef Days() As Long, _
@@ -1380,7 +1841,7 @@ Private Sub Class_Initialize()
 '   Runs when the instance is created
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1396,6 +1857,7 @@ Private Sub Class_Initialize()
     'Saturday and Sunday, as Opt_Weekend 1
         mCodeCount = 0
         mUserCount = 0
+        mUserRank = 0
         mUserSorted = True
         ReDim Closed(1 To DAYS_PER_WEEK)
         Closed(6) = True
