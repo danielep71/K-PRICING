@@ -168,15 +168,14 @@ new passing run. The holdouts of `ACC-02` to `ACC-20` hold only covered cases.
 The covered business-day cases cite `IMPL-02`, Excel's `WORKDAY.INTL` and
 `NETWORKDAYS.INTL`, which computed them in the Excel run of `b9a79da`
 ([#91](https://github.com/danielep71/K-PRICING/issues/91));
-`tests/test_excel_oracle_suite.py` holds them to `IMPL-02` and the other
-covered cases to `IMPL-01`. A case keeps the step its expected value names,
+The covered cases of `KPR_Dates_RollDate` cite `IMPL-03`, Excel's
+`WORKDAY.INTL`, `MONTH` and `IF`, which computed them in the Excel run of
+`e7b888a` ([#92](https://github.com/danielep71/K-PRICING/issues/92)).
+`tests/test_excel_oracle_suite.py` holds them to `IMPL-03`, the other
+business-day cases to `IMPL-02` and the other covered cases to `IMPL-01`. A case keeps the step its expected value names,
 such as the identity with `WORKDAY.INTL` of `CALC-13` step 4; the generator
 gives a step only to a case that names none, and the test checks that the
 step is one of its function's contract.
-
-The covered cases of `KPR_Dates_RollDate` stay `illustrative` until an Excel
-run computes them ([#92](https://github.com/danielep71/K-PRICING/issues/92)):
-the test leaves them out of the cited values until then.
 
 The oracle says nothing about an excluded case, whose value stays
 `illustrative`, and both computations read a date as a serial of the 1900

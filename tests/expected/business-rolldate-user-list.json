@@ -9,12 +9,12 @@
       "rule": "CALC-15.2",
       "text": "date:2026-06-04",
       "reference": {
-        "class": "illustrative",
-        "source": null,
-        "locator": null,
-        "derivation": "Computed by the reference model of the date-layer and business-day contracts, which takes the holidays of the built-in calendars from tests/derivations/calendar_reference.py and rolls day by day as tests/derivations/business_day_reference.py does (#92)",
+        "class": "independent",
+        "source": "IMPL-03",
+        "locator": "excel-oracle case business-rolldate-user-list: WORKDAY.INTL(DATE(2026,6,2)-1,1,1,{46175,46176})",
+        "derivation": "Computed by Excel's worksheet functions as the formula of the locator, in the project suite excel-oracle (docs/methodology/EXCEL_ORACLE.md), in the Excel run of e7b888abe614, which passed (https://github.com/danielep71/K-PRICING/pull/117#issuecomment-7994044929); the reference model of the date-layer and business-day contracts gives the same value",
         "script": "tests/derivations/date_layer_reference.py",
-        "derived_by": "Daniele Penza",
+        "derived_by": "Microsoft Excel 16.0 build 20625, 64-bit",
         "reviewed_by": null,
         "date": "2026-12-23"
       }
