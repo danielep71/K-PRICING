@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-calendar-list-window",
+  "synthetic": true,
+  "description": "Calendar is a user holiday at serial 59, before the window.",
+  "category": "invalid",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-25",
+    "str:\"F\"",
+    "num:59",
+    "num:1"
+  ]
+}

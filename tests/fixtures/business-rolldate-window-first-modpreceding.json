@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-window-first-modpreceding",
+  "synthetic": true,
+  "description": "The window's first day, a closed Thursday: MODPRECEDING stays in the window.",
+  "category": "boundary",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "date:1900-03-01",
+    "str:\"MP\"",
+    "str:\"NONE\"",
+    "num:15"
+  ]
+}

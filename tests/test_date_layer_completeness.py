@@ -31,8 +31,11 @@ CATEGORIES = ("nominal", "boundary", "invalid")
 # Conditions of the call, whatever argument holds the shape.
 CALL_CONDITIONS = frozenset({"HOST_DATE1904", "SHAPE_UNSUPPORTED", "SHAPE_MISMATCH",
                              "CAPACITY_EXCEEDED"})
-# Conditions of the setting argument Calendar, read whole for the call.
-SETTING_CONDITIONS = frozenset({"SETTING_BLANK", "CALENDAR_UNKNOWN", "CALENDAR_TYPE_REJECTED",
+# Conditions of the setting arguments, Convention then Calendar, each read whole for the
+# call: a condition either can return counts for the first that fails.
+SETTING_CONDITIONS = frozenset({"SETTING_BLANK", "SETTING_NOT_SCALAR", "CONVENTION_UNKNOWN",
+                                "CONVENTION_TYPE_REJECTED", "CONVENTION_ERROR_PROPAGATED",
+                                "CALENDAR_UNKNOWN", "CALENDAR_TYPE_REJECTED",
                                 "CALENDAR_LIST_WINDOW", "CALENDAR_LIST_SHAPE",
                                 "CALENDAR_ERROR_PROPAGATED"})
 CALL = "call"
@@ -112,6 +115,24 @@ def first_failure(spec: object, items: list[object]) -> tuple[str, str] | None:
     return None
 
 
+def convention_holds(value: object) -> bool:
+    """Whether a Convention argument names a convention, so a later setting decides."""
+    if M.shape_of(value) is not None or M.holds_array(value):
+        return False
+    return not isinstance(M.read_convention(M.unwrap(value)), M.Fail)
+
+
+def failing_setting(spec: object, arguments: list[str]) -> str:
+    """The setting argument that fails first: Convention, unless it names one."""
+    names: list[str] = [name for name, _ in spec.setting]  # type: ignore[attr-defined]
+    width = len(spec.params)  # type: ignore[attr-defined]
+    if names[0] == "Convention" and len(names) > 1:
+        given = arguments[width] if len(arguments) > width else "missing"
+        if convention_holds(M.decode(given)):
+            return names[1]
+    return names[0]
+
+
 def attributed(function: str, arguments: list[str], status: str) -> set[tuple[str, str]]:
     """The (argument or level, condition) pairs a case's _status text covers."""
     spec = M.FUNCTIONS[function]
@@ -122,7 +143,7 @@ def attributed(function: str, arguments: list[str], status: str) -> set[tuple[st
         if condition in CALL_CONDITIONS:
             pairs.add((CALL, condition))
         elif condition in SETTING_CONDITIONS:
-            pairs |= {(name, condition) for name, _ in spec.setting}
+            pairs.add((failing_setting(spec, arguments), condition))
         elif condition.startswith("CONTROL_") or condition == "WEEKEND_NO_BUSINESS_DAY":
             pairs |= {(name, condition) for name, _ in spec.controls}
         else:
@@ -221,6 +242,17 @@ class CompletenessPolicyTest(unittest.TestCase):
         self.assertEqual(attributed("KPR_Dates_IsHoliday", ["date:1999-12-31", 'str:"EUTA"'],
                                     "CALENDAR_COVERAGE"),
                          {(RESULT, "CALENDAR_COVERAGE")})
+
+    def test_a_blank_setting_counts_for_the_first_setting_that_fails(self) -> None:
+        self.assertEqual(attributed("KPR_Dates_RollDate", ["date:2026-12-25", "empty",
+                                                           "empty"], "SETTING_BLANK"),
+                         {("Convention", "SETTING_BLANK")})
+        self.assertEqual(attributed("KPR_Dates_RollDate", ["date:2026-12-25", 'str:"MF"',
+                                                           "empty"], "SETTING_BLANK"),
+                         {("Calendar", "SETTING_BLANK")})
+        self.assertEqual(attributed("KPR_Dates_RollDate", ["date:2026-12-25", 'str:"MODF"',
+                                                           'str:"EUR"'], "CONVENTION_UNKNOWN"),
+                         {("Convention", "CONVENTION_UNKNOWN")})
 
 
 if __name__ == "__main__":

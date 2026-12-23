@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-calendar-shape-unsupported",
+  "synthetic": true,
+  "description": "An empty array as the calendar, found from its shape before the convention is read.",
+  "category": "invalid",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-25",
+    "str:\"F\"",
+    "arr1:[]",
+    "num:1"
+  ]
+}

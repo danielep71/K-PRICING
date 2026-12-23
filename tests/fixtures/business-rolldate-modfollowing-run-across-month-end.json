@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-modfollowing-run-across-month-end",
+  "synthetic": true,
+  "description": "A Saturday before a Sunday month end: the next business day is in June, so MODFOLLOWING goes back.",
+  "category": "boundary",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "date:2026-05-30",
+    "str:\"MF\"",
+    "str:\"GBLO\""
+  ]
+}

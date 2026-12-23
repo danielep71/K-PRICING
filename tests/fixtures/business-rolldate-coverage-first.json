@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-coverage-first",
+  "synthetic": true,
+  "description": "The coverage's first day, a holiday on a Saturday: MODPRECEDING goes forward without leaving the coverage.",
+  "category": "boundary",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "date:2000-01-01",
+    "str:\"MP\"",
+    "str:\"EUTA\""
+  ]
+}

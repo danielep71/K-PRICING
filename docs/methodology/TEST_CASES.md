@@ -159,7 +159,7 @@ variant, so an `invalid` case needs a `_status` text output in each variant.
 
 ## Worksheet-function cases
 
-The cases of the 27 worksheet functions of the date layer and the business
+The cases of the 28 worksheet functions of the date layer and the business
 days call a function, not a calculation over datasets. Their arguments are
 worksheet values, which the [fixture format](#fixture-format) cannot hold: an
 Excel error, `Empty`, a `Date`, an array, or a number where a date is expected.

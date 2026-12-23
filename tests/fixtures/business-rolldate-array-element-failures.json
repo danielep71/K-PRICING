@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-array-element-failures",
+  "synthetic": true,
+  "description": "Each element fails or passes on its own.",
+  "category": "invalid",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "arr2:1x3[date:2026-12-25;str:\"x\";date:1999-12-31]",
+    "str:\"F\"",
+    "str:\"EUTA\""
+  ]
+}

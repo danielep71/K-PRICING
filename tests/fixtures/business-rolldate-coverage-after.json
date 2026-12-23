@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-coverage-after",
+  "synthetic": true,
+  "description": "A date after the coverage: CALENDAR_COVERAGE.",
+  "category": "boundary",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "date:2200-01-01",
+    "str:\"F\"",
+    "str:\"EUTA\""
+  ]
+}

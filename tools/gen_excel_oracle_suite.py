@@ -58,8 +58,12 @@ REASON_1900 = "year 1900, which Excel counts as a leap year"
 REASON_BUILT_IN = ("a holiday test of a built-in calendar, whose holidays the publishers' "
                    "lists check")
 REASON_LONG = "a formula longer than the 255 characters that Evaluate reads"
+REASON_NONE = "the convention NONE, which returns its date unchanged"
+REASON_EDGE = ("a roll whose identity steps beyond the window or the coverage, where "
+               "WORKDAY.INTL fails")
 REASONS = (REASON_CONTEXT, REASON_FUNCTION, REASON_CONDITION, REASON_TEXT, REASON_ARRAY,
-           REASON_FRACTION, REASON_OTHER, REASON_1900, REASON_BUILT_IN, REASON_LONG)
+           REASON_FRACTION, REASON_OTHER, REASON_1900, REASON_BUILT_IN, REASON_LONG,
+           REASON_NONE, REASON_EDGE)
 
 header = base.header
 section = base.section
@@ -154,14 +158,29 @@ RULES = {
 }
 
 
-# The business-day functions (CALC-11 to CALC-14), with WORKDAY.INTL and
+# The business-day functions (CALC-11 to CALC-15), with WORKDAY.INTL and
 # NETWORKDAYS.INTL. A calendar is passed as its list of holidays: the dates of a
 # user list, and the holidays of a built-in calendar that the walk can reach,
 # from tests/derivations/calendar_reference.py. The oracle checks the walk and
 # the count; the publishers' lists check the holidays (VALIDATION_PLAN.md,
 # Business-day coverage).
 BUSINESS_FUNCTIONS = frozenset({"IsWeekend", "IsHoliday", "IsBusinessDay", "AddBusinessDays",
-                                "BusinessDaysBetween"})
+                                "BusinessDaysBetween", "RollDate"})
+# RollDate's identities, {d} the date, {w} the weekend and {h} the holidays: the next
+# business day after d - 1, the previous one before d + 1, and, for a modified
+# convention, the one in d's month (CALC-15 steps 2 to 5 and 8).
+ROLL_FOLLOWING = "WORKDAY.INTL({d}-1,1,{w}{h})"
+ROLL_PRECEDING = "WORKDAY.INTL({d}+1,-1,{w}{h})"
+ROLL_FORMULAS = {
+    "FOLLOWING": ROLL_FOLLOWING,
+    "PRECEDING": ROLL_PRECEDING,
+    "MODFOLLOWING": (f"IF(MONTH({ROLL_FOLLOWING})=MONTH({{d}}),{ROLL_FOLLOWING},"
+                     f"{ROLL_PRECEDING})"),
+    "MODPRECEDING": (f"IF(MONTH({ROLL_PRECEDING})=MONTH({{d}}),{ROLL_PRECEDING},"
+                     f"{ROLL_FOLLOWING})"),
+}
+ROLL_RULES = {"FOLLOWING": "CALC-15.2", "MODFOLLOWING": "CALC-15.3", "PRECEDING": "CALC-15.4",
+              "MODPRECEDING": "CALC-15.5"}
 EPOCH = __import__("datetime").date(1899, 12, 30)
 
 
@@ -254,8 +273,9 @@ def business_formula(fixture: dict[str, Any], expected: dict[str, Any],
         values.append(value)
     codes: set[str] = set()
     users: set[int] = set()
-    if spec.setting:
-        read = calendar_days(arguments[width], model)
+    names = [name for name, _ in spec.setting]
+    if "Calendar" in names:
+        read = calendar_days(arguments[width + names.index("Calendar")], model)
         if read[0] is None:
             return None, read[1]
         codes, users = read
@@ -271,8 +291,22 @@ def business_formula(fixture: dict[str, Any], expected: dict[str, Any],
     result = expected["outputs"][0]["text"]
     if result.startswith("date:"):
         days.append(model.dt.date.fromisoformat(result[5:]))
+    token = ""
+    if short == "RollDate":
+        token, reason = roll_convention(fixture, days, model)
+        if reason is not None:
+            return None, reason
     listed = holidays(codes, users, min(days), max(days), model)
     tail = ("," + "{" + ",".join(map(str, listed)) + "}") if listed else ""
+    text = business_identity(short, values, closed, tail, days, token)
+    if len(text) > FORMULA_LIMIT:
+        return None, REASON_LONG
+    return text, None
+
+
+def business_identity(short: str, values: list[str], closed: str, tail: str, days: list[Any],
+                      token: str) -> str:
+    """The formula of a covered business-day case, from its Excel arguments."""
     if short == "IsWeekend":
         text = f"NETWORKDAYS.INTL({values[0]},{values[0]},{closed})=0"
     elif short == "IsHoliday":
@@ -281,13 +315,80 @@ def business_formula(fixture: dict[str, Any], expected: dict[str, Any],
         text = f"NETWORKDAYS.INTL({values[0]},{values[0]},{closed}{tail})=1"
     elif short == "AddBusinessDays":
         text = f"WORKDAY.INTL({values[0]},{values[1]},{closed}{tail})"
+    elif short == "RollDate":
+        text = ROLL_FORMULAS[token].format(d=values[0], w=closed, h=tail)
     else:
         sign = "-" if days[0] <= days[1] else "+"
         text = (f"NETWORKDAYS.INTL({values[0]},{values[1]},{closed}{tail}){sign}"
                 f"NETWORKDAYS.INTL({values[0]},{values[0]},{closed}{tail})")
-    if len(text) > FORMULA_LIMIT:
-        return None, REASON_LONG
-    return text, None
+    return text
+
+
+def roll_convention(fixture: dict[str, Any], days: list[Any],
+                    model: ModuleType) -> tuple[str, str | None]:
+    """(the convention, None) of a covered RollDate case, the days its identity reaches
+    added to days; or ("", the reason it is excluded)."""
+    width = len(model.FUNCTIONS[fixture["function"]].params)
+    token = roll_token(fixture["arguments"][width], model)
+    if token is None:
+        return "", REASON_OTHER
+    if token == "NONE":
+        return "", REASON_NONE
+    reached = roll_reach(fixture, days[0], token, model)
+    if reached is None:
+        return "", REASON_EDGE
+    days += reached
+    return token, None
+
+
+def roll_token(text: str, model: ModuleType) -> str | None:
+    """The convention a Convention argument of text names, or None."""
+    value = model.decode(text)
+    if value.kind != "str":
+        return None
+    try:
+        return str(model.business.convention(value.payload))
+    except model.business.Refused:
+        return None
+
+
+def roll_reach(fixture: dict[str, Any], day: Any, token: str,
+               model: ModuleType) -> list[Any] | None:
+    """The days the identity of a roll evaluates: the previous and the next business day
+    of a modified convention, or the one its walk finds; None when a walk, or the day
+    before or after the date, leaves the window or the coverage."""
+    arguments = fixture["arguments"]
+    spec = model.FUNCTIONS[fixture["function"]]
+    width = len(spec.params)
+    calendar = arguments[width + 1]
+    closed = arguments[width + 2] if len(arguments) > width + 2 else "num:1"
+    weekend = model.decode(closed)
+    opt = weekend.payload if weekend.kind == "str" else int(float(weekend.payload))
+    spec_text = roll_calendar(calendar, model)
+    if not model.dt.date(1900, 3, 2) <= day <= model.dt.date(9999, 12, 30):
+        return None
+    walks = {"FOLLOWING": ("FOLLOWING",), "PRECEDING": ("PRECEDING",)}.get(
+        token, ("FOLLOWING", "PRECEDING"))
+    found = []
+    for walk in walks:
+        rolled = model.business.roll_date(spec_text, day.isoformat(), walk, opt)
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", rolled):
+            return None
+        found.append(model.dt.date.fromisoformat(rolled))
+    return found
+
+
+def roll_calendar(text: str, model: ModuleType) -> str:
+    """The business_day_reference spec of a Calendar argument the oracle covers."""
+    value = model.decode(text)
+    items = [value] if value.kind not in model.ARRAY_KINDS else list(value.items)
+    parts = []
+    for item in items:
+        if item.kind == "date":
+            parts.append(item.payload)
+        elif item.kind == "str" and model.calendar_reference.resolve(item.payload.split("+")[0]):
+            parts += [model.calendar_reference.resolve(part) for part in item.payload.split("+")]
+    return "|".join(parts) or "NONE"
 
 
 def business_rule(short: str, text: str) -> str:
@@ -298,6 +399,13 @@ def business_rule(short: str, text: str) -> str:
         return "CALC-11.2"
     if short == "IsBusinessDay":
         return "CALC-12.2"
+    if short == "RollDate":
+        # The first walk of the formula: forward from d - 1, or back from d + 1.
+        forward = re.match(r"(?:IF\(MONTH\()?WORKDAY\.INTL\((?:DATE\([0-9,]+\)|[0-9]+)-1,",
+                           text) is not None
+        token = ("MOD" if text.startswith("IF(") else "") + \
+            ("FOLLOWING" if forward else "PRECEDING")
+        return ROLL_RULES[token]
     first = text[text.index("(") + 1:].split(",")
     if short == "AddBusinessDays":
         shift = int(first[3] if first[0].startswith("DATE") else first[1])

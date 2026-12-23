@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-result-window-before",
+  "synthetic": true,
+  "description": "A closed first day of the window rolled back: RESULT_WINDOW.",
+  "category": "invalid",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "date:1900-03-01",
+    "str:\"P\"",
+    "str:\"NONE\"",
+    "num:15"
+  ]
+}

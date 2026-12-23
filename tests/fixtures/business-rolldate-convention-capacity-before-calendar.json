@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-convention-capacity-before-calendar",
+  "synthetic": true,
+  "description": "Convention is read before the capacity of Calendar.",
+  "category": "invalid",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-25",
+    "str:\"MODF\"",
+    "fill2:100001x1[date:2026-06-02]"
+  ]
+}

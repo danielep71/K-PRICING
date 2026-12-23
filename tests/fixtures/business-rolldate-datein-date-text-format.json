@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-datein-date-text-format",
+  "synthetic": true,
+  "description": "DateIn is text in no date form.",
+  "category": "invalid",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "str:\"25 Dec 2026\"",
+    "str:\"F\"",
+    "str:\"EUTA\"",
+    "num:1"
+  ]
+}

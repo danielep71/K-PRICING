@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-calendar-unknown",
+  "synthetic": true,
+  "description": "Calendar is a currency code, which is no calendar.",
+  "category": "invalid",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-25",
+    "str:\"F\"",
+    "str:\"EUR\"",
+    "num:1"
+  ]
+}

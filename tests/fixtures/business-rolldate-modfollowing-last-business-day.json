@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-rolldate-modfollowing-last-business-day",
+  "synthetic": true,
+  "description": "A month's last day that is a business day is unchanged.",
+  "category": "boundary",
+  "calculation": "CALC-15",
+  "function": "KPR_Dates_RollDate",
+  "context": "direct",
+  "arguments": [
+    "date:2026-07-31",
+    "str:\"MF\"",
+    "str:\"GBLO\""
+  ]
+}
