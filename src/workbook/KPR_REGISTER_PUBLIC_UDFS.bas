@@ -8,7 +8,7 @@ Option Private Module
 ' MODULE: KPR_REGISTER_PUBLIC_UDFS
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   The Excel adapter that registers the 27 KPR_Dates_* worksheet functions with the host: a
+'   The Excel adapter that registers the 28 KPR_Dates_* worksheet functions with the host: a
 '   category, a description and one description per argument in the Insert Function dialog.
 '
 ' WHY THIS EXISTS
@@ -24,8 +24,8 @@ Option Private Module
 '
 ' BEHAVIOR
 '   Provides:
-'     - RegisterFunctions        registers the 27 functions under the category CATEGORY_NAME
-'     - UnregisterFunctions      returns the 27 functions to the User Defined category with no
+'     - RegisterFunctions        registers the 28 functions under the category CATEGORY_NAME
+'     - UnregisterFunctions      returns the 28 functions to the User Defined category with no
 '                                description
 '     - TryRegisterFunction      registers one function by its name
 '     - LastReport               the functions Excel refused at the last call, and why
@@ -55,14 +55,14 @@ Option Private Module
 '     empties it
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' PUBLIC CONSTANTS
 '------------------------------------------------------------------------------
     'The number of functions the module registers
-    Public Const FUNCTION_COUNT As Long = 27    'The 27 KPR_Dates_* functions
+    Public Const FUNCTION_COUNT As Long = 28    'The 28 KPR_Dates_* functions
 
 '------------------------------------------------------------------------------
 ' PRIVATE CONSTANTS
@@ -114,7 +114,7 @@ Public Function RegisterFunctions() As Long
 '                            REGISTER THE FUNCTIONS
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Registers the 27 worksheet functions: category, description and argument descriptions.
+'   Registers the 28 worksheet functions: category, description and argument descriptions.
 '
 ' WHY THIS EXISTS
 '   The Insert Function dialog and the argument help read what MacroOptions stores.
@@ -179,7 +179,7 @@ Public Function UnregisterFunctions() As Long
 '                           UNREGISTER THE FUNCTIONS
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Returns the 27 worksheet functions to the User Defined category with no description.
+'   Returns the 28 worksheet functions to the User Defined category with no description.
 '
 ' WHY THIS EXISTS
 '   A workbook that is closed, or a template that is removed, must not leave descriptions
@@ -259,7 +259,7 @@ Public Function TryRegisterFunction(ByVal FunctionName As String) As Boolean
 '
 ' INPUTS
 '   FunctionName
-'     The name of a function; one of the 27 gets its description and argument descriptions,
+'     The name of a function; one of the 28 gets its description and argument descriptions,
 '     any other name only the category.
 '
 ' RETURNS
@@ -268,9 +268,9 @@ Public Function TryRegisterFunction(ByVal FunctionName As String) As Boolean
 '     function and the host's error.
 '
 ' BEHAVIOR
-'   Starts a new report, finds the function among the 27, ignoring case, and gives
+'   Starts a new report, finds the function among the 28, ignoring case, and gives
 '   MacroOptions its category, description and argument descriptions, or the category alone
-'   for a name outside the 27.
+'   for a name outside the 28.
 '
 ' ERROR POLICY
 '   Does not raise.
@@ -301,7 +301,7 @@ Public Function TryRegisterFunction(ByVal FunctionName As String) As Boolean
 '------------------------------------------------------------------------------
     'Start a new report
         mLastReport = vbNullString
-    'Describe one of the 27 functions; any other name keeps no description
+    'Describe one of the 28 functions; any other name keeps no description
         For Index = 1 To FUNCTION_COUNT
             Describe Index, Known, Summary, ArgTexts
             If VBA.StrComp(Known, FunctionName, vbTextCompare) = 0 Then Exit For
@@ -512,7 +512,7 @@ Private Sub Describe( _
 '   - tests/test_register_contract.py compares every text with the facade and its signature
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -687,6 +687,14 @@ Private Sub Describe( _
                 ArgTexts = VBA.Array( _
                     ARG_DATE, _
                     "A date, read as StartDate.", _
+                    ARG_CALENDAR, _
+                    ARG_WEEKEND)
+            Case 28
+                FunctionName = "KPR_Dates_RollDate"
+                Summary = "Returns a date moved to a business day by a business day convention."
+                ArgTexts = VBA.Array( _
+                    ARG_DATE, _
+                    "FOLLOWING, MODFOLLOWING, PRECEDING, MODPRECEDING or NONE, or one of their aliases, without letter case: one cell or element, read for the whole call.", _
                     ARG_CALENDAR, _
                     ARG_WEEKEND)
             Case Else

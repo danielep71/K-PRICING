@@ -574,8 +574,8 @@ code (Decision (#89)) and implemented by
 [#93](https://github.com/danielep71/K-PRICING/issues/93); until a function is
 implemented, its contract is the specification its tests follow. `IsHoliday`,
 `IsWeekend`, `IsBusinessDay`, `AddBusinessDays` and `BusinessDaysBetween` are
-implemented by #91 in `KPR_DATES_BUSINESS_DAYS`, so the supported API is the
-22 functions above and these five. The names are provisional: an
+implemented by #91 in `KPR_DATES_BUSINESS_DAYS`, and `RollDate` by #92, so
+the supported API is the 22 functions above and these six. The names are provisional: an
 implementing issue may change one before its release, and records the change
 here.
 

@@ -111,6 +111,14 @@ Use only the categories an entry needs.
   instead of failing. The VBA suite `core-business-days` tests it against
   the reference, which rolls by the definitions day by day; the worksheet
   function follows ([#92](https://github.com/danielep71/K-PRICING/issues/92)).
+- The worksheet function `KPR_Dates_RollDate` in the facade
+  `KPR_DATES_BUSINESS_DAYS`: a date, an array or a Range rolled by
+  `Convention`, read once for the call before `Calendar`, so that each of
+  its conditions is one Excel error for the whole call. It is registered
+  under *KPR Dates* with the other 27 and listed in the *Business days*
+  group of the **Functions** menus; the VBA suite `business-days` calls it
+  as a worksheet would
+  ([#92](https://github.com/danielep71/K-PRICING/issues/92)).
 - Five business-day worksheet functions in the facade
   `KPR_DATES_BUSINESS_DAYS`: `KPR_Dates_IsWeekend`, `KPR_Dates_IsHoliday`,
   `KPR_Dates_IsBusinessDay`, `KPR_Dates_AddBusinessDays` and

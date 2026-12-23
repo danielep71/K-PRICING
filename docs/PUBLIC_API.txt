@@ -1,7 +1,7 @@
 # Public VBA API inventory.
 # [supported]: the supported API, the public declarations of src/modules/.
 # [project-public]: every other public declaration under src/.
-# [supported] lists the 27 KPR_Dates_* worksheet functions; [project-public] the rest of src/.
+# [supported] lists the 28 KPR_Dates_* worksheet functions; [project-public] the rest of src/.
 # Format and change policy: docs/REPOSITORY_STRUCTURE.md, "Public API inventory".
 # Project-public members that no other src/ component calls stay public on purpose:
 # the test suites call ArrayRank, ConditionName, ErrNA, ErrNum, TryReadScalar and
@@ -62,6 +62,8 @@ KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_AddBusinessDays
 # SIG	KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_AddBusinessDays	Public Function KPR_Dates_AddBusinessDays(ByVal DateIn As Variant, ByVal nDays As Variant, ByVal Calendar As Variant, Optional ByVal Opt_Weekend As Variant = 1) As Variant
 KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_BusinessDaysBetween
 # SIG	KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_BusinessDaysBetween	Public Function KPR_Dates_BusinessDaysBetween(ByVal StartDate As Variant, ByVal EndDate As Variant, ByVal Calendar As Variant, Optional ByVal Opt_Weekend As Variant = 1) As Variant
+KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_RollDate
+# SIG	KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_RollDate	Public Function KPR_Dates_RollDate(ByVal DateIn As Variant, ByVal Convention As Variant, ByVal Calendar As Variant, Optional ByVal Opt_Weekend As Variant = 1) As Variant
 
 [project-public]
 CJointCalendar	Sub	AddHoliday
@@ -239,7 +241,7 @@ CORE_Parse	Const	WINDOW_MIN_SERIAL
 CORE_Parse	Const	WINDOW_MIN_YEAR
 # SIG	CORE_Parse	Const	WINDOW_MIN_YEAR	Public Const WINDOW_MIN_YEAR As Long = 1900
 KPR_REGISTER_PUBLIC_UDFS	Const	FUNCTION_COUNT
-# SIG	KPR_REGISTER_PUBLIC_UDFS	Const	FUNCTION_COUNT	Public Const FUNCTION_COUNT As Long = 27
+# SIG	KPR_REGISTER_PUBLIC_UDFS	Const	FUNCTION_COUNT	Public Const FUNCTION_COUNT As Long = 28
 KPR_REGISTER_PUBLIC_UDFS	Function	LastReport
 # SIG	KPR_REGISTER_PUBLIC_UDFS	Function	LastReport	Public Function LastReport() As String
 KPR_REGISTER_PUBLIC_UDFS	Function	RegisteredArgumentCount

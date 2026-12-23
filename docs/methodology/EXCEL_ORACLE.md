@@ -128,6 +128,7 @@ case is excluded, with its reason, when:
 | `KPR_Dates_IsBusinessDay` | 9 | 33 |
 | `KPR_Dates_AddBusinessDays` | 34 | 45 |
 | `KPR_Dates_BusinessDaysBetween` | 28 | 44 |
+| `KPR_Dates_RollDate` | 0 | 0 |
 | **Total** | **516** | **1409** |
 
 | Reason a case is excluded | Cases |

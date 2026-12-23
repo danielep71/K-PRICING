@@ -1,6 +1,6 @@
 """Tests that src/workbook/KPR_REGISTER_PUBLIC_UDFS.bas registers what the facade documents.
 
-KPR_REGISTER_PUBLIC_UDFS hands Excel a description for each of the 27 KPR_Dates_* functions and one
+KPR_REGISTER_PUBLIC_UDFS hands Excel a description for each of the 28 KPR_Dates_* functions and one
 description per argument. Nothing compares them with the facade, because the VBA runs only
 in Excel, so these tests read the VBA source and fail when the texts, the names, the order or
 the number of arguments differ from docs/PUBLIC_API.txt and the facade modules of src/modules/.
@@ -117,7 +117,7 @@ class RegisterContractTest(unittest.TestCase):
     def test_every_supported_function_is_registered_once_in_order(self) -> None:
         self.assertEqual([name for name, _, _ in registered()],
                          [name for name, _ in supported()])
-        self.assertEqual(len(registered()), 27)
+        self.assertEqual(len(registered()), 28)
 
     def test_the_count_constant_is_the_number_of_functions(self) -> None:
         found = need(re.search(r"Public Const FUNCTION_COUNT As Long = (\d+)", read(REGISTER)),
