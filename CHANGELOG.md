@@ -99,6 +99,18 @@ Use only the categories an entry needs.
   suite `core-business-days` tests it against a Python reference that walks
   day by day and reproduces Microsoft's published examples, and passes in
   Excel ([#91](https://github.com/danielep71/K-PRICING/issues/91)).
+- The roll conventions in the business-day core: the convention argument,
+  read without letter case and blanks before and after, with its tokens and
+  aliases, and the roll of `CALC-15` under `FOLLOWING`, `MODFOLLOWING`,
+  `PRECEDING`, `MODPRECEDING` and `NONE`, with the conditions
+  `CONVENTION_UNKNOWN`, `CONVENTION_TYPE_REJECTED`,
+  `CONVENTION_ERROR_PROPAGATED` and `SETTING_NOT_SCALAR` in the
+  [conditions table](docs/methodology/DATA_CONTRACT.md#conditions). A
+  modified convention looks for a business day only within the date's month
+  before it falls back, so that the last month a calendar covers rolls
+  instead of failing. The VBA suite `core-business-days` tests it against
+  the reference, which rolls by the definitions day by day; the worksheet
+  function follows ([#92](https://github.com/danielep71/K-PRICING/issues/92)).
 - Five business-day worksheet functions in the facade
   `KPR_DATES_BUSINESS_DAYS`: `KPR_Dates_IsWeekend`, `KPR_Dates_IsHoliday`,
   `KPR_Dates_IsBusinessDay`, `KPR_Dates_AddBusinessDays` and

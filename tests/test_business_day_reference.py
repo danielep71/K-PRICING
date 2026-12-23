@@ -8,6 +8,8 @@ keep those literals honest without Excel:
   examples of WORKDAY.INTL and NETWORKDAYS.INTL (SRC-52, SRC-53);
 - the count of CALC-14 is NETWORKDAYS.INTL without the start date, and is the shift of
   CALC-13 from the start to the end;
+- FOLLOWING and PRECEDING of CALC-15 are WORKDAY.INTL one day on from the day before or
+  after, and a modified convention stays in the month whenever it can;
 - every literal call of the suite's text helpers, with its expected text, equals the
   reference.
 """
@@ -48,7 +50,10 @@ NETWORKDAYS_INTL_EXAMPLES: tuple[tuple[dt.date, dt.date, Weekend, list[dt.date],
     (D(2006, 1, 1), D(2006, 2, 1), "0010001", JAN_2_AND_16, 20),
 )
 
-HELPERS = ("WeekendText", "HolidayText", "BusinessText", "AddText", "BetweenText")
+HELPERS = ("WeekendText", "HolidayText", "BusinessText", "AddText", "BetweenText",
+           "ConventionText", "RollText")
+# The helpers whose case also passes values that are not literals: types and Empty.
+TYPED = ("WeekendText", "ConventionText")
 ASSERTION = re.compile(
     r'TEST_Harness\.AssertEqualText "(?P<name>[^"]+)", "(?P<expected>[^"]*)", '
     r"(?P<helper>\w+)\((?P<args>.*)\)$")
@@ -91,7 +96,8 @@ def literal_args(text: str) -> list[Any] | None:
 
 def mark(text: str) -> str:
     """The suite's form of a reference result: a condition starts with !."""
-    if text in ("TRUE", "FALSE") or not re.fullmatch(r"[A-Z_]+", text):
+    if text in ("TRUE", "FALSE") or text in reference.CONVENTIONS.values() \
+            or not re.fullmatch(r"[A-Z_]+", text):
         return text
     return "!" + text
 
@@ -105,6 +111,10 @@ def recompute(helper: str, args: list[Any]) -> str:
         return mark(reference.is_business_day(*args))
     if helper == "AddText":
         return mark(reference.add_business_days(*args))
+    if helper == "ConventionText":
+        return mark(reference.convention_text(args[0]))
+    if helper == "RollText":
+        return mark(reference.roll_date(*args))
     return mark(reference.business_days_between(*args))
 
 
@@ -158,6 +168,43 @@ class ContractTest(unittest.TestCase):
                     str(shift))
 
 
+class RollContractTest(unittest.TestCase):
+    """CALC-15 against WORKDAY.INTL and the month rule, on dates drawn with a fixed seed."""
+
+    def test_following_and_preceding_are_workday_intl(self) -> None:
+        # VALIDATION_PLAN.md: WORKDAY.INTL(d - 1, 1) and WORKDAY.INTL(d + 1, -1).
+        rng = random.Random(15)
+        one = dt.timedelta(days=1)
+        for _ in range(300):
+            weekend = rng.choice(list[Weekend]([1, 2, 7, 11, 17, "0010001", "1111110"]))
+            day = D(2000, 1, 1) + dt.timedelta(days=rng.randrange(0, 73000))
+            holidays = [day + dt.timedelta(days=rng.randrange(-10, 11)) for _ in range(4)]
+            spec = "|".join(holiday.isoformat() for holiday in holidays)
+            with self.subTest(day=day, weekend=weekend, holidays=holidays):
+                self.assertEqual(reference.roll_date(spec, day.isoformat(), "F", weekend),
+                                 reference.workday_intl(day - one, 1, weekend, holidays).isoformat())
+                self.assertEqual(reference.roll_date(spec, day.isoformat(), "P", weekend),
+                                 reference.workday_intl(day + one, -1, weekend, holidays).isoformat())
+
+    def test_a_modified_convention_stays_in_the_month_when_it_can(self) -> None:
+        rng = random.Random(16)
+        for _ in range(300):
+            spec = rng.choice(["EUTA", "USNY+GBLO", "NONE", "NYSE|2026-12-28"])
+            weekend = rng.choice(list[Weekend]([1, 7, 11, "0010001", "1111110"]))
+            day = D(2001, 1, 1) + dt.timedelta(days=rng.randrange(0, 72000))
+            iso = day.isoformat()
+            following = reference.roll_date(spec, iso, "F", weekend)
+            preceding = reference.roll_date(spec, iso, "P", weekend)
+            with self.subTest(spec=spec, day=day, weekend=weekend):
+                in_month = dt.date.fromisoformat(following).month == day.month
+                self.assertEqual(reference.roll_date(spec, iso, "MF", weekend),
+                                 following if in_month else preceding)
+                in_month = dt.date.fromisoformat(preceding).month == day.month
+                self.assertEqual(reference.roll_date(spec, iso, "MP", weekend),
+                                 preceding if in_month else following)
+                self.assertEqual(reference.roll_date(spec, iso, "NONE", weekend), iso)
+
+
 class SuiteLiteralTest(unittest.TestCase):
     def test_every_literal_call_of_the_suite_is_the_reference(self) -> None:
         checked = {helper: 0 for helper in HELPERS}
@@ -167,8 +214,7 @@ class SuiteLiteralTest(unittest.TestCase):
                 continue
             args = literal_args(match["args"])
             if args is None:
-                # Only the weekend case passes values that are not literals: types and Empty.
-                self.assertEqual(match["helper"], "WeekendText", line)
+                self.assertIn(match["helper"], TYPED, line)
                 continue
             with self.subTest(name=match["name"]):
                 self.assertEqual(match["expected"], recompute(match["helper"], args))
@@ -178,6 +224,8 @@ class SuiteLiteralTest(unittest.TestCase):
         self.assertGreaterEqual(checked["BusinessText"], 20)
         self.assertGreaterEqual(checked["AddText"], 70)
         self.assertGreaterEqual(checked["BetweenText"], 35)
+        self.assertGreaterEqual(checked["ConventionText"], 28)
+        self.assertGreaterEqual(checked["RollText"], 75)
 
     def test_the_suite_holds_the_published_examples(self) -> None:
         text = "\n".join(statements(SUITE))

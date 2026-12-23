@@ -484,21 +484,17 @@ case after removing blanks before and after (Decision (#89)):
 ([#90](https://github.com/danielep71/K-PRICING/issues/90)). The calendar
 argument's conditions, `SETTING_BLANK` for `Calendar` and
 `WEEKEND_NO_BUSINESS_DAY` joined it with the business-day core
-([#91](https://github.com/danielep71/K-PRICING/issues/91)). The conditions
-below join that table in the change that implements them, with their
-identifier, error and level unchanged: `HOLIDAYS_NONE` with
-[#93](https://github.com/danielep71/K-PRICING/issues/93), the others with
-[#92](https://github.com/danielep71/K-PRICING/issues/92). Until then they are
-planned and no code returns them; `SETTING_BLANK` covers `Convention` from
-#92 on:
+([#91](https://github.com/danielep71/K-PRICING/issues/91)); the convention
+argument's conditions and `SETTING_NOT_SCALAR` with the roll core
+([#92](https://github.com/danielep71/K-PRICING/issues/92)). The condition
+below joins that table in the change that implements it, with its
+identifier, error and level unchanged
+([#93](https://github.com/danielep71/K-PRICING/issues/93)). Until then it is
+planned and no code returns it:
 
 | Condition | When | Error | Level |
 | --- | --- | --- | --- |
 | `HOLIDAYS_NONE` | `KPR_Dates_Holidays` with no holiday from `StartDate` to `EndDate`, or with `StartDate` after `EndDate` | `#N/A` | Call |
-| `CONVENTION_UNKNOWN` | `Convention` text that is no token or alias | `#VALUE!` | Call |
-| `CONVENTION_TYPE_REJECTED` | A `Convention` that is not text | `#VALUE!` | Call |
-| `CONVENTION_ERROR_PROPAGATED` | An Excel error passed as `Convention`, returned unchanged | The error passed in | Call |
-| `SETTING_NOT_SCALAR` | A `Convention` of more than one cell or element | `#VALUE!` | Call |
 
 `CONTROL_TOKEN_UNKNOWN`, `CONTROL_TYPE_REJECTED`, `CONTROL_NOT_SCALAR` and
 `CONTROL_ERROR_PROPAGATED` keep their identifiers and also cover
@@ -580,7 +576,11 @@ cases and evidence can name what the Excel value cannot (Decision (#4)):
 | `CALENDAR_LIST_SHAPE` | A third column, a description beside a code or a blank, or a description that is not text | `#VALUE!` | Call |
 | `CALENDAR_ERROR_PROPAGATED` | An Excel error in `Calendar`, returned unchanged | The error passed in | Call |
 | `CALENDAR_COVERAGE` | A date that a built-in calendar of the call must judge outside the years it covers ([coverage](CALENDARS.md#coverage)) | `#N/A` | Element |
-| `SETTING_BLANK` | `Calendar` omitted, blank, or a list with no code and no date | `#VALUE!` | Call |
+| `CONVENTION_UNKNOWN` | `Convention` text that is no token or alias, empty text included | `#VALUE!` | Call |
+| `CONVENTION_TYPE_REJECTED` | A `Convention` that is not text: a number, a Boolean, `Null` or a `Date` | `#VALUE!` | Call |
+| `CONVENTION_ERROR_PROPAGATED` | An Excel error passed as `Convention`, returned unchanged | The error passed in | Call |
+| `SETTING_BLANK` | `Calendar` or `Convention` omitted or blank, or a `Calendar` list with no code and no date | `#VALUE!` | Call |
+| `SETTING_NOT_SCALAR` | A `Convention` of more than one cell or element | `#VALUE!` | Call |
 
 <a id="internal-failures"></a>
 

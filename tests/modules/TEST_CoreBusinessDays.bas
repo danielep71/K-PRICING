@@ -8,9 +8,10 @@ Option Private Module
 ' MODULE: TEST_CoreBusinessDays
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Tests of CORE_BusinessDays and CJointCalendar: the weekend and calendar
-'   arguments, the holidays and business days of a joint calendar, shifts and
-'   counts of business days, and the sorted lists behind them
+'   Tests of CORE_BusinessDays and CJointCalendar: the weekend, calendar and
+'   convention arguments, the holidays and business days of a joint
+'   calendar, shifts, counts and rolls of business days, and the sorted lists
+'   behind them
 '
 ' WHY THIS EXISTS
 '   A business-day function that is wrong by one day still returns a plausible
@@ -51,7 +52,7 @@ Option Private Module
 '     TEST_CoreBusinessDays.RunCoreBusinessDaysTests in the Immediate window
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-21
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -59,8 +60,8 @@ Option Private Module
 '------------------------------------------------------------------------------
     'A complete run starts every case and evaluates every assertion once
     Private Const SUITE_NAME            As String = "core-business-days"    'Suite name in the run log
-    Private Const EXPECTED_CASES        As Long = 11                        'Cases a complete run starts
-    Private Const EXPECTED_ASSERTIONS   As Long = 307                       'Assertions a complete run evaluates
+    Private Const EXPECTED_CASES        As Long = 13                        'Cases a complete run starts
+    Private Const EXPECTED_ASSERTIONS   As Long = 421                       'Assertions a complete run evaluates
 
 
 '
@@ -80,7 +81,7 @@ Public Sub RunCoreBusinessDaysTests()
 ' PURPOSE
 '   Run every case in a fixed order between BeginRun and EndRun. A passing run
 '   ends with RESULT=PASS; suite=core-business-days; operation=PASS;
-'   completeness=COMPLETE; cases=11; assertions=307; failures=0; cleanup=PASS;
+'   completeness=COMPLETE; cases=13; assertions=421; failures=0; cleanup=PASS;
 '   recovery=NONE
 '
 ' WHY THIS EXISTS
@@ -108,7 +109,7 @@ Public Sub RunCoreBusinessDaysTests()
 '   None
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-21
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -140,6 +141,8 @@ Public Sub RunCoreBusinessDaysTests()
         CaseBusinessDays
         CaseAddBusinessDays
         CaseBetween
+        CaseConvention
+        CaseRollDate
         CaseSamples
         CaseReuse
         CaseListHelpers
@@ -1232,6 +1235,373 @@ Private Sub CaseBetween()
             BetweenText("EUTA", "2026-01-01", "2200-01-01", 1)
         TEST_Harness.AssertEqualText "2026-12-28-2026-12-24-2026-12-31-1", "4", _
             BetweenText("2026-12-28", "2026-12-24", "2026-12-31", 1)
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Exit before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+CaseFailed:
+    'Record the unexpected error against the case
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
+
+End Sub
+
+Private Sub CaseConvention()
+
+'
+'------------------------------------------------------------------------------
+'                         READ THE CONVENTION ARGUMENT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Each token and alias of the convention argument, and every value that is
+'   refused. 36 assertions.
+'
+' WHY THIS EXISTS
+'   DATA_CONTRACT.md, Convention argument: a convention is read without letter
+'   case and blanks before and after, and anything else is refused, never
+'   guessed
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Reads tokens, aliases, padded and lower-case text, unknown text and other
+'   types, and writes the token read
+'
+' ERROR POLICY
+'   An unexpected error is recorded against the case by
+'   TEST_Harness.RecordCaseError and does not stop the run
+'
+' DEPENDENCIES
+'   ConventionText, TEST_Harness
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-21
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_CoreBusinessDays.CaseConvention"
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an unexpected error against the case
+        On Error GoTo CaseFailed
+    'Start the case
+        TEST_Harness.BeginCase "convention"
+
+'------------------------------------------------------------------------------
+' RUN CASE
+'------------------------------------------------------------------------------
+    'Each token and alias
+        TEST_Harness.AssertEqualText "token-following", "FOLLOWING", ConventionText("FOLLOWING")
+        TEST_Harness.AssertEqualText "token-f", "FOLLOWING", ConventionText("F")
+        TEST_Harness.AssertEqualText "token-modfollowing", "MODFOLLOWING", _
+            ConventionText("MODFOLLOWING")
+        TEST_Harness.AssertEqualText "token-mf", "MODFOLLOWING", ConventionText("MF")
+        TEST_Harness.AssertEqualText "token-modified-following", "MODFOLLOWING", _
+            ConventionText("MODIFIED FOLLOWING")
+        TEST_Harness.AssertEqualText "token-preceding", "PRECEDING", ConventionText("PRECEDING")
+        TEST_Harness.AssertEqualText "token-p", "PRECEDING", ConventionText("P")
+        TEST_Harness.AssertEqualText "token-modpreceding", "MODPRECEDING", _
+            ConventionText("MODPRECEDING")
+        TEST_Harness.AssertEqualText "token-mp", "MODPRECEDING", ConventionText("MP")
+        TEST_Harness.AssertEqualText "token-modified-preceding", "MODPRECEDING", _
+            ConventionText("MODIFIED PRECEDING")
+        TEST_Harness.AssertEqualText "token-none", "NONE", ConventionText("NONE")
+        TEST_Harness.AssertEqualText "token-unadjusted", "NONE", ConventionText("UNADJUSTED")
+        TEST_Harness.AssertEqualText "token-u", "NONE", ConventionText("U")
+    'Letter case and blanks before and after do not count
+        TEST_Harness.AssertEqualText "lower-mf", "MODFOLLOWING", ConventionText("mf")
+        TEST_Harness.AssertEqualText "mixed-modified-preceding", "MODPRECEDING", _
+            ConventionText("Modified Preceding")
+        TEST_Harness.AssertEqualText "lower-unadjusted", "NONE", ConventionText("unadjusted")
+        TEST_Harness.AssertEqualText "padded-p", "PRECEDING", ConventionText("  p  ")
+        TEST_Harness.AssertEqualText "padded-following", "FOLLOWING", ConventionText(" FOLLOWING ")
+    'Text that is no token or alias
+        TEST_Harness.AssertEqualText "text-empty", "!CONVENTION_UNKNOWN", ConventionText("")
+        TEST_Harness.AssertEqualText "text-blank", "!CONVENTION_UNKNOWN", ConventionText("   ")
+        TEST_Harness.AssertEqualText "text-follow", "!CONVENTION_UNKNOWN", ConventionText("FOLLOW")
+        TEST_Harness.AssertEqualText "text-joined", "!CONVENTION_UNKNOWN", _
+            ConventionText("MODIFIEDFOLLOWING")
+        TEST_Harness.AssertEqualText "text-two-spaces", "!CONVENTION_UNKNOWN", _
+            ConventionText("MODIFIED  FOLLOWING")
+        TEST_Harness.AssertEqualText "text-spaced-alias", "!CONVENTION_UNKNOWN", _
+            ConventionText("M F")
+        TEST_Harness.AssertEqualText "text-nearest", "!CONVENTION_UNKNOWN", _
+            ConventionText("NEAREST")
+        TEST_Harness.AssertEqualText "text-frn", "!CONVENTION_UNKNOWN", ConventionText("FRN")
+        TEST_Harness.AssertEqualText "text-digit", "!CONVENTION_UNKNOWN", ConventionText("1")
+    'Values that are not text
+        TEST_Harness.AssertEqualText "type-empty", "!SETTING_BLANK", ConventionText(Empty)
+        TEST_Harness.AssertEqualText "type-number", "!CONVENTION_TYPE_REJECTED", ConventionText(1)
+        TEST_Harness.AssertEqualText "type-zero", "!CONVENTION_TYPE_REJECTED", ConventionText(0)
+        TEST_Harness.AssertEqualText "type-boolean", "!CONVENTION_TYPE_REJECTED", _
+            ConventionText(True)
+        TEST_Harness.AssertEqualText "type-null", "!CONVENTION_TYPE_REJECTED", ConventionText(Null)
+        TEST_Harness.AssertEqualText "type-date", "!CONVENTION_TYPE_REJECTED", _
+            ConventionText(VBA.DateSerial(2026, 12, 21))
+        TEST_Harness.AssertEqualText "type-currency", "!CONVENTION_TYPE_REJECTED", _
+            ConventionText(VBA.CCur(1))
+        TEST_Harness.AssertEqualText "type-array", "!CONVENTION_TYPE_REJECTED", _
+            ConventionText(Array("F"))
+        TEST_Harness.AssertEqualText "type-error", "!CONVENTION_ERROR_PROPAGATED", _
+            ConventionText(VBA.CVErr(2042))
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Exit before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+CaseFailed:
+    'Record the unexpected error against the case
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
+
+End Sub
+
+Private Sub CaseRollDate()
+
+'
+'------------------------------------------------------------------------------
+'                         ROLL A DATE BY A CONVENTION
+'------------------------------------------------------------------------------
+' PURPOSE
+'   CALC-15: each convention on business days, holidays and weekends, at
+'   month and year ends, and at the limits a walk meets. 78 assertions.
+'
+' WHY THIS EXISTS
+'   CALCULATION_CONTRACTS.md, CALC-15: a business day is kept, NONE keeps a
+'   closed day, the modified conventions turn back at a month end, and the
+'   fallback is not limited to the month
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Rolls dates under each convention, then on a month with no business day,
+'   at the coverage and window limits, and on closed dates drawn once with a
+'   fixed seed
+'
+' ERROR POLICY
+'   An unexpected error is recorded against the case by
+'   TEST_Harness.RecordCaseError and does not stop the run
+'
+' DEPENDENCIES
+'   RollText, TEST_Harness
+'
+' NOTES
+'   A modified convention looks only to its month's end or start before it
+'   falls back (Decision (#92)), so that EUTA-2199-12-31-MF-1111110 is a date
+'   while EUTA-2199-12-31-F-1111110 leaves the coverage
+'
+' UPDATED
+'   2026-12-21
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_CoreBusinessDays.CaseRollDate"
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an unexpected error against the case
+        On Error GoTo CaseFailed
+    'Start the case
+        TEST_Harness.BeginCase "roll-date"
+
+'------------------------------------------------------------------------------
+' RUN CASE
+'------------------------------------------------------------------------------
+    'A business day is kept under every convention (step 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-12-24-F-1", "2026-12-24", _
+            RollText("EUTA", "2026-12-24", "F", 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-12-24-MF-1", "2026-12-24", _
+            RollText("EUTA", "2026-12-24", "MF", 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-12-24-P-1", "2026-12-24", _
+            RollText("EUTA", "2026-12-24", "P", 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-12-24-MP-1", "2026-12-24", _
+            RollText("EUTA", "2026-12-24", "MP", 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-12-24-NONE-1", "2026-12-24", _
+            RollText("EUTA", "2026-12-24", "NONE", 1)
+    'A holiday under each convention; NONE keeps it (steps 2 to 6)
+        TEST_Harness.AssertEqualText "EUTA-2026-12-25-F-1", "2026-12-28", _
+            RollText("EUTA", "2026-12-25", "F", 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-12-25-MF-1", "2026-12-28", _
+            RollText("EUTA", "2026-12-25", "MF", 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-12-25-P-1", "2026-12-24", _
+            RollText("EUTA", "2026-12-25", "P", 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-12-25-MP-1", "2026-12-24", _
+            RollText("EUTA", "2026-12-25", "MP", 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-12-25-NONE-1", "2026-12-25", _
+            RollText("EUTA", "2026-12-25", "NONE", 1)
+    'A weekend at a month end: the modified conventions stay in the month
+        TEST_Harness.AssertEqualText "NONE-2026-01-31-F-1", "2026-02-02", _
+            RollText("NONE", "2026-01-31", "F", 1)
+        TEST_Harness.AssertEqualText "NONE-2026-01-31-MF-1", "2026-01-30", _
+            RollText("NONE", "2026-01-31", "MF", 1)
+        TEST_Harness.AssertEqualText "NONE-2026-01-31-P-1", "2026-01-30", _
+            RollText("NONE", "2026-01-31", "P", 1)
+        TEST_Harness.AssertEqualText "NONE-2026-01-31-MP-1", "2026-01-30", _
+            RollText("NONE", "2026-01-31", "MP", 1)
+        TEST_Harness.AssertEqualText "NONE-2026-05-31-F-1", "2026-06-01", _
+            RollText("NONE", "2026-05-31", "F", 1)
+        TEST_Harness.AssertEqualText "NONE-2026-05-31-MF-1", "2026-05-29", _
+            RollText("NONE", "2026-05-31", "MF", 1)
+    'A weekend at a month start
+        TEST_Harness.AssertEqualText "NONE-2026-08-01-F-1", "2026-08-03", _
+            RollText("NONE", "2026-08-01", "F", 1)
+        TEST_Harness.AssertEqualText "NONE-2026-08-01-MF-1", "2026-08-03", _
+            RollText("NONE", "2026-08-01", "MF", 1)
+        TEST_Harness.AssertEqualText "NONE-2026-08-01-P-1", "2026-07-31", _
+            RollText("NONE", "2026-08-01", "P", 1)
+        TEST_Harness.AssertEqualText "NONE-2026-08-01-MP-1", "2026-08-03", _
+            RollText("NONE", "2026-08-01", "MP", 1)
+    'A holiday on the first of a month and of a year
+        TEST_Harness.AssertEqualText "EUTA-2026-05-01-P-1", "2026-04-30", _
+            RollText("EUTA", "2026-05-01", "P", 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-05-01-MP-1", "2026-05-04", _
+            RollText("EUTA", "2026-05-01", "MP", 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-05-01-MF-1", "2026-05-04", _
+            RollText("EUTA", "2026-05-01", "MF", 1)
+        TEST_Harness.AssertEqualText "EUTA-2027-01-01-F-1", "2027-01-04", _
+            RollText("EUTA", "2027-01-01", "F", 1)
+        TEST_Harness.AssertEqualText "EUTA-2027-01-01-MF-1", "2027-01-04", _
+            RollText("EUTA", "2027-01-01", "MF", 1)
+        TEST_Harness.AssertEqualText "EUTA-2027-01-01-P-1", "2026-12-31", _
+            RollText("EUTA", "2027-01-01", "P", 1)
+        TEST_Harness.AssertEqualText "EUTA-2027-01-01-MP-1", "2027-01-04", _
+            RollText("EUTA", "2027-01-01", "MP", 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-01-01-P-1", "2025-12-31", _
+            RollText("EUTA", "2026-01-01", "P", 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-01-01-MP-1", "2026-01-02", _
+            RollText("EUTA", "2026-01-01", "MP", 1)
+    'Runs of holidays, joint calendars and user lists
+        TEST_Harness.AssertEqualText "EUTA-2026-04-03-F-1", "2026-04-07", _
+            RollText("EUTA", "2026-04-03", "F", 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-04-06-P-1", "2026-04-02", _
+            RollText("EUTA", "2026-04-06", "P", 1)
+        TEST_Harness.AssertEqualText "GBLO-2027-12-27-MF-1", "2027-12-29", _
+            RollText("GBLO", "2027-12-27", "MF", 1)
+        TEST_Harness.AssertEqualText "GBLO-2027-12-27-P-1", "2027-12-24", _
+            RollText("GBLO", "2027-12-27", "P", 1)
+        TEST_Harness.AssertEqualText "USNY-2027-11-25-F-1", "2027-11-26", _
+            RollText("USNY", "2027-11-25", "F", 1)
+        TEST_Harness.AssertEqualText "USNY+GBLO-2027-12-25-MF-1", "2027-12-29", _
+            RollText("USNY+GBLO", "2027-12-25", "MF", 1)
+        TEST_Harness.AssertEqualText "EUTA|2026-12-28-2026-12-25-F-1", "2026-12-29", _
+            RollText("EUTA|2026-12-28", "2026-12-25", "F", 1)
+        TEST_Harness.AssertEqualText "2026-12-31-2026-12-31-MF-1", "2026-12-30", _
+            RollText("2026-12-31", "2026-12-31", "MF", 1)
+    'Aliases and letter case reach the same convention
+        TEST_Harness.AssertEqualText "EUTA-2026-12-25-following-1", "2026-12-28", _
+            RollText("EUTA", "2026-12-25", "following", 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-12-25-Modified_Preceding-1", "2026-12-24", _
+            RollText("EUTA", "2026-12-25", "Modified Preceding", 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-12-25-unadjusted-1", "2026-12-25", _
+            RollText("EUTA", "2026-12-25", "unadjusted", 1)
+    'Other weekends
+        TEST_Harness.AssertEqualText "NONE-2026-12-25-F-7", "2026-12-27", _
+            RollText("NONE", "2026-12-25", "F", 7)
+        TEST_Harness.AssertEqualText "NONE-2026-12-26-P-7", "2026-12-24", _
+            RollText("NONE", "2026-12-26", "P", 7)
+        TEST_Harness.AssertEqualText "NONE-2026-12-27-MP-11", "2026-12-26", _
+            RollText("NONE", "2026-12-27", "MP", 11)
+        TEST_Harness.AssertEqualText "NONE-2026-12-29-MF-1111110", "2026-12-27", _
+            RollText("NONE", "2026-12-29", "MF", "1111110")
+        TEST_Harness.AssertEqualText "NONE-2026-12-29-F-1111110", "2027-01-03", _
+            RollText("NONE", "2026-12-29", "F", "1111110")
+    'A month with no business day: the fallback leaves the month (step 7)
+        TEST_Harness.AssertEqualText "FEB-2026-02-10-F-1111110", "2026-03-01", _
+            RollText("2026-02-01|2026-02-08|2026-02-15|2026-02-22", "2026-02-10", "F", "1111110")
+        TEST_Harness.AssertEqualText "FEB-2026-02-10-MF-1111110", "2026-01-25", _
+            RollText("2026-02-01|2026-02-08|2026-02-15|2026-02-22", "2026-02-10", "MF", "1111110")
+        TEST_Harness.AssertEqualText "FEB-2026-02-10-P-1111110", "2026-01-25", _
+            RollText("2026-02-01|2026-02-08|2026-02-15|2026-02-22", "2026-02-10", "P", "1111110")
+        TEST_Harness.AssertEqualText "FEB-2026-02-10-MP-1111110", "2026-03-01", _
+            RollText("2026-02-01|2026-02-08|2026-02-15|2026-02-22", "2026-02-10", "MP", "1111110")
+    'The limits: the coverage and the window
+        TEST_Harness.AssertEqualText "EUTA-2199-12-31-F-1111110", "!CALENDAR_COVERAGE", _
+            RollText("EUTA", "2199-12-31", "F", "1111110")
+        TEST_Harness.AssertEqualText "EUTA-2199-12-31-MF-1111110", "2199-12-29", _
+            RollText("EUTA", "2199-12-31", "MF", "1111110")
+        TEST_Harness.AssertEqualText "EUTA-2000-01-01-P-1", "!CALENDAR_COVERAGE", _
+            RollText("EUTA", "2000-01-01", "P", 1)
+        TEST_Harness.AssertEqualText "EUTA-2000-01-01-MP-1", "2000-01-03", _
+            RollText("EUTA", "2000-01-01", "MP", 1)
+        TEST_Harness.AssertEqualText "EUTA-1999-12-31-NONE-1", "!CALENDAR_COVERAGE", _
+            RollText("EUTA", "1999-12-31", "NONE", 1)
+        TEST_Harness.AssertEqualText "EUTA-2200-01-01-F-1", "!CALENDAR_COVERAGE", _
+            RollText("EUTA", "2200-01-01", "F", 1)
+        TEST_Harness.AssertEqualText "NONE-9999-12-31-F-0000100", "!RESULT_WINDOW", _
+            RollText("NONE", "9999-12-31", "F", "0000100")
+        TEST_Harness.AssertEqualText "NONE-9999-12-31-MF-0000100", "9999-12-30", _
+            RollText("NONE", "9999-12-31", "MF", "0000100")
+        TEST_Harness.AssertEqualText "NONE-9999-12-31-MF-0111111", "9999-12-27", _
+            RollText("NONE", "9999-12-31", "MF", "0111111")
+        TEST_Harness.AssertEqualText "NONE-1900-03-01-P-1011111", "!RESULT_WINDOW", _
+            RollText("NONE", "1900-03-01", "P", "1011111")
+        TEST_Harness.AssertEqualText "NONE-1900-03-01-MP-1011111", "1900-03-06", _
+            RollText("NONE", "1900-03-01", "MP", "1011111")
+    'A convention that is not read stops the roll
+        TEST_Harness.AssertEqualText "EUTA-2026-12-25-NEAREST-1", "!CONVENTION_UNKNOWN", _
+            RollText("EUTA", "2026-12-25", "NEAREST", 1)
+        TEST_Harness.AssertEqualText "EUTA-2026-12-25-empty-1", "!CONVENTION_UNKNOWN", _
+            RollText("EUTA", "2026-12-25", "", 1)
+    'Closed dates drawn once with a fixed seed
+        TEST_Harness.AssertEqualText "sample-01", "2131-10-23", _
+            RollText("GBLO", "2131-10-22", "MF", 2)
+        TEST_Harness.AssertEqualText "sample-02", "2074-01-19", _
+            RollText("USNY+GBLO", "2074-01-20", "P", "1101011")
+        TEST_Harness.AssertEqualText "sample-03", "2150-11-22", _
+            RollText("GBLO", "2150-11-21", "MF", 17)
+        TEST_Harness.AssertEqualText "sample-04", "2165-06-21", _
+            RollText("USGS", "2165-06-22", "P", 1)
+        TEST_Harness.AssertEqualText "sample-05", "2023-08-16", _
+            RollText("USGS", "2023-08-17", "MP", "1101011")
+        TEST_Harness.AssertEqualText "sample-06", "2050-05-10", _
+            RollText("EUTA", "2050-05-09", "MF", 2)
+        TEST_Harness.AssertEqualText "sample-07", "2006-03-24", _
+            RollText("EUTA|2026-12-28|2027-01-04", "2006-03-28", "P", "1101011")
+        TEST_Harness.AssertEqualText "sample-08", "2141-11-20", _
+            RollText("EUTA", "2141-11-19", "F", 1)
+        TEST_Harness.AssertEqualText "sample-09", "2195-02-07", _
+            RollText("USNY+GBLO", "2195-02-09", "P", 2)
+        TEST_Harness.AssertEqualText "sample-10", "2114-03-17", _
+            RollText("NYSE", "2114-03-19", "MP", 2)
+        TEST_Harness.AssertEqualText "sample-11", "2097-10-04", _
+            RollText("EUTA", "2097-10-08", "MP", "1101011")
+        TEST_Harness.AssertEqualText "sample-12", "2178-11-16", _
+            RollText("EUTA|2026-12-28|2027-01-04", "2178-11-15", "F", 11)
+        TEST_Harness.AssertEqualText "sample-13", "2170-04-09", _
+            RollText("EUTA|2026-12-28|2027-01-04", "2170-04-07", "F", 1)
+        TEST_Harness.AssertEqualText "sample-14", "2003-03-17", _
+            RollText("GBLO", "2003-03-15", "F", 1)
+        TEST_Harness.AssertEqualText "sample-15", "2136-04-13", _
+            RollText("NYSE", "2136-04-16", "MP", "1101011")
+        TEST_Harness.AssertEqualText "sample-16", "2108-06-29", _
+            RollText("NYSE", "2108-06-30", "MP", 1)
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -2730,6 +3100,162 @@ Private Function BetweenText( _
             BetweenText = Outcome
         Else
             BetweenText = BetweenOn(Calendar, StartIso, EndIso)
+        End If
+    'Release the calendar
+        Set Calendar = Nothing
+
+End Function
+
+Private Function ConventionText(ByVal Value As Variant) As String
+
+'
+'------------------------------------------------------------------------------
+'                          READ A CONVENTION ARGUMENT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Reads a convention argument and names the convention read.
+'
+' WHY THIS EXISTS
+'   tests/test_business_day_reference.py recomputes every literal call of it
+'   with the reference
+'
+' INPUTS
+'   Value
+'     The argument's single element.
+'
+' RETURNS
+'   String
+'     The convention's token, or "!" and the condition's identifier.
+'
+' BEHAVIOR
+'   Calls TryParseConvention, then names the convention by its token.
+'
+' ERROR POLICY
+'   None: an error reaches the case's handler
+'
+' DEPENDENCIES
+'   CORE_BusinessDays.TryParseConvention, CORE_Err.ConditionName
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-21
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_CoreBusinessDays.ConventionText"
+
+    Dim Convention      As KPRRollConvention    'The convention read
+    Dim Condition       As KPRCondition         'Condition of the call
+
+'------------------------------------------------------------------------------
+' ASSIGN RESULT
+'------------------------------------------------------------------------------
+    'The condition of a value that names no convention
+        If Not CORE_BusinessDays.TryParseConvention(Value, Convention, Condition) Then
+            ConventionText = "!" & CORE_Err.ConditionName(Condition)
+            Exit Function
+        End If
+    'The token of the convention read
+        Select Case Convention
+            Case rcFollowing
+                ConventionText = "FOLLOWING"
+            Case rcModFollowing
+                ConventionText = "MODFOLLOWING"
+            Case rcPreceding
+                ConventionText = "PRECEDING"
+            Case rcModPreceding
+                ConventionText = "MODPRECEDING"
+            Case rcNone
+                ConventionText = "NONE"
+            Case Else
+                ConventionText = "?"
+        End Select
+
+End Function
+
+Private Function RollText( _
+    ByVal Spec As String, _
+    ByVal Iso As String, _
+    ByVal ConventionIn As String, _
+    ByVal Weekend As Variant) As String
+'
+'------------------------------------------------------------------------------
+'                                 ROLL A DATE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Rolls a date by a convention on a calendar written as text.
+'
+' WHY THIS EXISTS
+'   tests/test_business_day_reference.py recomputes every literal call of it
+'   with the reference
+'
+' INPUTS
+'   Spec
+'     The calendar, as BuildCalendar reads it.
+'
+'   Iso
+'     The date, YYYY-MM-DD.
+'
+'   ConventionIn
+'     The convention argument, as text.
+'
+'   Weekend
+'     The weekend argument.
+'
+' RETURNS
+'   String
+'     The rolled date, YYYY-MM-DD, or "!" and the condition's identifier of
+'     reading the convention, reading the calendar or rolling.
+'
+' BEHAVIOR
+'   Reads the convention, builds a new calendar, then rolls the date.
+'
+' ERROR POLICY
+'   None: an error reaches the case's handler
+'
+' DEPENDENCIES
+'   CORE_BusinessDays.TryParseConvention, CORE_BusinessDays.TryRollDate,
+'   BuildCalendar, DateOf, IsoOf, CORE_Err.ConditionName, CJointCalendar
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-21
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_CoreBusinessDays.RollText"
+
+    Dim Calendar        As CJointCalendar       'The calendar asked
+    Dim Convention      As KPRRollConvention    'The convention read
+    Dim Condition       As KPRCondition         'Condition of a call
+    Dim Outcome         As String               'Outcome of reading the calendar
+    Dim Result          As Date                 'The rolled date
+
+'------------------------------------------------------------------------------
+' ASSIGN RESULT
+'------------------------------------------------------------------------------
+    'The condition of a convention that is not read
+        If Not CORE_BusinessDays.TryParseConvention(ConventionIn, Convention, Condition) Then
+            RollText = "!" & CORE_Err.ConditionName(Condition)
+            Exit Function
+        End If
+    'The rolled date, or the condition of reading the calendar or rolling
+        Set Calendar = New CJointCalendar
+        Outcome = BuildCalendar(Spec, Weekend, Calendar)
+        If VBA.Len(Outcome) > 0 Then
+            RollText = Outcome
+        ElseIf CORE_BusinessDays.TryRollDate(Calendar, DateOf(Iso), Convention, Result, Condition) Then
+            RollText = IsoOf(Result)
+        Else
+            RollText = "!" & CORE_Err.ConditionName(Condition)
         End If
     'Release the calendar
         Set Calendar = Nothing
