@@ -10,8 +10,8 @@ Option Private Module
 ' PURPOSE
 '   Tests of CORE_BusinessDays and CJointCalendar: the weekend, calendar and
 '   convention arguments, the holidays and business days of a joint
-'   calendar, shifts, counts and rolls of business days, and the sorted lists
-'   behind them
+'   calendar, shifts, counts and rolls of business days, holiday names and
+'   lists, and the sorted lists behind them
 '
 ' WHY THIS EXISTS
 '   A business-day function that is wrong by one day still returns a plausible
@@ -37,7 +37,7 @@ Option Private Module
 '   runner. A refused start raises TEST_Harness.ERR_TEST_DIRTY_START
 '
 ' DEPENDENCIES
-'   CORE_BusinessDays, CJointCalendar, CORE_Err, TEST_Harness
+'   CORE_BusinessDays, CJointCalendar, CORE_Calendars, CORE_Err, TEST_Harness
 '
 ' NOTES
 '   - Sources of the expected values:
@@ -52,7 +52,7 @@ Option Private Module
 '     TEST_CoreBusinessDays.RunCoreBusinessDaysTests in the Immediate window
 '
 ' UPDATED
-'   2026-12-21
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -60,8 +60,8 @@ Option Private Module
 '------------------------------------------------------------------------------
     'A complete run starts every case and evaluates every assertion once
     Private Const SUITE_NAME            As String = "core-business-days"    'Suite name in the run log
-    Private Const EXPECTED_CASES        As Long = 13                        'Cases a complete run starts
-    Private Const EXPECTED_ASSERTIONS   As Long = 421                       'Assertions a complete run evaluates
+    Private Const EXPECTED_CASES        As Long = 16                        'Cases a complete run starts
+    Private Const EXPECTED_ASSERTIONS   As Long = 470                       'Assertions a complete run evaluates
 
 
 '
@@ -81,7 +81,7 @@ Public Sub RunCoreBusinessDaysTests()
 ' PURPOSE
 '   Run every case in a fixed order between BeginRun and EndRun. A passing run
 '   ends with RESULT=PASS; suite=core-business-days; operation=PASS;
-'   completeness=COMPLETE; cases=13; assertions=421; failures=0; cleanup=PASS;
+'   completeness=COMPLETE; cases=16; assertions=470; failures=0; cleanup=PASS;
 '   recovery=NONE
 '
 ' WHY THIS EXISTS
@@ -109,7 +109,7 @@ Public Sub RunCoreBusinessDaysTests()
 '   None
 '
 ' UPDATED
-'   2026-12-21
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -143,6 +143,9 @@ Public Sub RunCoreBusinessDaysTests()
         CaseBetween
         CaseConvention
         CaseRollDate
+        CaseHolidayNames
+        CaseListHolidays
+        CaseListMatchesCore
         CaseSamples
         CaseReuse
         CaseListHelpers
@@ -1618,6 +1621,324 @@ CaseFailed:
 
 End Sub
 
+Private Sub CaseHolidayNames()
+
+'
+'------------------------------------------------------------------------------
+'                          NAME THE HOLIDAY ON A DATE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   CALC-16 steps 3 and 4: the name of a built-in holiday, a user holiday's
+'   description or User holiday, joined over the calendars that close the
+'   date. 25 assertions.
+'
+' WHY THIS EXISTS
+'   CALCULATION_CONTRACTS.md, CALC-16: one name per holiday in every
+'   calendar, different names in the order the calendars are given, and
+'   empty text on a day no calendar closes
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Names dates under built-in calendars, joint calendars and user lists, in
+'   several orders, then at the edges
+'
+' ERROR POLICY
+'   An unexpected error is recorded against the case by
+'   TEST_Harness.RecordCaseError and does not stop the run
+'
+' DEPENDENCIES
+'   NameText, TEST_Harness
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_CoreBusinessDays.CaseHolidayNames"
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an unexpected error against the case
+        On Error GoTo CaseFailed
+    'Start the case
+        TEST_Harness.BeginCase "holiday-names"
+
+'------------------------------------------------------------------------------
+' RUN CASE
+'------------------------------------------------------------------------------
+    'Built-in calendars: a holiday, an open day, and a weekend day closed or open
+        TEST_Harness.AssertEqualText "euta-christmas", "Christmas Day", _
+            NameText("EUTA", "2026-12-25")
+        TEST_Harness.AssertEqualText "euta-open", "", _
+            NameText("EUTA", "2026-12-24")
+        TEST_Harness.AssertEqualText "euta-saturday-holiday", "Boxing Day", _
+            NameText("EUTA", "2026-12-26")
+        TEST_Harness.AssertEqualText "euta-sunday-open", "", _
+            NameText("EUTA", "2026-12-27")
+    'One name per holiday, whichever calendars close it
+        TEST_Harness.AssertEqualText "usny-washington", "Washington's Birthday", _
+            NameText("USNY", "2027-02-15")
+        TEST_Harness.AssertEqualText "usny-nyse-once", "Washington's Birthday", _
+            NameText("USNY|NYSE", "2027-02-15")
+        TEST_Harness.AssertEqualText "usny-nyse-one-closes", "Veterans Day", _
+            NameText("USNY+NYSE", "2026-11-11")
+        TEST_Harness.AssertEqualText "gblo-observed", "Christmas Day (observed)", _
+            NameText("GBLO", "2027-12-27")
+        TEST_Harness.AssertEqualText "gblo-boxing-observed", "Boxing Day (observed)", _
+            NameText("GBLO", "2026-12-28")
+        TEST_Harness.AssertEqualText "euta-gblo-same-name", "Christmas Day", _
+            NameText("EUTA|GBLO", "2026-12-25")
+    'Different names, joined in the order the calendars are given
+        TEST_Harness.AssertEqualText "usny-gblo-joined", "Memorial Day; Spring Bank Holiday", _
+            NameText("USNY+GBLO", "2027-05-31")
+        TEST_Harness.AssertEqualText "gblo-usny-joined", "Spring Bank Holiday; Memorial Day", _
+            NameText("GBLO|USNY", "2027-05-31")
+    'A user holiday's description, User holiday, and the list's place in the order
+        TEST_Harness.AssertEqualText "user-description", "Office closed", _
+            NameText("2026-12-24=Office closed", "2026-12-24")
+        TEST_Harness.AssertEqualText "user-no-description", "User holiday", _
+            NameText("2026-12-24", "2026-12-24")
+        TEST_Harness.AssertEqualText "user-first", "Office; Memorial Day", _
+            NameText("2027-05-31=Office|USNY", "2027-05-31")
+        TEST_Harness.AssertEqualText "user-last", "Memorial Day; Office", _
+            NameText("USNY|2027-05-31=Office", "2027-05-31")
+        TEST_Harness.AssertEqualText "user-between", "Memorial Day; Office; Spring Bank Holiday", _
+            NameText("USNY|2027-05-31=Office|GBLO", "2027-05-31")
+        TEST_Harness.AssertEqualText "user-at-first-holiday", "Memorial Day; Office; Spring Bank Holiday", _
+            NameText("USNY|2026-01-02=Other|GBLO|2027-05-31=Office", "2027-05-31")
+        TEST_Harness.AssertEqualText "user-same-name", "Christmas Day", _
+            NameText("EUTA|2026-12-25=Christmas Day", "2026-12-25")
+        TEST_Harness.AssertEqualText "user-repeat-keeps-first", "First", _
+            NameText("2026-12-24=First|2026-12-24=Second", "2026-12-24")
+    'NONE, the window and the coverage
+        TEST_Harness.AssertEqualText "none", "", _
+            NameText("NONE", "2026-12-25")
+        TEST_Harness.AssertEqualText "none-window-last", "", _
+            NameText("NONE", "9999-12-31")
+        TEST_Harness.AssertEqualText "user-outside-coverage", "Far", _
+            NameText("2250-01-01=Far", "2250-01-01")
+        TEST_Harness.AssertEqualText "euta-before-coverage", "!CALENDAR_COVERAGE", _
+            NameText("EUTA", "1999-12-31")
+        TEST_Harness.AssertEqualText "euta-user-after-coverage", "!CALENDAR_COVERAGE", _
+            NameText("EUTA|2250-01-01", "2250-01-01")
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Exit before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+CaseFailed:
+    'Record the unexpected error against the case
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
+
+End Sub
+
+Private Sub CaseListHolidays()
+
+'
+'------------------------------------------------------------------------------
+'                     LIST THE HOLIDAYS BETWEEN TWO DATES
+'------------------------------------------------------------------------------
+' PURPOSE
+'   CALC-16 steps 5 and 6: the holidays from one date to another with their
+'   names, HOLIDAYS_NONE, the coverage of both ends and the common cap.
+'   19 assertions.
+'
+' WHY THIS EXISTS
+'   CALCULATION_CONTRACTS.md, CALC-16: an empty or reversed range cannot
+'   spill, and a list longer than two columns allow under the cap is
+'   refused
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Lists ranges under built-in calendars, joint calendars and user lists,
+'   then at the edges of the coverage, then at the cap
+'
+' ERROR POLICY
+'   An unexpected error is recorded against the case by
+'   TEST_Harness.RecordCaseError and does not stop the run
+'
+' DEPENDENCIES
+'   ListText, CapacityText, TEST_Harness
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_CoreBusinessDays.CaseListHolidays"
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an unexpected error against the case
+        On Error GoTo CaseFailed
+    'Start the case
+        TEST_Harness.BeginCase "list-holidays"
+
+'------------------------------------------------------------------------------
+' RUN CASE
+'------------------------------------------------------------------------------
+    'A built-in calendar's holidays, both ends included, a weekend holiday listed
+        TEST_Harness.AssertEqualText "euta-2026", "2026-01-01=New Year's Day|2026-04-03=Good Friday|2026-04-06=Easter Monday|2026-05-01=Labour Day|2026-12-25=Christmas Day|2026-12-26=Boxing Day", _
+            ListText("EUTA", "2026-01-01", "2026-12-31")
+        TEST_Harness.AssertEqualText "one-open-day", "!HOLIDAYS_NONE", _
+            ListText("EUTA", "2026-12-24", "2026-12-24")
+        TEST_Harness.AssertEqualText "reversed", "!HOLIDAYS_NONE", _
+            ListText("EUTA", "2026-12-31", "2026-01-01")
+        TEST_Harness.AssertEqualText "saturday-holiday", "2026-12-26=Boxing Day", _
+            ListText("EUTA", "2026-12-26", "2026-12-26")
+    'Names joined over calendars, across a year end, and one calendar of two closing
+        TEST_Harness.AssertEqualText "joined-names", "2027-05-03=Early May Bank Holiday|2027-05-31=Memorial Day; Spring Bank Holiday", _
+            ListText("USNY|GBLO", "2027-05-01", "2027-05-31")
+        TEST_Harness.AssertEqualText "across-year-end", "2026-12-25=Christmas Day|2026-12-26=Boxing Day|2027-01-01=New Year's Day", _
+            ListText("EUTA", "2026-12-25", "2027-01-01")
+        TEST_Harness.AssertEqualText "one-closes", "2026-11-11=Veterans Day|2026-11-26=Thanksgiving Day", _
+            ListText("USNY+NYSE", "2026-11-01", "2026-11-30")
+    'User holidays, alone or with a built-in calendar, over the whole window
+        TEST_Harness.AssertEqualText "user-and-euta", "2026-12-24=Office|2026-12-25=Christmas Day|2026-12-26=Boxing Day", _
+            ListText("EUTA|2026-12-24=Office", "2026-12-24", "2026-12-26")
+        TEST_Harness.AssertEqualText "user-window", "1900-03-01=Start|9999-12-31=End", _
+            ListText("1900-03-01=Start|9999-12-31=End", "1900-03-01", "9999-12-31")
+        TEST_Harness.AssertEqualText "none-and-user", "2026-12-25=User holiday", _
+            ListText("NONE|2026-12-25", "1900-03-01", "9999-12-31")
+        TEST_Harness.AssertEqualText "user-repeat", "2026-12-28=User holiday", _
+            ListText("2026-12-28|2026-12-28=X", "2026-12-01", "2026-12-31")
+    'No holiday to list
+        TEST_Harness.AssertEqualText "none", "!HOLIDAYS_NONE", _
+            ListText("NONE", "2026-01-01", "2026-12-31")
+    'The edges of the coverage, judged at both ends before the range
+        TEST_Harness.AssertEqualText "coverage-first", "2000-01-01=New Year's Day", _
+            ListText("EUTA", "2000-01-01", "2000-01-01")
+        TEST_Harness.AssertEqualText "coverage-last", "2199-12-25=Christmas Day|2199-12-26=Boxing Day", _
+            ListText("EUTA", "2199-12-25", "2199-12-31")
+        TEST_Harness.AssertEqualText "start-before-coverage", "!CALENDAR_COVERAGE", _
+            ListText("EUTA", "1999-12-31", "2000-01-03")
+        TEST_Harness.AssertEqualText "end-after-coverage", "!CALENDAR_COVERAGE", _
+            ListText("EUTA", "2199-12-31", "2200-01-01")
+        TEST_Harness.AssertEqualText "reversed-outside-coverage", "!CALENDAR_COVERAGE", _
+            ListText("EUTA", "2200-01-01", "2026-01-01")
+    'Two columns of 50,000 rows fit under the common cap, and of 50,001 do not
+        TEST_Harness.AssertEqualText "capacity-fits", "50000", CapacityText(50000)
+        TEST_Harness.AssertEqualText "capacity-exceeded", "!CAPACITY_EXCEEDED", CapacityText(50001)
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Exit before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+CaseFailed:
+    'Record the unexpected error against the case
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
+
+End Sub
+
+Private Sub CaseListMatchesCore()
+
+'
+'------------------------------------------------------------------------------
+'                    LIST THE CLOSED DAYS OF EVERY CALENDAR
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The holiday list of each built-in calendar is, year by year over the
+'   whole coverage, the closed days and names of CORE_Calendars. 5
+'   assertions.
+'
+' WHY THIS EXISTS
+'   #93: the closed-day list must match the core for every built-in
+'   calendar on the tested years
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Lists each year of each built-in calendar and compares it with
+'   CORE_Calendars.TryClosedDays
+'
+' ERROR POLICY
+'   An unexpected error is recorded against the case by
+'   TEST_Harness.RecordCaseError and does not stop the run
+'
+' DEPENDENCIES
+'   MatchText, TEST_Harness
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_CoreBusinessDays.CaseListMatchesCore"
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an unexpected error against the case
+        On Error GoTo CaseFailed
+    'Start the case
+        TEST_Harness.BeginCase "list-matches-core"
+
+'------------------------------------------------------------------------------
+' RUN CASE
+'------------------------------------------------------------------------------
+    'Every built-in calendar, every covered year
+        TEST_Harness.AssertEqualText "EUTA", "MATCH", MatchText("EUTA")
+        TEST_Harness.AssertEqualText "USNY", "MATCH", MatchText("USNY")
+        TEST_Harness.AssertEqualText "USGS", "MATCH", MatchText("USGS")
+        TEST_Harness.AssertEqualText "NYSE", "MATCH", MatchText("NYSE")
+        TEST_Harness.AssertEqualText "GBLO", "MATCH", MatchText("GBLO")
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Exit before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+CaseFailed:
+    'Record the unexpected error against the case
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
+
+End Sub
+
 Private Sub CaseSamples()
 
 '
@@ -2396,7 +2717,8 @@ Private Function BuildCalendar( _
 '
 ' INPUTS
 '   Spec
-'     The rows of the first column joined by |, such as EUTA+USNY|2026-12-28.
+'     The rows joined by |, such as EUTA+USNY|2026-12-28; a row may carry a
+'     second column after =, such as 2026-12-24=Office closed.
 '
 '   Weekend
 '     The weekend argument.
@@ -2409,7 +2731,9 @@ Private Function BuildCalendar( _
 '     An empty string on success, or "!" and the condition's identifier.
 '
 ' BEHAVIOR
-'   Reads one row as a scalar and several as a column, then reads the weekend.
+'   Reads one row without = as a scalar, several as a column, and rows with
+'   = as two columns, a blank second column where a row has none or nothing
+'   after =; then reads the weekend.
 '
 ' ERROR POLICY
 '   None: an error reaches the case's handler
@@ -2422,7 +2746,7 @@ Private Function BuildCalendar( _
 '   None
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -2432,6 +2756,8 @@ Private Function BuildCalendar( _
 
     Dim Parts()         As String       'The rows of the text
     Dim Column()        As Variant      'Several rows as a column
+    Dim Columns         As Long         'One column, or two with descriptions
+    Dim Fields()        As String       'A row split at =
     Dim Payload         As Variant      'The payload read
     Dim RowIndex        As Long         'Row copied
     Dim PassedError     As Variant      'An error passed in
@@ -2441,14 +2767,24 @@ Private Function BuildCalendar( _
 '------------------------------------------------------------------------------
 ' BUILD PAYLOAD
 '------------------------------------------------------------------------------
-    'One row is a scalar, several a column
+    'A description makes two columns
         Parts = VBA.Split(Spec, "|")
-        If UBound(Parts) = LBound(Parts) Then
+        Columns = 1
+        If VBA.InStr(1, Spec, "=", vbBinaryCompare) > 0 Then Columns = 2
+    'One row without a description is a scalar, any other text a table
+        If UBound(Parts) = LBound(Parts) And Columns = 1 Then
             Payload = Parts(LBound(Parts))
         Else
-            ReDim Column(1 To UBound(Parts) - LBound(Parts) + 1, 1 To 1)
+            ReDim Column(1 To UBound(Parts) - LBound(Parts) + 1, 1 To Columns)
             For RowIndex = 1 To UBound(Parts) - LBound(Parts) + 1
-                Column(RowIndex, 1) = Parts(LBound(Parts) + RowIndex - 1)
+                Fields = VBA.Split(Parts(LBound(Parts) + RowIndex - 1), "=", 2)
+                Column(RowIndex, 1) = Fields(0)
+                If Columns = 2 Then
+                    Column(RowIndex, 2) = Empty
+                    If UBound(Fields) = 1 Then
+                        If VBA.Len(Fields(1)) > 0 Then Column(RowIndex, 2) = Fields(1)
+                    End If
+                End If
             Next RowIndex
             Payload = Column
         End If
@@ -3259,6 +3595,432 @@ Private Function RollText( _
         End If
     'Release the calendar
         Set Calendar = Nothing
+
+End Function
+
+Private Function NameText( _
+    ByVal Spec As String, _
+    ByVal Iso As String) As String
+'
+'------------------------------------------------------------------------------
+'                    NAME THE HOLIDAY OF A CALENDAR IN TEXT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the holiday name of a date under a calendar written as text, or
+'   the condition.
+'
+' WHY THIS EXISTS
+'   tests/test_business_day_reference.py recomputes each literal call with
+'   business_day_reference.holiday_name
+'
+' INPUTS
+'   Spec
+'     The calendar's rows joined by |; a user holiday may carry its
+'     description after =.
+'
+'   Iso
+'     The date, in ISO form.
+'
+' RETURNS
+'   String
+'     The name, empty text, or "!" and the condition's identifier.
+'
+' BEHAVIOR
+'   Builds the calendar, then calls CORE_BusinessDays.TryHolidayName.
+'
+' ERROR POLICY
+'   None: an error reaches the case's handler
+'
+' DEPENDENCIES
+'   BuildCalendar, DateOf, CORE_BusinessDays.TryHolidayName,
+'   CORE_Err.ConditionName
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_CoreBusinessDays.NameText"
+
+    Dim Calendar        As CJointCalendar   'The calendar asked
+    Dim Outcome         As String           'Outcome of reading it
+    Dim Result          As String           'The name
+    Dim Condition       As KPRCondition     'Condition of the call
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'The name, or the condition of reading the calendar or of the call
+        Set Calendar = New CJointCalendar
+        Outcome = BuildCalendar(Spec, 1, Calendar)
+        If VBA.Len(Outcome) > 0 Then
+            NameText = Outcome
+        ElseIf CORE_BusinessDays.TryHolidayName(Calendar, DateOf(Iso), Result, Condition) Then
+            NameText = Result
+        Else
+            NameText = "!" & CORE_Err.ConditionName(Condition)
+        End If
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Release the calendar
+        Set Calendar = Nothing
+        Exit Function
+
+End Function
+
+Private Function ListText( _
+    ByVal Spec As String, _
+    ByVal StartIso As String, _
+    ByVal EndIso As String) As String
+'
+'------------------------------------------------------------------------------
+'                   LIST THE HOLIDAYS OF A CALENDAR IN TEXT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the holidays of a calendar written as text between two dates,
+'   each as its ISO date, = and its name, joined by |; or the condition.
+'
+' WHY THIS EXISTS
+'   tests/test_business_day_reference.py recomputes each literal call with
+'   business_day_reference.holidays
+'
+' INPUTS
+'   Spec
+'     The calendar's rows joined by |; a user holiday may carry its
+'     description after =.
+'
+'   StartIso
+'     The first day, in ISO form.
+'
+'   EndIso
+'     The last day, in ISO form.
+'
+' RETURNS
+'   String
+'     The rows, or "!" and the condition's identifier.
+'
+' BEHAVIOR
+'   Builds the calendar, then calls CORE_BusinessDays.TryListHolidays and
+'   checks that the count matches the arrays it returns.
+'
+' ERROR POLICY
+'   None: an error reaches the case's handler
+'
+' DEPENDENCIES
+'   BuildCalendar, DateOf, IsoOf, CORE_BusinessDays.TryListHolidays,
+'   CORE_Err.ConditionName
+'
+' NOTES
+'   A count that disagrees with the arrays reads as a text no reference
+'   gives, so the assertion fails
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_CoreBusinessDays.ListText"
+
+    Dim Calendar        As CJointCalendar   'The calendar asked
+    Dim Outcome         As String           'Outcome of reading it
+    Dim Dates()         As Date             'The holidays
+    Dim NameList()      As String           'Their names
+    Dim Count           As Long             'Holidays listed
+    Dim Condition       As KPRCondition     'Condition of the call
+    Dim RowIndex        As Long             'Row written
+    Dim Rows()          As String           'Each row as text
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'The condition of reading the calendar or of the call
+        Set Calendar = New CJointCalendar
+        Outcome = BuildCalendar(Spec, 1, Calendar)
+        If VBA.Len(Outcome) > 0 Then
+            ListText = Outcome
+        ElseIf Not CORE_BusinessDays.TryListHolidays(Calendar, DateOf(StartIso), DateOf(EndIso), _
+            Dates, NameList, Count, Condition) Then
+            ListText = "!" & CORE_Err.ConditionName(Condition)
+    'The rows, when the count matches the arrays
+        ElseIf UBound(Dates) <> Count Or UBound(NameList) <> Count Then
+            ListText = "COUNT " & Count & " OF " & UBound(Dates)
+        Else
+            ReDim Rows(1 To Count)
+            For RowIndex = 1 To Count
+                Rows(RowIndex) = IsoOf(Dates(RowIndex)) & "=" & NameList(RowIndex)
+            Next RowIndex
+            ListText = VBA.Join(Rows, "|")
+        End If
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Release the calendar
+        Set Calendar = Nothing
+        Exit Function
+
+End Function
+
+Private Function CapacityText(ByVal RowCount As Long) As String
+
+'
+'------------------------------------------------------------------------------
+'                  LIST A USER LIST OF MANY CONSECUTIVE DAYS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Lists a user holiday list of consecutive days from the first day of the
+'   window, and returns the count listed or the condition.
+'
+' WHY THIS EXISTS
+'   CALC-16, failure behaviour: a list of more than 50,000 rows is
+'   CAPACITY_EXCEEDED, since two columns make more elements than the common
+'   cap
+'
+' INPUTS
+'   RowCount
+'     The number of user holidays.
+'
+' RETURNS
+'   String
+'     The count, or "!" and the condition's identifier.
+'
+' BEHAVIOR
+'   Reads a column of serials from 1900-03-01 into a calendar, then lists the
+'   whole window.
+'
+' ERROR POLICY
+'   None: an error reaches the case's handler
+'
+' DEPENDENCIES
+'   ReadPayload, DateOf, CORE_BusinessDays.TryListHolidays,
+'   CORE_Err.ConditionName
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_CoreBusinessDays.CapacityText"
+
+    Dim Column()        As Variant          'The user holidays, as serials
+    Dim Payload         As Variant          'The column, as a payload
+    Dim RowIndex        As Long             'Row written
+    Dim FirstSerial     As Long             'The window's first day, as a serial
+    Dim Calendar        As CJointCalendar   'The calendar read
+    Dim PassedError     As Variant          'An error passed in
+    Dim Dates()         As Date             'The holidays
+    Dim NameList()      As String           'Their names
+    Dim Count           As Long             'Holidays listed
+    Dim Condition       As KPRCondition     'Condition of the call
+
+'------------------------------------------------------------------------------
+' BUILD PAYLOAD
+'------------------------------------------------------------------------------
+    'Consecutive days from the first day of the window
+        FirstSerial = VBA.CLng(DateOf("1900-03-01"))
+        ReDim Column(1 To RowCount, 1 To 1)
+        For RowIndex = 1 To RowCount
+            Column(RowIndex, 1) = FirstSerial + RowIndex - 1
+        Next RowIndex
+        Payload = Column
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'The count, or the condition
+        Set Calendar = New CJointCalendar
+        If Not ReadPayload(Payload, Calendar, PassedError, Condition) Then
+            CapacityText = "!" & CORE_Err.ConditionName(Condition)
+        ElseIf CORE_BusinessDays.TryListHolidays(Calendar, DateOf("1900-03-01"), _
+            DateOf("9999-12-31"), Dates, NameList, Count, Condition) Then
+            CapacityText = VBA.CStr(Count)
+        Else
+            CapacityText = "!" & CORE_Err.ConditionName(Condition)
+        End If
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Release the calendar
+        Set Calendar = Nothing
+        Exit Function
+
+End Function
+
+Private Function MatchText(ByVal Code As String) As String
+
+'
+'------------------------------------------------------------------------------
+'               COMPARE A CALENDAR'S HOLIDAY LIST WITH ITS CORE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Compares, for every covered year, the holiday list of a built-in
+'   calendar with the closed days and names of CORE_Calendars.
+'
+' WHY THIS EXISTS
+'   #93: the closed-day list must match the core for every built-in
+'   calendar
+'
+' INPUTS
+'   Code
+'     A built-in code.
+'
+' RETURNS
+'   String
+'     MATCH, or the first year and row that differ.
+'
+' BEHAVIOR
+'   Builds the calendar, then compares each year from the first to the last
+'   of the coverage with YearText, and stops at the first difference.
+'
+' ERROR POLICY
+'   None: an error reaches the case's handler
+'
+' DEPENDENCIES
+'   BuildCalendar, YearText, CORE_Calendars (the coverage years)
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_CoreBusinessDays.MatchText"
+
+    Dim Calendar        As CJointCalendar   'The calendar asked
+    Dim YearIn          As Long             'Year compared
+    Dim Difference      As String           'The first difference of a year
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'The calendar alone, with the default weekend
+        Set Calendar = New CJointCalendar
+        MatchText = BuildCalendar(Code, 1, Calendar)
+    'Each covered year, until the first difference
+        If VBA.Len(MatchText) = 0 Then
+            MatchText = "MATCH"
+            For YearIn = CORE_Calendars.COVERAGE_FIRST_YEAR To CORE_Calendars.COVERAGE_LAST_YEAR
+                Difference = YearText(Calendar, Code, YearIn)
+                If VBA.Len(Difference) > 0 Then
+                    MatchText = Difference
+                    Exit For
+                End If
+            Next YearIn
+        End If
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Release the calendar
+        Set Calendar = Nothing
+        Exit Function
+
+End Function
+
+Private Function YearText( _
+    ByVal Calendar As CJointCalendar, _
+    ByVal Code As String, _
+    ByVal YearIn As Long) As String
+'
+'------------------------------------------------------------------------------
+'                COMPARE ONE YEAR'S HOLIDAY LIST WITH ITS CORE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Compares the holiday list of one year of a built-in calendar with the
+'   closed days and names of CORE_Calendars.
+'
+' WHY THIS EXISTS
+'   MatchText compares every covered year this way
+'
+' INPUTS
+'   Calendar
+'     The joint calendar of the code alone.
+'
+'   Code
+'     The built-in code.
+'
+'   YearIn
+'     A covered year.
+'
+' RETURNS
+'   String
+'     An empty string when every row matches, else the year and the first
+'     difference.
+'
+' BEHAVIOR
+'   Lists the year through CORE_BusinessDays.TryListHolidays, then compares
+'   the count, each date and each name with CORE_Calendars.TryClosedDays.
+'
+' ERROR POLICY
+'   None: an error reaches the case's handler
+'
+' DEPENDENCIES
+'   IsoOf, CORE_BusinessDays.TryListHolidays, CORE_Calendars.TryClosedDays
+'
+' NOTES
+'   A year that the list refuses counts as one of no row
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_CoreBusinessDays.YearText"
+
+    Dim Dates()         As Date             'The holidays listed
+    Dim NameList()      As String           'Their names
+    Dim Count           As Long             'Holidays listed
+    Dim Condition       As KPRCondition     'Condition of a call
+    Dim CoreDates()     As Date             'The core's closed days
+    Dim CoreNames()     As String           'Their names
+    Dim CoreCount       As Long             'The core's closed days counted
+    Dim RowIndex        As Long             'Row compared
+
+'------------------------------------------------------------------------------
+' COMPARE LISTS
+'------------------------------------------------------------------------------
+    'The list of the year, and the core's closed days
+        YearText = vbNullString
+        If Not CORE_BusinessDays.TryListHolidays(Calendar, VBA.DateSerial(YearIn, 1, 1), _
+            VBA.DateSerial(YearIn, 12, 31), Dates, NameList, Count, Condition) Then Count = 0
+        If Not CORE_Calendars.TryClosedDays(Code, YearIn, CoreDates, CoreNames, CoreCount, _
+            Condition) Then
+            YearText = YearIn & ": core refused"
+            Exit Function
+        End If
+    'The same number of rows, then the same date and name in each
+        If Count <> CoreCount Then
+            YearText = YearIn & ": " & Count & " rows, core " & CoreCount
+            Exit Function
+        End If
+        For RowIndex = 1 To Count
+            If Dates(RowIndex) <> CoreDates(RowIndex) Or _
+                VBA.StrComp(NameList(RowIndex), CoreNames(RowIndex), vbBinaryCompare) <> 0 Then
+                YearText = YearIn & ": row " & RowIndex & " " & IsoOf(Dates(RowIndex))
+                Exit Function
+            End If
+        Next RowIndex
 
 End Function
 

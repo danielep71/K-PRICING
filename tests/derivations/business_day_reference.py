@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reference rules of the business-day core, for tests/modules/TEST_CoreBusinessDays.bas.
 
-A second implementation of CALC-11 to CALC-15 (docs/methodology/CALCULATION_CONTRACTS.md)
+A second implementation of CALC-11 to CALC-16 (docs/methodology/CALCULATION_CONTRACTS.md)
 and of the weekend, calendar and convention arguments (docs/methodology/DATA_CONTRACT.md),
 written from those documents and not from the VBA. It walks day by day, where
 CORE_BusinessDays counts whole weeks and bisects, and it rolls by the conventions'
@@ -18,6 +18,9 @@ Run it with a calendar, a date, a shift and a weekend to print the shifted date:
     python tests/derivations/business_day_reference.py "EUTA" 2026-12-24 1 1
 or with a convention in place of the shift to print the rolled date:
     python tests/derivations/business_day_reference.py "EUTA" 2026-12-25 MF 1
+
+A calendar is written as rows joined by "|": codes joined by "+", or a user holiday as
+an ISO date, with its description after "=" (2026-12-24=Office closed).
 """
 
 from __future__ import annotations
@@ -78,24 +81,42 @@ def closed_set(code: str, year: int) -> frozenset[dt.date]:
     return frozenset(day for day, _ in calendar_reference.closed_days(code, year))
 
 
+USER_HOLIDAY = "User holiday"
+NAME_SEPARATOR = "; "
+
+
 class Joint:
-    """A joint calendar of codes and user holidays, read from rows of text."""
+    """A joint calendar of codes and user holidays, read from rows of text.
+
+    ``sources`` keeps the calendars in the order given, each once: a built-in code, or
+    the user list at its first holiday (CALC-16 step 4). ``labels`` keeps the
+    description of the first row that names a user holiday.
+    """
 
     def __init__(self, spec: str) -> None:
         self.codes: set[str] = set()
         self.users: set[dt.date] = set()
+        self.labels: dict[dt.date, str] = {}
+        self.sources: list[str] = []
         for row in spec.split("|"):
+            text, _, label = row.partition("=")
             try:
-                self.users.add(dt.date.fromisoformat(row))
-                continue
+                day = dt.date.fromisoformat(text)
             except ValueError:
                 pass
+            else:
+                if not self.users:
+                    self.sources.append("")
+                self.users.add(day)
+                self.labels.setdefault(day, label)
+                continue
             for part in row.split("+"):
                 code = calendar_reference.resolve(part)
                 if code is None:
                     raise Refused("CALENDAR_UNKNOWN")
-                if code != "NONE":
+                if code != "NONE" and code not in self.codes:
                     self.codes.add(code)
+                    self.sources.append(code)
 
     def covered(self, day: dt.date) -> bool:
         return not self.codes or COVERAGE_FIRST <= day <= COVERAGE_LAST
@@ -108,6 +129,20 @@ class Joint:
 
     def holiday(self, day: dt.date) -> bool:
         return day in self.users or any(day in closed_set(code, day.year) for code in self.codes)
+
+    def name(self, day: dt.date) -> str:
+        """CALC-16 steps 3 and 4: the different names of the calendars closing the day."""
+        names: list[str] = []
+        for source in self.sources:
+            if source:
+                found = dict(calendar_reference.closed_days(source, day.year)).get(day)
+            elif day in self.users:
+                found = self.labels[day] or USER_HOLIDAY
+            else:
+                found = None
+            if found is not None and found not in names:
+                names.append(found)
+        return NAME_SEPARATOR.join(names)
 
 
 def _check(joint: Joint, *days: dt.date) -> None:
@@ -242,6 +277,36 @@ def roll_date(spec: str, iso: str, conv: object, opt_weekend: int | str) -> str:
         return str(refused)
     assert rolled is not None, "a walk that does not stop at the month finds a day or is refused"
     return rolled.isoformat()
+
+
+def holiday_name(spec: str, iso: str) -> str:
+    """CALC-16 steps 3 and 4: the holiday's name, empty text, or the condition."""
+    joint, day = Joint(spec), dt.date.fromisoformat(iso)
+    try:
+        _check(joint, day)
+    except Refused as refused:
+        return str(refused)
+    return joint.name(day)
+
+
+def holidays(spec: str, start: str, end: str) -> list[tuple[str, str]] | str:
+    """CALC-16 steps 5 and 6: the holidays from start to end with their names, by walking
+    day by day, or the condition."""
+    joint = Joint(spec)
+    first, last = dt.date.fromisoformat(start), dt.date.fromisoformat(end)
+    try:
+        _check(joint, first, last)
+    except Refused as refused:
+        return str(refused)
+    rows = [(day.isoformat(), joint.name(day))
+            for day in (first + dt.timedelta(days=offset)
+                        for offset in range((last - first).days + 1))
+            if joint.holiday(day)]
+    if not rows:
+        return "HOLIDAYS_NONE"
+    if 2 * len(rows) > 100_000:
+        return "CAPACITY_EXCEEDED"
+    return rows
 
 
 def workday_intl(start: dt.date, days: int, opt_weekend: int | str,

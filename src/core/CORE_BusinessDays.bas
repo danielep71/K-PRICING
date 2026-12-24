@@ -10,7 +10,8 @@ Option Private Module
 ' PURPOSE
 '   The business-day core: the weekend and convention arguments, the
 '   Calendar argument read into a joint calendar, and the holiday,
-'   business-day, shift, count and roll rules of CALC-11 to CALC-15.
+'   business-day, shift, count and roll rules of CALC-11 to CALC-15, and the
+'   holiday names and lists of CALC-16.
 '
 ' WHY THIS EXISTS
 '   The business-day worksheet functions must judge a date one way only,
@@ -34,6 +35,8 @@ Option Private Module
 '     - TryAddBusinessDays, CALC-13
 '     - TryBusinessDaysBetween, CALC-14
 '     - TryRollDate, CALC-15
+'     - TryHolidayName and TryListHolidays, the holiday names and lists of
+'       CALC-16
 '     - SortSerials, SortUniqueSerials and LowerBound, the list helpers
 '       that CJointCalendar shares
 '
@@ -46,7 +49,7 @@ Option Private Module
 '
 ' DEPENDENCIES
 '   CJointCalendar, CORE_Calendars, CORE_Dates, CORE_Parse, CORE_Array,
-'   CORE_Err. No Excel object model. Contracts: CALC-11 to CALC-15 of
+'   CORE_Err. No Excel object model. Contracts: CALC-11 to CALC-16 of
 '   docs/methodology/CALCULATION_CONTRACTS.md; the calendar, weekend and
 '   convention arguments of docs/methodology/DATA_CONTRACT.md
 '
@@ -59,7 +62,7 @@ Option Private Module
 '     Nothing here is supported API
 '
 ' UPDATED
-'   2026-12-21
+'   2026-12-23
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1059,6 +1062,194 @@ Public Function TryRollDate( _
         Result = VBA.CDate(FoundSerial)
         Condition = cdNone
         TryRollDate = True
+
+End Function
+
+'
+'------------------------------------------------------------------------------
+'
+'                                   LISTINGS
+'
+'------------------------------------------------------------------------------
+'
+
+Public Function TryHolidayName( _
+    ByVal Calendar As CJointCalendar, _
+    ByVal DateIn As Date, _
+    ByRef Result As String, _
+    ByRef Condition As KPRCondition) As Boolean
+'
+'------------------------------------------------------------------------------
+'                          NAME THE HOLIDAY ON A DATE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the name of the holiday on a date, or empty text on a date the
+'   joint calendar does not close.
+'
+' WHY THIS EXISTS
+'   CALC-16 steps 3 and 4: KPR_Dates_HolidayName.
+'
+' INPUTS
+'   Calendar
+'     The call's joint calendar.
+'
+'   DateIn
+'     A date inside the window.
+'
+'   Result (ByRef, output)
+'     Assigned on success: the joined names, or vbNullString.
+'
+'   Condition (ByRef, output)
+'     Always assigned: cdNone, or cdCalendarCoverage.
+'
+' RETURNS
+'   Boolean
+'     True with the name. False with cdCalendarCoverage when DateIn lies
+'     outside a built-in calendar's coverage.
+'
+' BEHAVIOR
+'   Checks the coverage, then asks the joint calendar for the name.
+'
+' ERROR POLICY
+'   Does not raise.
+'
+' DEPENDENCIES
+'   CJointCalendar (IsCovered, HolidayName)
+'
+' NOTES
+'   A date is refused outside the coverage even when no calendar would
+'   close it: which inputs are refused never depends on the answer
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' VALIDATE INPUTS
+'------------------------------------------------------------------------------
+    'A date outside a built-in calendar's coverage is refused
+        TryHolidayName = False
+        Condition = cdCalendarCoverage
+        If Not Calendar.IsCovered(DateIn) Then Exit Function
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'The name in the joint calendar
+        Result = Calendar.HolidayName(DateIn)
+        Condition = cdNone
+        TryHolidayName = True
+
+End Function
+
+Public Function TryListHolidays( _
+    ByVal Calendar As CJointCalendar, _
+    ByVal StartDate As Date, _
+    ByVal EndDate As Date, _
+    ByRef Dates() As Date, _
+    ByRef NameList() As String, _
+    ByRef Count As Long, _
+    ByRef Condition As KPRCondition) As Boolean
+'
+'------------------------------------------------------------------------------
+'                     LIST THE HOLIDAYS BETWEEN TWO DATES
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Lists the holidays of a joint calendar from one date to another, both
+'   included, with their names.
+'
+' WHY THIS EXISTS
+'   CALC-16 steps 5 and 6: KPR_Dates_Holidays returns a list of two
+'   columns, which cannot spill when it is empty or longer than the common
+'   cap allows.
+'
+' INPUTS
+'   Calendar
+'     The call's joint calendar.
+'
+'   StartDate
+'     The first day, inside the window.
+'
+'   EndDate
+'     The last day, inside the window.
+'
+'   Dates (ByRef, output)
+'     Assigned on success: a new array (1 To Count) of the holidays, in
+'     ascending order.
+'
+'   NameList (ByRef, output)
+'     Assigned on success: a new array (1 To Count), the name of each.
+'
+'   Count (ByRef, output)
+'     Assigned on success: the number of holidays, at least 1.
+'
+'   Condition (ByRef, output)
+'     Always assigned: cdNone, or the failing condition.
+'
+' RETURNS
+'   Boolean
+'     True with at least one holiday. False with:
+'       - cdCalendarCoverage  StartDate or EndDate outside a built-in
+'                             calendar's coverage
+'       - cdHolidaysNone      StartDate after EndDate, or no holiday
+'                             between them
+'       - cdCapacityExceeded  more holidays than two columns can return
+'                             under the common cap
+'
+' BEHAVIOR
+'   Checks the coverage of StartDate, then of EndDate; then lists the
+'   holidays through the joint calendar and checks the list.
+'
+' ERROR POLICY
+'   Does not raise.
+'
+' DEPENDENCIES
+'   CJointCalendar (IsCovered, ListHolidays), CORE_Array.CheckCapacity
+'
+' NOTES
+'   - Both ends are judged before the range is: the coverage is one run of
+'     years, so it holds every day between two covered dates, and a
+'     reversed range is refused only once its ends are known to be covered
+'   - Two columns of more than 50,000 rows make more elements than
+'     CORE_Array.MAX_ELEMENTS
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "CORE_BusinessDays.TryListHolidays"
+
+    Dim Listed      As Long     'Holidays listed
+
+'------------------------------------------------------------------------------
+' VALIDATE INPUTS
+'------------------------------------------------------------------------------
+    'Both ends must lie inside every built-in calendar's coverage
+        TryListHolidays = False
+        Condition = cdCalendarCoverage
+        If Not Calendar.IsCovered(StartDate) Then Exit Function
+        If Not Calendar.IsCovered(EndDate) Then Exit Function
+
+'------------------------------------------------------------------------------
+' LIST HOLIDAYS
+'------------------------------------------------------------------------------
+    'A reversed range, or one with no holiday, has no row to return
+        Condition = cdHolidaysNone
+        Listed = Calendar.ListHolidays(StartDate, EndDate, Dates, NameList)
+        If Listed = 0 Then Exit Function
+    'Two columns must fit under the common cap
+        If Not CORE_Array.CheckCapacity(Listed, 2, Condition) Then Exit Function
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'The holidays and their names
+        Count = Listed
+        Condition = cdNone
+        TryListHolidays = True
 
 End Function
 
