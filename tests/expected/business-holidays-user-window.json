@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "kind": "test-expected",
+  "fixture": "business-holidays-user-window",
+  "outputs": [
+    {
+      "quantity": "holiday_list",
+      "scope": null,
+      "rule": "CALC-16.5",
+      "text": "arr2:2x2[date:1900-03-01;str:\"User holiday\";date:9999-12-31;str:\"User holiday\"]",
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "Computed by the reference model of the date-layer and business-day contracts, which takes the holidays of the built-in calendars and their names from tests/derivations/calendar_reference.py and lists them day by day as tests/derivations/business_day_reference.py does (#93)",
+        "script": "tests/derivations/date_layer_reference.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-24"
+      }
+    }
+  ]
+}

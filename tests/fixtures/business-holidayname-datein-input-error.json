@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidayname-datein-input-error",
+  "synthetic": true,
+  "description": "DateIn is an Excel error.",
+  "category": "invalid",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_HolidayName",
+  "context": "direct",
+  "arguments": [
+    "err:#N/A",
+    "str:\"EUTA\""
+  ]
+}

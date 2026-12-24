@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidayname-datein-input-blank",
+  "synthetic": true,
+  "description": "DateIn is Empty.",
+  "category": "invalid",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_HolidayName",
+  "context": "direct",
+  "arguments": [
+    "empty",
+    "str:\"EUTA\""
+  ]
+}

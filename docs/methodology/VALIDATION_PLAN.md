@@ -57,7 +57,7 @@ its derivation and its tolerance
 | `CALC-13` Business-day shifts | The VBA suite `TEST_CoreBusinessDays`: shifts across holidays, weekends, month and year ends, of 0, 2,147,483,647 and -2,147,483,648 business days, to the limits of the coverage and the window, and sampled shifts, with the published examples of `WORKDAY.INTL` (`SRC-52`), which the reference reproduces; the [Excel oracle](EXCEL_ORACLE.md) recomputes 34 worksheet-function cases with `WORKDAY.INTL`, the same weekend and the holidays of a user list or of a built-in calendar written out as a list (`CALC-13` step 4), all confirmed in the Excel run of `b9a79da` ([report](https://github.com/danielep71/K-PRICING/pull/98#issuecomment-7866798779)); those values are `independent`, computed by `IMPL-02` ([#91](https://github.com/danielep71/K-PRICING/issues/91)), and the rule is *Validated* only once they pass on an Excel run of the release candidate | Evidence record per release candidate | Not validated |
 | `CALC-14` Business days between | The VBA suite `TEST_CoreBusinessDays`: counts in both directions, of equal dates, across the whole window and the whole coverage, and sampled counts, with the published examples of `NETWORKDAYS.INTL` (`SRC-53`) less the start day; `tests/test_business_day_reference.py` checks step 5 and the round trip of step 4 on the reference; the [Excel oracle](EXCEL_ORACLE.md) recomputes 28 worksheet-function cases with `NETWORKDAYS.INTL` (`CALC-14` step 5), all confirmed in the Excel run of `b9a79da` ([report](https://github.com/danielep71/K-PRICING/pull/98#issuecomment-7866798779)); those values are `independent`, computed by `IMPL-02` ([#91](https://github.com/danielep71/K-PRICING/issues/91)), and the rule is *Validated* only once they pass on an Excel run of the release candidate | Evidence record per release candidate | Not validated |
 | `CALC-15` Roll conventions | The VBA suite `TEST_CoreBusinessDays` ([#92](https://github.com/danielep71/K-PRICING/issues/92)): every token, alias and refused value of the convention argument, and each convention on business days, holidays and weekends, at month and year ends, on a month with no business day, at the limits of the coverage and the window, and on sampled closed dates; its literals come from `tests/derivations/business_day_reference.py`, which rolls by the FpML definitions day by day, so they are `illustrative`; `tests/test_business_day_reference.py` checks on the reference that `FOLLOWING` and `PRECEDING` are `WORKDAY.INTL(d - 1, 1)` and `WORKDAY.INTL(d + 1, -1)` and that a modified convention stays in the month whenever it can; the VBA suite `TEST_BusinessDays` calls `KPR_Dates_RollDate` as a worksheet would, under each convention and with every condition of `Convention`; 95 worksheet-function cases of `KPR_Dates_RollDate` ([#92](https://github.com/danielep71/K-PRICING/issues/92)), derived by the reference model of the date layer, `illustrative`; the [Excel oracle](EXCEL_ORACLE.md) recomputes 33 of them with `WORKDAY.INTL`, `FOLLOWING` as `WORKDAY.INTL(d - 1, 1)`, `PRECEDING` as `WORKDAY.INTL(d + 1, -1)` and a modified convention as the one of them in the date's month; the Excel run of `e7b888a` computed them, and they cite `IMPL-03` | Evidence record per release candidate | Not implemented |
-| `CALC-16` Calendar listings and holiday names | The [codes table](DATA_CONTRACT.md#calendar-codes) and the names of the [built-in calendars](CALENDARS.md#names); the VBA suite `TEST_CoreBusinessDays` ([#93](https://github.com/danielep71/K-PRICING/issues/93)): the names of built-in, joint and user calendars in several orders, with and without descriptions, the holiday lists of ranges at the edges of the coverage and the window, `HOLIDAYS_NONE` and the common cap, and the list of every built-in calendar for every covered year against the closed days and names of `CORE_Calendars`; its literals come from `tests/derivations/business_day_reference.py`, which lists `CALC-11` day by day, so they are `illustrative`; the VBA suite `TEST_BusinessDays` calls the four listing functions of `KPR_DATES_CALENDARS` as a worksheet would: both lists, holiday lists and names on built-in, joint and user calendars, `HOLIDAYS_NONE`, the coverage, the common cap, an array at either end of `KPR_Dates_Holidays` and the order of the call's stages; `excel-host` checks that a 1904 workbook gets the list of calendars and has a holiday name refused; the worksheet-function cases follow in #93 | Evidence record per release candidate | Not implemented |
+| `CALC-16` Calendar listings and holiday names | The [codes table](DATA_CONTRACT.md#calendar-codes) and the names of the [built-in calendars](CALENDARS.md#names); the VBA suite `TEST_CoreBusinessDays` ([#93](https://github.com/danielep71/K-PRICING/issues/93)): the names of built-in, joint and user calendars in several orders, with and without descriptions, the holiday lists of ranges at the edges of the coverage and the window, `HOLIDAYS_NONE` and the common cap, and the list of every built-in calendar for every covered year against the closed days and names of `CORE_Calendars`; its literals come from `tests/derivations/business_day_reference.py`, which lists `CALC-11` day by day, so they are `illustrative`; the VBA suite `TEST_BusinessDays` calls the four listing functions of `KPR_DATES_CALENDARS` as a worksheet would: both lists, holiday lists and names on built-in, joint and user calendars, `HOLIDAYS_NONE`, the coverage, the common cap, an array at either end of `KPR_Dates_Holidays` and the order of the call's stages; `excel-host` checks that a 1904 workbook gets the list of calendars and has a holiday name refused; 100 worksheet-function cases of the four functions ([#93](https://github.com/danielep71/K-PRICING/issues/93)), derived by the reference model of the date layer, `illustrative`: both lists, holiday names and lists on every built-in calendar, joint calendars in both orders, user lists with and without descriptions and at either place, the edges of the coverage and the window, `HOLIDAYS_NONE`, every condition of every argument, the order of the call's stages and worksheet callers in both date systems; no Excel function lists holidays or names them, so the Excel oracle computes none of them | Evidence record per release candidate | Not implemented |
 
 The *Status* of a calculation is the least advanced
 [traceability](#traceability) status of its rules: *Validated* only when every
@@ -112,7 +112,9 @@ Each value-taking function has at least one `nominal`, one `boundary` and one
 `invalid` worksheet-function case, and an `invalid` case for each condition
 below, at the argument or level it names ([#12](https://github.com/danielep71/K-PRICING/issues/12)).
 `KPR_Dates_HostDateSystem` takes no argument and needs one `nominal` case per
-caller. `tests/test_date_layer_completeness.py` reads these tables and fails on
+caller. `KPR_Dates_Calendars` and `KPR_Dates_CalendarAliases` take no argument
+and need one `nominal` case; a worksheet case holds one cell, so their list in
+a 1904 workbook is checked by `excel-host`. `tests/test_date_layer_completeness.py` reads these tables and fails on
 any function, argument or condition without a case: it attributes a case's
 condition to the first argument that fails at that position, as the
 evaluation order of the [calculation contracts](CALCULATION_CONTRACTS.md#arrays-and-evaluation) gives.
@@ -135,8 +137,9 @@ Every argument needs a case for each condition of its kind:
 | `Opt_Weekend` | weekend-control | `CONTROL_TYPE_REJECTED`, `CONTROL_NOT_SCALAR`, `CONTROL_ERROR_PROPAGATED`, `CONTROL_TOKEN_UNKNOWN`, `WEEKEND_NO_BUSINESS_DAY` |
 
 Every value-taking function also needs `HOST_DATE1904`, `SHAPE_UNSUPPORTED`
-and `CAPACITY_EXCEEDED`, a function of two or more value arguments
-`SHAPE_MISMATCH`, and each function below the conditions of its result:
+and `CAPACITY_EXCEEDED`, a function of two or more value arguments that take
+arrays `SHAPE_MISMATCH` (not `KPR_Dates_Holidays`, whose dates take no array),
+and each function below the conditions of its result:
 
 | Function | Result conditions |
 | --- | --- |
@@ -155,6 +158,8 @@ and `CAPACITY_EXCEEDED`, a function of two or more value arguments
 | `KPR_Dates_AddBusinessDays` | `CALENDAR_COVERAGE`, `RESULT_WINDOW` |
 | `KPR_Dates_BusinessDaysBetween` | `CALENDAR_COVERAGE` |
 | `KPR_Dates_RollDate` | `CALENDAR_COVERAGE`, `RESULT_WINDOW` |
+| `KPR_Dates_Holidays` | `CALENDAR_COVERAGE`, `HOLIDAYS_NONE` |
+| `KPR_Dates_HolidayName` | `CALENDAR_COVERAGE` |
 
 `HOST_UNRESOLVED` needs a worksheet host whose date system cannot be read, and
 `ERR_UNMAPPED_CONDITION` a defect: no case can hold either, so they are VBA
@@ -278,8 +283,9 @@ written by the issue that implements the function
 - **Completeness:** the business-day functions join the
   [completeness policy](#date-layer-completeness) as they are implemented,
   with the conditions each argument needs: #91 adds `Calendar`,
-  `Opt_Weekend` and the five functions of `CALC-11` to `CALC-14`, and #92
-  adds `Convention` and `KPR_Dates_RollDate` of `CALC-15`.
+  `Opt_Weekend` and the five functions of `CALC-11` to `CALC-14`, #92
+  adds `Convention` and `KPR_Dates_RollDate` of `CALC-15`, and #93 the four
+  functions of `CALC-16`.
 
 ## Traceability
 

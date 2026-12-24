@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidayname-gblo-substitute",
+  "synthetic": true,
+  "description": "A substitute bank holiday under GBLO.",
+  "category": "nominal",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_HolidayName",
+  "context": "direct",
+  "arguments": [
+    "date:2027-12-28",
+    "str:\"GBLO\""
+  ]
+}

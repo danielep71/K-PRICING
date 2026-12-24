@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidayname-alias",
+  "synthetic": true,
+  "description": "The alias TARGET names EUTA.",
+  "category": "nominal",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_HolidayName",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-25",
+    "str:\"TARGET\""
+  ]
+}

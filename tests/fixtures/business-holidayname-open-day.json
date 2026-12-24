@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidayname-open-day",
+  "synthetic": true,
+  "description": "A day EUTA does not close has empty text.",
+  "category": "nominal",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_HolidayName",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-24",
+    "str:\"EUTA\""
+  ]
+}

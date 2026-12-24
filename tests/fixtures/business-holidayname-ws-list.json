@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidayname-ws-list",
+  "synthetic": true,
+  "description": "A worksheet range of user holidays with a description.",
+  "category": "nominal",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_HolidayName",
+  "context": "ws1900",
+  "arguments": [
+    "date:2026-06-02",
+    "arr2:2x2[date:2026-06-02;str:\"Festa\";date:2026-06-03;empty]"
+  ]
+}

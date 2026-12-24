@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidays-end-array",
+  "synthetic": true,
+  "description": "EndDate is a row of two dates.",
+  "category": "invalid",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_Holidays",
+  "context": "direct",
+  "arguments": [
+    "str:\"EUTA\"",
+    "date:2026-01-01",
+    "arr2:1x2[date:2026-12-01;date:2026-12-31]"
+  ]
+}

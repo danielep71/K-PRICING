@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidays-calendar-unknown",
+  "synthetic": true,
+  "description": "Calendar is a currency code, which is no calendar.",
+  "category": "invalid",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_Holidays",
+  "context": "direct",
+  "arguments": [
+    "str:\"EUR\"",
+    "date:2026-01-01",
+    "date:2026-12-31"
+  ]
+}

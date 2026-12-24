@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidayname-datein-date-type-rejected",
+  "synthetic": true,
+  "description": "DateIn is a Boolean.",
+  "category": "invalid",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_HolidayName",
+  "context": "direct",
+  "arguments": [
+    "bool:TRUE",
+    "str:\"EUTA\""
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidays-none-calendar",
+  "synthetic": true,
+  "description": "NONE closes no day: HOLIDAYS_NONE.",
+  "category": "boundary",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_Holidays",
+  "context": "direct",
+  "arguments": [
+    "str:\"NONE\"",
+    "date:2026-01-01",
+    "date:2026-12-31"
+  ]
+}

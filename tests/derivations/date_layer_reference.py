@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Derive the expected results of the date-layer test cases from the contracts.
 
-A reference model of the 27 KPR_Dates_* worksheet functions, written with
+A reference model of the 32 KPR_Dates_* worksheet functions, written with
 Python standard-library date arithmetic from the calculation contracts CALC-02
-to CALC-14 and the data contract's Function arguments and Calendar arguments.
+to CALC-16 and the data contract's Function arguments and Calendar arguments.
 It never imports, runs or translates the VBA; the holidays and the business-day
 walks come from calendar_reference.py and business_day_reference.py beside it. Run on one call fixture, it prints the result of the
 call and, when the call fails, its condition, as docs/methodology/TEST_CASES.md
@@ -33,7 +33,7 @@ import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterable, NamedTuple, Union
+from typing import Any, Callable, Iterable, NamedTuple, TypeVar, Union
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -83,6 +83,10 @@ CONTRACTS: dict[str, tuple[str, str, str]] = {
     "KPR_Dates_BusinessDaysBetween": ("CALC-14", "business_day_count",
                                       "business_days_between_status"),
     "KPR_Dates_RollDate": ("CALC-15", "rolled_date", "roll_status"),
+    "KPR_Dates_Calendars": ("CALC-16", "calendar_list", "calendar_listing_status"),
+    "KPR_Dates_CalendarAliases": ("CALC-16", "calendar_alias_list", "calendar_listing_status"),
+    "KPR_Dates_Holidays": ("CALC-16", "holiday_list", "calendar_listing_status"),
+    "KPR_Dates_HolidayName": ("CALC-16", "holiday_name", "calendar_listing_status"),
 }
 
 
@@ -268,6 +272,7 @@ class Fail(NamedTuple):
 
 
 Parsed = Union[dt.date, int, tuple[int, int], Fail]
+T = TypeVar("T")
 
 
 def fail(error: str, condition: str) -> Fail:
@@ -713,7 +718,12 @@ def read_calendar_row(first: Val, label: Val, joint: business.Joint) -> bool | F
     if isinstance(parsed, dt.date):
         if label.kind not in {"empty", "str"}:
             return fail("#VALUE!", "CALENDAR_LIST_SHAPE")
+        # The user list takes its place among the calendars at its first holiday,
+        # and a holiday keeps the description of the first row that names it.
+        if not joint.users:
+            joint.sources.append("")
         joint.users.add(parsed)
+        joint.labels.setdefault(parsed, label.payload if label.kind == "str" else "")
         return True
     if parsed.condition == "DATE_WINDOW":
         return fail("#NUM!", "CALENDAR_LIST_WINDOW")
@@ -723,8 +733,9 @@ def read_calendar_row(first: Val, label: Val, joint: business.Joint) -> bool | F
         code = calendar_reference.resolve(part)
         if code is None:
             return fail("#VALUE!", "CALENDAR_UNKNOWN")
-        if code != "NONE":
+        if code != "NONE" and code not in joint.codes:
             joint.codes.add(code)
+            joint.sources.append(code)
     if label.kind != "empty":
         return fail("#VALUE!", "CALENDAR_LIST_SHAPE")
     return True
@@ -860,6 +871,32 @@ def roll_date(setting: Setting, day: dt.date, token: str) -> Val | Fail:
     return D(rolled.isoformat())
 
 
+def holiday_name(setting: Setting, day: dt.date) -> Val | Fail:
+    """CALC-16 steps 3 and 4: the different names of the calendars that close the day."""
+    if not _covered(setting, day):
+        return fail("#N/A", "CALENDAR_COVERAGE")
+    return S(setting.joint.name(day))
+
+
+def list_holidays(setting: Setting, first: dt.date, last: dt.date) -> Val | Fail:
+    """CALC-16 steps 5 and 6: every holiday from first to last, with its name."""
+    if not _covered(setting, first, last):
+        return fail("#N/A", "CALENDAR_COVERAGE")
+    joint = setting.joint
+    found = {day for day in joint.users if first <= day <= last}
+    for year in range(first.year, last.year + 1):
+        for code in joint.codes:
+            found |= {day for day in business.closed_set(code, year) if first <= day <= last}
+    if not found:
+        return fail("#N/A", "HOLIDAYS_NONE")
+    if 2 * len(found) > CAPACITY:
+        return fail("#NUM!", "CAPACITY_EXCEEDED")
+    cells: list[Val] = []
+    for day in sorted(found):
+        cells += [D(day.isoformat()), S(joint.name(day))]
+    return A2(len(found), 2, cells)
+
+
 def _setting(controls: list[Any]) -> Setting:
     setting = controls[0]
     if not isinstance(setting, Setting):
@@ -890,12 +927,29 @@ BUSINESS_FUNCTIONS: dict[str, Spec] = {
         (("DateIn", "date"),),
         lambda v, c: roll_date(_setting(c), _d(v, 0), str(c[1])), WEEKEND,
         CONVENTION + CALENDAR),
+    # Holidays takes Calendar first; ordered() moves it after the dates.
+    "KPR_Dates_Holidays": Spec(
+        (("StartDate", "date"), ("EndDate", "date")),
+        lambda v, c: list_holidays(_setting(c), _d(v, 0), _d(v, 1)), (), CALENDAR),
+    "KPR_Dates_HolidayName": Spec(
+        (("DateIn", "date"),),
+        lambda v, c: holiday_name(_setting(c), _d(v, 0)), (), CALENDAR),
 }
 FUNCTIONS.update(BUSINESS_FUNCTIONS)
 
 
 HOST_FUNCTION = "KPR_Dates_HostDateSystem"
-ALL_FUNCTIONS = tuple(FUNCTIONS) + (HOST_FUNCTION,)
+# CALC-16 steps 1 and 2: the lists of the codes table, which take no argument and
+# return no date, so a 1904 workbook gets them too.
+LIST_FUNCTIONS: dict[str, Callable[[], Val]] = {
+    "KPR_Dates_Calendars": lambda: A2(len(calendar_reference.CALENDARS), 2, [
+        S(text) for row in calendar_reference.CALENDARS for text in row]),
+    "KPR_Dates_CalendarAliases": lambda: A2(len(calendar_reference.ALIASES), 2, [
+        S(text) for row in calendar_reference.ALIASES for text in row]),
+}
+ALL_FUNCTIONS = tuple(FUNCTIONS) + (HOST_FUNCTION, *LIST_FUNCTIONS)
+# Functions whose dates take no array: a non-scalar date is SHAPE_UNSUPPORTED.
+SCALAR_ONLY = frozenset({"KPR_Dates_Holidays"})
 
 
 @dataclass(frozen=True)
@@ -950,13 +1004,42 @@ def as_outcome(result: Val | Fail) -> Outcome:
     return Outcome(result, "", "")
 
 
-def evaluate(function: str, args: list[Val], context: str) -> Outcome:
-    """Apply the call-level stages of Arrays and evaluation, then each element."""
+def ordered(function: str, args: list[T]) -> list[T]:
+    """The arguments in the model's order: value arguments, then settings, then controls.
+    Holidays is called with Calendar first."""
+    if function == "KPR_Dates_Holidays":
+        return [*args[1:3], *args[:1]]
+    return args
+
+
+def without_argument(function: str, context: str) -> Outcome:
+    """A function that takes no argument: the host's date system (CALC-10), or a list
+    of the codes table (CALC-16 steps 1 and 2), which a 1904 workbook gets too."""
     if function == HOST_FUNCTION:
         return Outcome(L(1904 if context == "ws1904" else 1900), "", "")
+    return Outcome(LIST_FUNCTIONS[function](), "", "")
+
+
+def evaluate_scalar_dates(function: str, spec: Spec, args: list[Val],
+                          context: str) -> Outcome:
+    """A function whose dates take no array (CALC-16, Shapes): at stage 2, a date that
+    is not one cell or element has no supported shape; then the business-day stages."""
+    given = args[1:1 + len(spec.params)]
+    given += [MISSING] * (len(spec.params) - len(given))
+    if any((v.kind == "arr1" and not v.items) or shape_of(v) is not None for v in given):
+        return call_level("#VALUE!", "SHAPE_UNSUPPORTED")
+    return evaluate_business(spec, ordered(function, [*args[:1], *given]), context)
+
+
+def evaluate(function: str, args: list[Val], context: str) -> Outcome:
+    """Apply the call-level stages of Arrays and evaluation, then each element."""
+    if function == HOST_FUNCTION or function in LIST_FUNCTIONS:
+        return without_argument(function, context)
     spec = FUNCTIONS[function]
     if context == "ws1904":
         return call_level("#N/A", "HOST_DATE1904")
+    if function in SCALAR_ONLY:
+        return evaluate_scalar_dates(function, spec, args, context)
     if function in BUSINESS_FUNCTIONS:
         return evaluate_business(spec, args, context)
     width = len(spec.params)

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidayname-joint-names",
+  "synthetic": true,
+  "description": "Two calendars close the day with different names, in the order given.",
+  "category": "nominal",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_HolidayName",
+  "context": "direct",
+  "arguments": [
+    "date:2027-05-31",
+    "str:\"USNY+GBLO\""
+  ]
+}
