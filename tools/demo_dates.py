@@ -218,7 +218,7 @@ SECTIONS = (
         Compare('=KPR_Dates_DateFromPillar(DateIn,"ON")', "=DateIn+1",
                 "Overnight: one calendar day.", True),
         Compare('=KPR_Dates_DateFromPillar(DateIn,"TN")', "=DateIn+2",
-                "Tom-next: two calendar days. Business days arrive with calendars.", True),
+                "Tom-next: two calendar days. For business days, use KPR_Dates_AddBusinessDays.", True),
         Compare('=KPR_Dates_DateFromPillar(DateIn,"1W")', "=DateIn+7", "One week.", True),
         Compare('=KPR_Dates_DateFromPillar(DateIn,"3M")', "=EDATE(DateIn,3)",
                 "Months clip like EDATE.", True),

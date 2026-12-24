@@ -1,7 +1,7 @@
 # Public VBA API inventory.
 # [supported]: the supported API, the public declarations of src/modules/.
 # [project-public]: every other public declaration under src/.
-# [supported] lists the 28 KPR_Dates_* worksheet functions; [project-public] the rest of src/.
+# [supported] lists the 32 KPR_Dates_* worksheet functions; [project-public] the rest of src/.
 # Format and change policy: docs/REPOSITORY_STRUCTURE.md, "Public API inventory".
 # Project-public members that no other src/ component calls stay public on purpose:
 # the test suites call ArrayRank, ConditionName, ErrNA, ErrNum, TryReadScalar and
@@ -64,6 +64,14 @@ KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_BusinessDaysBetween
 # SIG	KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_BusinessDaysBetween	Public Function KPR_Dates_BusinessDaysBetween(ByVal StartDate As Variant, ByVal EndDate As Variant, ByVal Calendar As Variant, Optional ByVal Opt_Weekend As Variant = 1) As Variant
 KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_RollDate
 # SIG	KPR_DATES_BUSINESS_DAYS	Function	KPR_Dates_RollDate	Public Function KPR_Dates_RollDate(ByVal DateIn As Variant, ByVal Convention As Variant, ByVal Calendar As Variant, Optional ByVal Opt_Weekend As Variant = 1) As Variant
+KPR_DATES_CALENDARS	Function	KPR_Dates_Calendars
+# SIG	KPR_DATES_CALENDARS	Function	KPR_Dates_Calendars	Public Function KPR_Dates_Calendars() As Variant
+KPR_DATES_CALENDARS	Function	KPR_Dates_CalendarAliases
+# SIG	KPR_DATES_CALENDARS	Function	KPR_Dates_CalendarAliases	Public Function KPR_Dates_CalendarAliases() As Variant
+KPR_DATES_CALENDARS	Function	KPR_Dates_Holidays
+# SIG	KPR_DATES_CALENDARS	Function	KPR_Dates_Holidays	Public Function KPR_Dates_Holidays(ByVal Calendar As Variant, ByVal StartDate As Variant, ByVal EndDate As Variant) As Variant
+KPR_DATES_CALENDARS	Function	KPR_Dates_HolidayName
+# SIG	KPR_DATES_CALENDARS	Function	KPR_Dates_HolidayName	Public Function KPR_Dates_HolidayName(ByVal DateIn As Variant, ByVal Calendar As Variant) As Variant
 
 [project-public]
 CJointCalendar	Sub	AddHoliday
@@ -249,7 +257,7 @@ CORE_Parse	Const	WINDOW_MIN_SERIAL
 CORE_Parse	Const	WINDOW_MIN_YEAR
 # SIG	CORE_Parse	Const	WINDOW_MIN_YEAR	Public Const WINDOW_MIN_YEAR As Long = 1900
 KPR_REGISTER_PUBLIC_UDFS	Const	FUNCTION_COUNT
-# SIG	KPR_REGISTER_PUBLIC_UDFS	Const	FUNCTION_COUNT	Public Const FUNCTION_COUNT As Long = 28
+# SIG	KPR_REGISTER_PUBLIC_UDFS	Const	FUNCTION_COUNT	Public Const FUNCTION_COUNT As Long = 32
 KPR_REGISTER_PUBLIC_UDFS	Function	LastReport
 # SIG	KPR_REGISTER_PUBLIC_UDFS	Function	LastReport	Public Function LastReport() As String
 KPR_REGISTER_PUBLIC_UDFS	Function	RegisteredArgumentCount

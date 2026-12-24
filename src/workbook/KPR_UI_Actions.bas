@@ -8,7 +8,7 @@ Option Private Module
 ' MODULE: KPR_UI_Actions
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   The Excel adapter behind every menu of the workbook: insert one of the 28 KPR_Dates_*
+'   The Excel adapter behind every menu of the workbook: insert one of the 32 KPR_Dates_*
 '   functions, build the date demo in a new workbook, register or clear their help in the
 '   Insert Function dialog, and, in a development build, run the project's test suites. The
 '   Ribbon (KPR_UI_Ribbon) and the toolbar (KPR_UI_CommandBars) both call these procedures,
@@ -29,12 +29,12 @@ Option Private Module
 '   Actions, each telling the user its outcome in a message box:
 '     - InsertFunction   put one function in the active cell and open Function Arguments
 '     - BuildDemo        build the date demo in a new workbook (KPR_UI_DemoDates)
-'     - RegisterHelp     register the help of the 28 functions (KPR_REGISTER_PUBLIC_UDFS)
+'     - RegisterHelp     register the help of the 32 functions (KPR_REGISTER_PUBLIC_UDFS)
 '     - ClearHelp        clear that help; the functions stay callable
 '     - RunTests         development build: run the project suites and show their results
 '     - RunAction        run the action an action text names
 '   Menu content, with no message and no change to Excel:
-'     - FunctionNames    the 28 function names, in registration order
+'     - FunctionNames    the 32 function names, in registration order
 '     - FunctionGroups   the groups of the Functions menus, in menu order
 '     - GroupFunctions   the function names of one group, in menu order
 '     - InsertRefusal    why InsertFunction would refuse a function and a cell
@@ -66,7 +66,7 @@ Option Private Module
 '   - Option Private Module keeps every member out of the macro list and the function list
 '
 ' UPDATED
-'   2026-12-23
+'   2026-12-24
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -91,7 +91,7 @@ Option Private Module
     Private Const TESTS_PASSED          As String = "RESULT=PASS"                   'Pass line
 
     'The groups of the Functions menus, "<group>=<name>,<name>...", separated by ";"; each name
-    'follows FUNCTION_PREFIX, and each of the 28 functions is in one group
+    'follows FUNCTION_PREFIX, and each of the 32 functions is in one group
     Private Const FUNCTION_PREFIX       As String = "KPR_Dates_"                    'Name prefix
     Private Const FUNCTION_GROUPS       As String = _
         "Day primitives=DaysInMonth,DaysInYear,DayOfWeek;" & _
@@ -103,6 +103,7 @@ Option Private Module
         "Pillars=DateFromPillar,PillarFromDates;" & _
         "Business days=IsWeekend,IsHoliday,IsBusinessDay,AddBusinessDays," & _
         "BusinessDaysBetween,RollDate;" & _
+        "Calendars=Calendars,CalendarAliases,Holidays,HolidayName;" & _
         "Host=HostDateSystem"    'Group=functions
 
 '------------------------------------------------------------------------------
@@ -134,7 +135,7 @@ Public Sub InsertFunction(ByVal Chosen As String)
 '                         INSERT A FUNCTION IN A CELL
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Puts one of the 28 functions in the active cell and opens Excel's Function Arguments
+'   Puts one of the 32 functions in the active cell and opens Excel's Function Arguments
 '   dialog for it.
 '
 ' WHY THIS EXISTS
@@ -460,7 +461,7 @@ Public Sub RegisterHelp()
 '                      REGISTER THE HELP OF THE FUNCTIONS
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Registers the 28 functions in the Insert Function dialog and says how many Excel accepted.
+'   Registers the 32 functions in the Insert Function dialog and says how many Excel accepted.
 '
 ' WHY THIS EXISTS
 '   KPR_REGISTER_PUBLIC_UDFS returns a count and shows nothing; the menu tells the user the outcome.
@@ -502,7 +503,7 @@ Public Sub ClearHelp()
 '                       CLEAR THE HELP OF THE FUNCTIONS
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Returns the 28 functions to the User Defined category with no description, and says how
+'   Returns the 32 functions to the User Defined category with no description, and says how
 '   many Excel accepted. The functions stay callable.
 '
 ' WHY THIS EXISTS
@@ -701,7 +702,7 @@ Public Function FunctionNames() As Variant
 '                           LIST THE FUNCTION NAMES
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Returns the names of the 28 functions, in registration order, for a Functions menu.
+'   Returns the names of the 32 functions, in registration order, for a Functions menu.
 '
 ' WHY THIS EXISTS
 '   KPR_REGISTER_PUBLIC_UDFS holds the one list of the functions; both menus read it through here.
@@ -759,7 +760,7 @@ Public Function FunctionGroups() As Variant
 '   Returns the groups of the Functions menus, in the order the menus show them.
 '
 ' WHY THIS EXISTS
-'   The Ribbon and the toolbar group the 28 functions the same way, from one list.
+'   The Ribbon and the toolbar group the 32 functions the same way, from one list.
 '
 ' INPUTS
 '   None
@@ -778,7 +779,7 @@ Public Function FunctionGroups() As Variant
 '   None
 '
 ' NOTES
-'   tests/test_register_contract.py keeps every one of the 28 functions in exactly one group
+'   tests/test_register_contract.py keeps every one of the 32 functions in exactly one group
 '
 ' UPDATED
 '   2026-12-02
@@ -960,7 +961,7 @@ Public Function ActionKnown(ByVal Action As String) As Boolean
 '
 ' RETURNS
 '   Boolean
-'     True for ACTION_FUNCTION and one of the 28 names, ACTION_DEMO, ACTION_REGISTER,
+'     True for ACTION_FUNCTION and one of the 32 names, ACTION_DEMO, ACTION_REGISTER,
 '     ACTION_CLEAR, and ACTION_TESTS when the test modules are part of this build; False
 '     otherwise.
 '
@@ -1134,7 +1135,7 @@ Private Function IsFunctionAction(ByVal Action As String) As Boolean
 '                         RECOGNIZE A FUNCTION ACTION
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   True when an action text is ACTION_FUNCTION followed by one of the 28 names.
+'   True when an action text is ACTION_FUNCTION followed by one of the 32 names.
 '
 ' WHY THIS EXISTS
 '   RunAction and ActionKnown read the text the same way.
@@ -1183,7 +1184,7 @@ Private Function FunctionIndex(ByVal Chosen As String) As Long
 '   Returns the position of a function in the registration list.
 '
 ' WHY THIS EXISTS
-'   Only the 28 registered functions may be inserted.
+'   Only the 32 registered functions may be inserted.
 '
 ' INPUTS
 '   Chosen
@@ -1575,7 +1576,7 @@ Private Sub ReportHelp(ByVal Accepted As Long, ByVal Outcome As String)
 '                         REPORT A REGISTRATION COUNT
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Tells the user how many of the 28 functions Excel accepted.
+'   Tells the user how many of the 32 functions Excel accepted.
 '
 ' WHY THIS EXISTS
 '   RegisterHelp and ClearHelp report their counts the same way.

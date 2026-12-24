@@ -8,9 +8,10 @@ Option Private Module
 ' MODULE: TEST_BusinessDays
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Tests of the KPR_DATES_BUSINESS_DAYS facade: results of each of the six
-'   functions, every condition of the Calendar, Convention and Opt_Weekend
-'   arguments, the order of the call-level stages and the array rules
+'   Tests of the KPR_DATES_BUSINESS_DAYS and KPR_DATES_CALENDARS facades:
+'   results of each of the ten functions, every condition of the Calendar,
+'   Convention and Opt_Weekend arguments, the order of the call-level stages
+'   and the array rules
 '
 ' WHY THIS EXISTS
 '   The facade joins the host rule, the shape engine, the convention, calendar
@@ -28,8 +29,8 @@ Option Private Module
 '   the workbook's external surface. The cases call the worksheet functions
 '   from VBA, so no worksheet host is identified and the 1900 serial contract
 '   applies; they change no Excel state. Each result is encoded as text with
-'   its type: B: a Boolean, D: an ISO date, L: a whole number, E: an Excel
-'   error number. CertifyBusinessDays certifies the normal run, as
+'   its type: B: a Boolean, D: an ISO date, L: a whole number, S: a text,
+'   E: an Excel error number. CertifyBusinessDays certifies the normal run, as
 '   .github/excel-evidence-policy.json lists it
 '
 ' ERROR POLICY
@@ -38,7 +39,7 @@ Option Private Module
 '   runner. A refused start raises TEST_Harness.ERR_TEST_DIRTY_START
 '
 ' DEPENDENCIES
-'   KPR_DATES_BUSINESS_DAYS, TEST_Harness
+'   KPR_DATES_BUSINESS_DAYS, KPR_DATES_CALENDARS, TEST_Harness
 '
 ' NOTES
 '   In a development workbook holding the modules of src/ and tests/modules/,
@@ -49,7 +50,7 @@ Option Private Module
 '   Excel run
 '
 ' UPDATED
-'   2026-12-23
+'   2026-12-24
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -57,8 +58,8 @@ Option Private Module
 '------------------------------------------------------------------------------
     'A complete run starts every case and evaluates every assertion once
     Private Const SUITE_NAME            As String = "business-days"     'Suite name in the run log
-    Private Const EXPECTED_CASES        As Long = 11                    'Cases a complete run starts
-    Private Const EXPECTED_ASSERTIONS   As Long = 164                   'Assertions a complete run evaluates
+    Private Const EXPECTED_CASES        As Long = 14                    'Cases a complete run starts
+    Private Const EXPECTED_ASSERTIONS   As Long = 209                   'Assertions a complete run evaluates
 
     'The native error numbers that the cases pass in
     Private Const ERROR_NA              As Long = 2042                  '#N/A
@@ -82,7 +83,7 @@ Public Sub RunBusinessDaysTests()
 ' PURPOSE
 '   Run every case in a fixed order between BeginRun and EndRun. A passing
 '   run ends with RESULT=PASS; suite=business-days; operation=PASS;
-'   completeness=COMPLETE; cases=11; assertions=164; failures=0;
+'   completeness=COMPLETE; cases=14; assertions=209; failures=0;
 '   cleanup=PASS; recovery=NONE
 '
 ' WHY THIS EXISTS
@@ -110,7 +111,7 @@ Public Sub RunBusinessDaysTests()
 '   None
 '
 ' UPDATED
-'   2026-12-23
+'   2026-12-24
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -146,6 +147,9 @@ Public Sub RunBusinessDaysTests()
         CaseWeekendArgument
         CaseStages
         CaseArrays
+        CaseCalendarLists
+        CaseHolidayLists
+        CaseHolidayNames
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -1435,6 +1439,339 @@ End Sub
 '------------------------------------------------------------------------------
 '
 
+Private Sub CaseCalendarLists()
+
+'
+'------------------------------------------------------------------------------
+'                           CHECK THE CALENDAR LISTS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   KPR_Dates_Calendars and KPR_Dates_CalendarAliases return the codes table
+'   and its aliases, as two columns. 4 assertions.
+'
+' WHY THIS EXISTS
+'   Part of the evidence that the calendar facade follows calculation
+'   contract CALC-16, steps 1 and 2
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Calls the worksheet functions from VBA and compares each encoded result
+'   with its expected text
+'
+' ERROR POLICY
+'   An unexpected error is recorded against the case by
+'   TEST_Harness.RecordCaseError and does not stop the run
+'
+' DEPENDENCIES
+'   KPR_DATES_CALENDARS, TEST_Harness
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-24
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_BusinessDays.CaseCalendarLists"
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an unexpected error against the case
+        On Error GoTo CaseFailed
+    'Start the case
+        TEST_Harness.BeginCase "calendar-lists"
+
+'------------------------------------------------------------------------------
+' RUN CASE
+'------------------------------------------------------------------------------
+    'The codes table, NONE last, as two columns
+        TEST_Harness.AssertEqualText "calendars-shape", "6x2", _
+            ShapeText(KPR_Dates_Calendars())
+        TEST_Harness.AssertEqualText "calendars", _
+            "S:EUTA=S:TARGET settlement days, euro area" & _
+            "|S:USNY=S:New York banking days, on the Federal Reserve holiday schedule" & _
+            "|S:USGS=S:U.S. Government Securities business days, on SIFMA's recommendations" & _
+            "|S:NYSE=S:New York Stock Exchange business days" & _
+            "|S:GBLO=S:London banking days, on the bank holidays of England and Wales" & _
+            "|S:NONE=S:No holidays: only the weekend closes a day", _
+            ListText(KPR_Dates_Calendars())
+    'The aliases, in the order of the codes table
+        TEST_Harness.AssertEqualText "aliases-shape", "7x2", _
+            ShapeText(KPR_Dates_CalendarAliases())
+        TEST_Harness.AssertEqualText "aliases", _
+            "S:TARGET=S:EUTA|S:TARGET2=S:EUTA|S:T2=S:EUTA" & _
+            "|S:FED=S:USNY|S:SIFMA=S:USGS|S:XNYS=S:NYSE|S:LONDON=S:GBLO", _
+            ListText(KPR_Dates_CalendarAliases())
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Exit before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+CaseFailed:
+    'Record the unexpected error against the case
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
+
+End Sub
+
+Private Sub CaseHolidayLists()
+
+'
+'------------------------------------------------------------------------------
+'                           CHECK THE HOLIDAY LISTS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   KPR_Dates_Holidays lists the holidays between two dates with their
+'   names, refuses an empty or reversed range, an array at either end and a
+'   list beyond the common cap, in the order of the call's stages.
+'   25 assertions.
+'
+' WHY THIS EXISTS
+'   Part of the evidence that the calendar facade follows calculation
+'   contract CALC-16, steps 5 and 6, and its shapes
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Calls the worksheet functions from VBA and compares each encoded result
+'   with its expected text
+'
+' ERROR POLICY
+'   An unexpected error is recorded against the case by
+'   TEST_Harness.RecordCaseError and does not stop the run
+'
+' DEPENDENCIES
+'   KPR_DATES_CALENDARS, TEST_Harness
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-24
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_BusinessDays.CaseHolidayLists"
+
+    Dim Large()     As Variant    'A list of 100,001 cells
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an unexpected error against the case
+        On Error GoTo CaseFailed
+    'Start the case
+        TEST_Harness.BeginCase "holiday-lists"
+
+'------------------------------------------------------------------------------
+' RUN CASE
+'------------------------------------------------------------------------------
+    'A list beyond the capacity of Calendar
+        ReDim Large(1 To 100001, 1 To 1)
+    'A year of a built-in calendar, its weekend holiday included
+        TEST_Harness.AssertEqualText "euta-2026-shape", "6x2", _
+            ShapeText(KPR_Dates_Holidays("EUTA", "2026-01-01", "2026-12-31"))
+        TEST_Harness.AssertEqualText "euta-2026", _
+            "D:2026-01-01=S:New Year's Day|D:2026-04-03=S:Good Friday|" & _
+            "D:2026-04-06=S:Easter Monday|D:2026-05-01=S:Labour Day|" & _
+            "D:2026-12-25=S:Christmas Day|D:2026-12-26=S:Boxing Day", _
+            ListText(KPR_Dates_Holidays("EUTA", "2026-01-01", "2026-12-31"))
+        TEST_Harness.AssertEqualText "weekend-holiday", "D:2026-12-25=S:Christmas Day|D:2026-12-26=S:Boxing Day", _
+            ListText(KPR_Dates_Holidays("EUTA", "2026-12-24", "2026-12-27"))
+    'Joint calendars, aliases, user holidays, and dates given as dates
+        TEST_Harness.AssertEqualText "joint-names", "D:2027-05-03=S:Early May Bank Holiday|D:2027-05-31=S:Memorial Day; Spring Bank Holiday", _
+            ListText(KPR_Dates_Holidays("USNY+GBLO", "2027-05-01", "2027-05-31"))
+        TEST_Harness.AssertEqualText "alias-one-day", "D:2026-12-25=S:Christmas Day", _
+            ListText(KPR_Dates_Holidays("TARGET", "2026-12-25", "2026-12-25"))
+        TEST_Harness.AssertEqualText "user-description", "D:2026-12-24=S:Office closed", _
+            ListText(KPR_Dates_Holidays(Pair("2026-12-24", "Office closed"), "2026-01-01", "2026-12-31"))
+        TEST_Harness.AssertEqualText "user-holiday", "D:2026-12-24=S:User holiday", _
+            ListText(KPR_Dates_Holidays("2026-12-24", "2026-01-01", "2026-12-31"))
+        TEST_Harness.AssertEqualText "dates-as-dates", "D:2026-12-25=S:Christmas Day|D:2026-12-26=S:Boxing Day", _
+            ListText(KPR_Dates_Holidays("EUTA", VBA.DateSerial(2026, 12, 25), VBA.DateSerial(2026, 12, 26)))
+        TEST_Harness.AssertEqualText "one-element-array", "D:2026-12-25=S:Christmas Day", _
+            ListText(KPR_Dates_Holidays("EUTA", Column("2026-12-25"), Column("2026-12-25")))
+    'An empty or reversed range cannot spill
+        TEST_Harness.AssertEqualText "holidays-none-reversed", "E:2042", _
+            Encoded(KPR_Dates_Holidays("EUTA", "2026-12-27", "2026-12-24"))
+        TEST_Harness.AssertEqualText "holidays-none-empty", "E:2042", _
+            Encoded(KPR_Dates_Holidays("EUTA", "2026-07-01", "2026-07-31"))
+        TEST_Harness.AssertEqualText "holidays-none-calendar", "E:2042", _
+            Encoded(KPR_Dates_Holidays("NONE", "2026-01-01", "2026-12-31"))
+    'The coverage of a built-in calendar, at either end
+        TEST_Harness.AssertEqualText "coverage-start", "E:2042", _
+            Encoded(KPR_Dates_Holidays("EUTA", "1999-12-31", "2000-01-10"))
+        TEST_Harness.AssertEqualText "coverage-end", "E:2042", _
+            Encoded(KPR_Dates_Holidays("EUTA", "2199-12-20", "2200-01-01"))
+    'One date at each end: an array is no list
+        TEST_Harness.AssertEqualText "start-array", "E:2015", _
+            Encoded(KPR_Dates_Holidays("EUTA", Column("2026-01-01", "2026-02-01"), "2026-12-31"))
+        TEST_Harness.AssertEqualText "end-array", "E:2015", _
+            Encoded(KPR_Dates_Holidays("EUTA", "2026-01-01", Column("2026-12-01", "2026-12-31")))
+    'The shapes come first, then Calendar, then the dates
+        TEST_Harness.AssertEqualText "stage-shape-before-calendar", "E:2015", _
+            Encoded(KPR_Dates_Holidays(Large, Column("2026-01-01", "2026-02-01"), "2026-12-31"))
+        TEST_Harness.AssertEqualText "stage-calendar-before-dates", "E:2036", _
+            Encoded(KPR_Dates_Holidays(Column("EUTA", 60), "31/12/2026", "2026-12-31"))
+        TEST_Harness.AssertEqualText "calendar-unknown", "E:2015", _
+            Encoded(KPR_Dates_Holidays("EUR", "2026-01-01", "2026-12-31"))
+    'The dates, in signature order
+        TEST_Harness.AssertEqualText "start-text-format", "E:2015", _
+            Encoded(KPR_Dates_Holidays("EUTA", "31/12/2026", "2026-12-31"))
+        TEST_Harness.AssertEqualText "start-error-propagated", "E:2007", _
+            Encoded(KPR_Dates_Holidays("EUTA", CVErr(ERROR_DIV0), CVErr(ERROR_NA)))
+        TEST_Harness.AssertEqualText "end-error-propagated", "E:2042", _
+            Encoded(KPR_Dates_Holidays("EUTA", "2026-01-01", CVErr(ERROR_NA)))
+        TEST_Harness.AssertEqualText "start-blank", "E:2015", _
+            Encoded(KPR_Dates_Holidays("EUTA", Empty, "2026-12-31"))
+    'Two columns of 50,000 rows fit under the common cap, and of 50,001 do not
+        TEST_Harness.AssertEqualText "capacity-fits", "50000x2", _
+            ShapeText(KPR_Dates_Holidays(Consecutive(50000), "1900-03-01", "9999-12-31"))
+        TEST_Harness.AssertEqualText "capacity-exceeded", "E:2036", _
+            Encoded(KPR_Dates_Holidays(Consecutive(50001), "1900-03-01", "9999-12-31"))
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Exit before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+CaseFailed:
+    'Record the unexpected error against the case
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
+
+End Sub
+
+Private Sub CaseHolidayNames()
+
+'
+'------------------------------------------------------------------------------
+'                           CHECK THE HOLIDAY NAMES
+'------------------------------------------------------------------------------
+' PURPOSE
+'   KPR_Dates_HolidayName names the holiday on a date, joins the names of
+'   several calendars, and follows the array rules at DateIn. 16
+'   assertions.
+'
+' WHY THIS EXISTS
+'   Part of the evidence that the calendar facade follows calculation
+'   contract CALC-16, steps 3 and 4
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Calls the worksheet functions from VBA and compares each encoded result
+'   with its expected text
+'
+' ERROR POLICY
+'   An unexpected error is recorded against the case by
+'   TEST_Harness.RecordCaseError and does not stop the run
+'
+' DEPENDENCIES
+'   KPR_DATES_CALENDARS, TEST_Harness
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-24
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_BusinessDays.CaseHolidayNames"
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an unexpected error against the case
+        On Error GoTo CaseFailed
+    'Start the case
+        TEST_Harness.BeginCase "holiday-names"
+
+'------------------------------------------------------------------------------
+' RUN CASE
+'------------------------------------------------------------------------------
+    'A built-in holiday, a day no calendar closes, and a weekend holiday
+        TEST_Harness.AssertEqualText "name", "S:Christmas Day", _
+            Encoded(KPR_Dates_HolidayName("2026-12-25", "EUTA"))
+        TEST_Harness.AssertEqualText "no-holiday", "S:", _
+            Encoded(KPR_Dates_HolidayName("2026-12-24", "EUTA"))
+        TEST_Harness.AssertEqualText "weekend-holiday", "S:Boxing Day", _
+            Encoded(KPR_Dates_HolidayName("2026-12-26", "EUTA"))
+        TEST_Harness.AssertEqualText "none-calendar", "S:", _
+            Encoded(KPR_Dates_HolidayName("2026-12-25", "NONE"))
+        TEST_Harness.AssertEqualText "date-as-date", "S:Christmas Day", _
+            Encoded(KPR_Dates_HolidayName(VBA.DateSerial(2026, 12, 25), "EUTA"))
+    'Different names joined in the order the calendars are given, one name once
+        TEST_Harness.AssertEqualText "joint-names", "S:Memorial Day; Spring Bank Holiday", _
+            Encoded(KPR_Dates_HolidayName("2027-05-31", "USNY+GBLO"))
+        TEST_Harness.AssertEqualText "joint-names-reversed", "S:Spring Bank Holiday; Memorial Day", _
+            Encoded(KPR_Dates_HolidayName("2027-05-31", "GBLO+USNY"))
+        TEST_Harness.AssertEqualText "joint-one-name", "S:Washington's Birthday", _
+            Encoded(KPR_Dates_HolidayName("2027-02-15", "USNY+USGS+NYSE"))
+    'A user holiday's description, or User holiday
+        TEST_Harness.AssertEqualText "user-description", "S:Office closed", _
+            Encoded(KPR_Dates_HolidayName("2026-12-24", Pair("2026-12-24", "Office closed")))
+        TEST_Harness.AssertEqualText "user-holiday", "S:User holiday", _
+            Encoded(KPR_Dates_HolidayName("2026-12-24", "2026-12-24"))
+    'The coverage and the dates fail at their own position
+        TEST_Harness.AssertEqualText "coverage", "E:2042", _
+            Encoded(KPR_Dates_HolidayName("1999-12-31", "EUTA"))
+        TEST_Harness.AssertEqualText "error-propagated", "E:2007", _
+            Encoded(KPR_Dates_HolidayName(CVErr(ERROR_DIV0), "EUTA"))
+        TEST_Harness.AssertEqualText "array-shape", "3x1", _
+            ShapeText(KPR_Dates_HolidayName(Column("2026-12-25", "1999-12-31", "x"), "EUTA"))
+        TEST_Harness.AssertEqualText "array-elements", "S:Christmas Day|E:2042|E:2015", _
+            ListText(KPR_Dates_HolidayName(Column("2026-12-25", "1999-12-31", "x"), "EUTA"))
+    'A calendar that fails is one error for the whole call
+        TEST_Harness.AssertEqualText "calendar-call-level", "E:2015", _
+            Encoded(KPR_Dates_HolidayName(Column("2026-12-25", "2026-12-26"), "EUR"))
+        TEST_Harness.AssertEqualText "calendar-call-level-shape", "scalar", _
+            ShapeText(KPR_Dates_HolidayName(Column("2026-12-25", "2026-12-26"), "EUR"))
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Exit before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+CaseFailed:
+    'Record the unexpected error against the case
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
+
+End Sub
+
 Private Function Encoded(ByVal Result As Variant) As String
 
 '
@@ -1471,7 +1808,7 @@ Private Function Encoded(ByVal Result As Variant) As String
 '   An array is T:8204, so a result that should be a scalar cannot pass.
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-24
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1491,6 +1828,8 @@ Private Function Encoded(ByVal Result As Variant) As String
                     VBA.Right$("0" & VBA.CStr(VBA.Day(Result)), 2)
             Case vbLong
                 Encoded = "L:" & VBA.CStr(Result)
+            Case vbString
+                Encoded = "S:" & Result
             Case vbError
                 Encoded = "E:" & VBA.CStr(VBA.CLng(Result))
             Case Else
@@ -1545,6 +1884,134 @@ Private Function ShapeText(ByVal Result As Variant) As String
         If LBound(Result, 1) <> 1 Or LBound(Result, 2) <> 1 Then Exit Function
         ShapeText = VBA.CStr(UBound(Result, 1)) & "x" & _
             VBA.CStr(UBound(Result, 2))
+
+End Function
+
+Private Function ListText(ByVal Result As Variant) As String
+
+'
+'------------------------------------------------------------------------------
+'                            ENCODE A TABLE AS TEXT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Encodes a two-dimensional result as text: each cell as Encoded writes it,
+'   the cells of a row joined by =, the rows by |.
+'
+' WHY THIS EXISTS
+'   A list compares as one text, so an assertion shows its whole content
+'
+' INPUTS
+'   Result
+'     A 1-based two-dimensional array, or a scalar.
+'
+' RETURNS
+'   String
+'     The rows as text; for a scalar, Encoded of it.
+'
+' BEHAVIOR
+'   Visits the rows, then the columns of each row.
+'
+' ERROR POLICY
+'   None: an error reaches the case's handler
+'
+' DEPENDENCIES
+'   Encoded
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-24
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_BusinessDays.ListText"
+
+    Dim Rows()          As String   'Each row as text
+    Dim Fields()        As String   'Each cell of a row as text
+    Dim RowIndex        As Long     'Row written
+    Dim ColIndex        As Long     'Column written
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'A scalar is one cell
+        If Not IsArray(Result) Then
+            ListText = Encoded(Result)
+            Exit Function
+        End If
+    'Each row, its cells joined
+        ReDim Rows(1 To UBound(Result, 1))
+        ReDim Fields(1 To UBound(Result, 2))
+        For RowIndex = 1 To UBound(Result, 1)
+            For ColIndex = 1 To UBound(Result, 2)
+                Fields(ColIndex) = Encoded(Result(RowIndex, ColIndex))
+            Next ColIndex
+            Rows(RowIndex) = VBA.Join(Fields, "=")
+        Next RowIndex
+        ListText = VBA.Join(Rows, "|")
+
+End Function
+
+Private Function Consecutive(ByVal RowCount As Long) As Variant
+
+'
+'------------------------------------------------------------------------------
+'                     BUILD A LIST OF CONSECUTIVE HOLIDAYS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns a column of user holidays: the serials of consecutive days from
+'   the first day of the window.
+'
+' WHY THIS EXISTS
+'   A list of holidays reaches the common cap only with that many holidays
+'   between its dates
+'
+' INPUTS
+'   RowCount
+'     The number of days.
+'
+' RETURNS
+'   Variant
+'     A two-dimensional array (1 To RowCount, 1 To 1) of serials from 61,
+'     1900-03-01.
+'
+' BEHAVIOR
+'   Writes one serial per row.
+'
+' ERROR POLICY
+'   None
+'
+' DEPENDENCIES
+'   None
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-24
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_BusinessDays.Consecutive"
+    Const FIRST_SERIAL  As Long = 61
+
+    Dim Days()          As Variant  'The column
+    Dim RowIndex        As Long     'Row written
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'One day per row
+        ReDim Days(1 To RowCount, 1 To 1)
+        For RowIndex = 1 To RowCount
+            Days(RowIndex, 1) = FIRST_SERIAL + RowIndex - 1
+        Next RowIndex
+        Consecutive = Days
 
 End Function
 

@@ -38,8 +38,8 @@ form the rule for every facade module.
 - A component's name equals its exported `Attribute VB_Name` and its file
   name stem.
 - A facade module holds one part of a layer: `KPR_DATES_DAYS` the date
-  primitives. The later parts of the date layer are planned as
-  `KPR_DATES_BUSINESS_DAYS` and `KPR_DATES_CALENDARS`. The worksheet functions
+  primitives, `KPR_DATES_BUSINESS_DAYS` the business days and
+  `KPR_DATES_CALENDARS` the calendar listings. The worksheet functions
   keep their own names, such as `KPR_Dates_AddDays`, whatever module holds them.
 - VBA names are case-insensitive, and the VBE re-cases every use of a name to
   its latest spelling ([HB-01](methodology/VALIDATION_PLAN.md#host-behaviour)).
