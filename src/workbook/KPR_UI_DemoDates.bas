@@ -1469,7 +1469,7 @@ Private Sub WritePart08(ByVal Sheet As Worksheet, ByVal Qualifier As String)
             "=IF(IFERROR(ERROR.TYPE(D57)=5,FALSE),""NO VBA"",IF(IF(ISERROR(E57),IFERROR(ERR" & _
             "OR.TYPE(D57)=ERROR.TYPE(E57),FALSE),IFERROR(D57=E57,FALSE)),""OK"",""FAIL""))"
         PutText Sheet.Range("G57"), _
-            "Tom-next: two calendar days. Business days arrive with calendars."
+            "Tom-next: two calendar days. For business days, use KPR_Dates_AddBusinessDays."
     'Row 58
         PutText Sheet.Range("C58"), "KPR_Dates_DateFromPillar"
         PutFormula Sheet.Range("D58"), Qualifier, "=KPR_Dates_DateFromPillar(DateIn,""1W"")"

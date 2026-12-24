@@ -10,7 +10,7 @@ Option Private Module
 ' PURPOSE
 '   Tests of the date layer in its Excel host: a worksheet caller whose workbook changes date
 '   system, a multi-cell result spilled by a dynamic-array formula, the read of a block of a
-'   workbook's cells, and the registration of the 28 worksheet functions
+'   workbook's cells, and the registration of the 32 worksheet functions
 '
 ' WHY THIS EXISTS
 '   The date system, the spill and MacroOptions exist only in Excel: no call from VBA and no
@@ -45,7 +45,7 @@ Option Private Module
 '   date system, read through TEST_WorksheetSupport.EncodeCell
 '
 ' UPDATED
-'   2026-12-23
+'   2026-12-24
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -54,7 +54,7 @@ Option Private Module
     'A complete run starts every case and evaluates every assertion once
     Private Const SUITE_NAME            As String = "excel-host"        'Suite name in the run log
     Private Const EXPECTED_CASES        As Long = 4                     'Cases a complete run starts
-    Private Const EXPECTED_ASSERTIONS   As Long = 43                    'Assertions a complete run evaluates
+    Private Const EXPECTED_ASSERTIONS   As Long = 49                    'Assertions a complete run evaluates
 
 
 '
@@ -74,7 +74,7 @@ Public Sub RunHostTests()
 ' PURPOSE
 '   Run every case in a fixed order between BeginRun and EndRun. A passing run ends with
 '   RESULT=PASS; suite=excel-host; operation=PASS; completeness=COMPLETE; cases=4;
-'   assertions=43; failures=0; cleanup=PASS; recovery=NONE
+'   assertions=49; failures=0; cleanup=PASS; recovery=NONE
 '
 ' WHY THIS EXISTS
 '   One entry point runs the suite and reports it through the harness, so that a run is
@@ -237,7 +237,8 @@ Private Sub CaseDateSystemToggle()
 ' PURPOSE
 '   One workbook goes from the 1900 to the 1904 date system and back: the diagnostic follows
 '   each change on an ordinary recalculation, a value function proceeds under 1900 and is
-'   refused under 1904, and a propagated #N/A stays #N/A. 10 assertions.
+'   refused under 1904, the calendar list, which takes no date, is not, and a propagated #N/A
+'   stays #N/A. 16 assertions.
 '
 ' WHY THIS EXISTS
 '   KPR_Dates_HostDateSystem is volatile so that a workbook whose date system changed reports
@@ -250,8 +251,8 @@ Private Sub CaseDateSystemToggle()
 '   Nothing
 '
 ' BEHAVIOR
-'   Enters the diagnostic once, and the two value formulas afresh under each system, then
-'   calculates with Application.Calculate and reads the three cells
+'   Enters the diagnostic once, and the four other formulas afresh under each system, then
+'   calculates with Application.Calculate and reads the five cells
 '
 ' ERROR POLICY
 '   An unexpected error is kept, the workbook closed, and the error recorded against the case
@@ -264,7 +265,7 @@ Private Sub CaseDateSystemToggle()
 '   A full rebuild would hide a diagnostic that does not recalculate, so none is asked for
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-24
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -301,6 +302,10 @@ Private Sub CaseDateSystemToggle()
             TEST_WorksheetSupport.EncodeCell(Sheet.Range("A2").Value2, "date")
         TEST_Harness.AssertEqualText "propagated-na-1900", "err:#N/A", _
             TEST_WorksheetSupport.EncodeCell(Sheet.Range("A3").Value2, "err")
+        TEST_Harness.AssertEqualText "calendars-1900", "str:""EUTA""", _
+            TEST_WorksheetSupport.EncodeCell(Sheet.Range("A4").Value2, "str")
+        TEST_Harness.AssertEqualText "holiday-name-1900", "str:""Christmas Day""", _
+            TEST_WorksheetSupport.EncodeCell(Sheet.Range("A5").Value2, "str")
     'The same workbook in the 1904 date system
         Sheet.Parent.Date1904 = True
         EnterValueFormulas Sheet
@@ -310,6 +315,10 @@ Private Sub CaseDateSystemToggle()
             TEST_WorksheetSupport.EncodeCell(Sheet.Range("A2").Value2, "err")
         TEST_Harness.AssertEqualText "propagated-na-1904", "err:#N/A", _
             TEST_WorksheetSupport.EncodeCell(Sheet.Range("A3").Value2, "err")
+        TEST_Harness.AssertEqualText "calendars-1904", "str:""EUTA""", _
+            TEST_WorksheetSupport.EncodeCell(Sheet.Range("A4").Value2, "str")
+        TEST_Harness.AssertEqualText "holiday-name-1904", "err:#N/A", _
+            TEST_WorksheetSupport.EncodeCell(Sheet.Range("A5").Value2, "str")
     'Back to the 1900 date system
         Sheet.Parent.Date1904 = False
         EnterValueFormulas Sheet
@@ -319,6 +328,10 @@ Private Sub CaseDateSystemToggle()
             TEST_WorksheetSupport.EncodeCell(Sheet.Range("A2").Value2, "date")
         TEST_Harness.AssertEqualText "propagated-na-1900-again", "err:#N/A", _
             TEST_WorksheetSupport.EncodeCell(Sheet.Range("A3").Value2, "err")
+        TEST_Harness.AssertEqualText "calendars-1900-again", "str:""EUTA""", _
+            TEST_WorksheetSupport.EncodeCell(Sheet.Range("A4").Value2, "str")
+        TEST_Harness.AssertEqualText "holiday-name-1900-again", "str:""Christmas Day""", _
+            TEST_WorksheetSupport.EncodeCell(Sheet.Range("A5").Value2, "str")
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -615,7 +628,7 @@ Private Sub CaseRegistration()
 '                       CHECK THE FUNCTION REGISTRATION
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Registering twice, unregistering twice and registering again each reach the 28 functions,
+'   Registering twice, unregistering twice and registering again each reach the 32 functions,
 '   with nothing to report, and leave the workbook's saved state, the application settings,
 '   the active workbook and sheet and the selection as they were. A name the host cannot find
 '   is refused, and the report names it with the host's error. 15 assertions.
@@ -646,7 +659,7 @@ Private Sub CaseRegistration()
 '   refused name leaves no option behind
 '
 ' UPDATED
-'   2026-12-02
+'   2026-12-24
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -684,11 +697,11 @@ Private Sub CaseRegistration()
         SheetName = ActiveSheet.Name
         Selected = SelectionText()
     'Each call reaches every function, whatever came before
-        TEST_Harness.AssertEqualDouble "register-1", 28, KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions()
-        TEST_Harness.AssertEqualDouble "register-2", 28, KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions()
-        TEST_Harness.AssertEqualDouble "unregister-1", 28, KPR_REGISTER_PUBLIC_UDFS.UnregisterFunctions()
-        TEST_Harness.AssertEqualDouble "unregister-2", 28, KPR_REGISTER_PUBLIC_UDFS.UnregisterFunctions()
-        TEST_Harness.AssertEqualDouble "register-3", 28, KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions()
+        TEST_Harness.AssertEqualDouble "register-1", 32, KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions()
+        TEST_Harness.AssertEqualDouble "register-2", 32, KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions()
+        TEST_Harness.AssertEqualDouble "unregister-1", 32, KPR_REGISTER_PUBLIC_UDFS.UnregisterFunctions()
+        TEST_Harness.AssertEqualDouble "unregister-2", 32, KPR_REGISTER_PUBLIC_UDFS.UnregisterFunctions()
+        TEST_Harness.AssertEqualDouble "register-3", 32, KPR_REGISTER_PUBLIC_UDFS.RegisterFunctions()
         TEST_Harness.AssertEqualText "report-empty", vbNullString, KPR_REGISTER_PUBLIC_UDFS.LastReport()
     'A name the host cannot find is refused and reported with the host's error
         TEST_Harness.AssertTrue "refusal-reported", _
@@ -735,7 +748,8 @@ Private Sub EnterValueFormulas( _
 '                    ENTER THE VALUE FORMULAS AND CALCULATE
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Enters a value function in A2 and a propagated #N/A in A3, then recalculates.
+'   Enters a value function in A2, a propagated #N/A in A3, the first code of the calendar list
+'   in A4 and a holiday name in A5, then recalculates.
 '
 ' WHY THIS EXISTS
 '   The date-system case enters them afresh under each system.
@@ -748,7 +762,7 @@ Private Sub EnterValueFormulas( _
 '   Nothing
 '
 ' BEHAVIOR
-'   Writes the two formulas and calls Application.Calculate, an ordinary recalculation.
+'   Writes the four formulas and calls Application.Calculate, an ordinary recalculation.
 '
 ' ERROR POLICY
 '   Raises what the Excel object model raises.
@@ -760,16 +774,20 @@ Private Sub EnterValueFormulas( _
 '   None
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-24
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ENTER
 '------------------------------------------------------------------------------
-    'Enter the two formulas and recalculate
+    'Enter the four formulas and recalculate
         Sheet.Range("A2").Formula = "=" & TEST_WorksheetSupport.Qualified("KPR_Dates_BeginOfMonth") & _
             "(""2026-03-15"")"
         Sheet.Range("A3").Formula = "=" & TEST_WorksheetSupport.Qualified("KPR_Dates_BeginOfMonth") & "(NA())"
+        Sheet.Range("A4").Formula = "=INDEX(" & TEST_WorksheetSupport.Qualified("KPR_Dates_Calendars") & _
+            "(), 1, 1)"
+        Sheet.Range("A5").Formula = "=" & TEST_WorksheetSupport.Qualified("KPR_Dates_HolidayName") & _
+            "(""2026-12-25"", ""EUTA"")"
         Application.Calculate
 
 End Sub

@@ -46,7 +46,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CORE_PARSE = "src/core/CORE_Parse.bas"
 FACADE = "src/modules/KPR_DATES_DAYS.bas"
 # Every module of worksheet functions; each one runs the host rule in its own evaluator.
-FACADES = (FACADE, "src/modules/KPR_DATES_BUSINESS_DAYS.bas")
+FACADES = (FACADE, "src/modules/KPR_DATES_BUSINESS_DAYS.bas", "src/modules/KPR_DATES_CALENDARS.bas")
 HOST = "src/workbook/M_Host.bas"
 DIAGNOSTIC = "KPR_Dates_HostDateSystem"
 EVALUATOR = "EvaluateCall"

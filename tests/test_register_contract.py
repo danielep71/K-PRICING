@@ -1,6 +1,6 @@
 """Tests that src/workbook/KPR_REGISTER_PUBLIC_UDFS.bas registers what the facade documents.
 
-KPR_REGISTER_PUBLIC_UDFS hands Excel a description for each of the 28 KPR_Dates_* functions and one
+KPR_REGISTER_PUBLIC_UDFS hands Excel a description for each of the 32 KPR_Dates_* functions and one
 description per argument. Nothing compares them with the facade, because the VBA runs only
 in Excel, so these tests read the VBA source and fail when the texts, the names, the order or
 the number of arguments differ from docs/PUBLIC_API.txt and the facade modules of src/modules/.
@@ -14,7 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTER = ROOT / "src/workbook/KPR_REGISTER_PUBLIC_UDFS.bas"
-FACADES = (ROOT / "src/modules/KPR_DATES_DAYS.bas", ROOT / "src/modules/KPR_DATES_BUSINESS_DAYS.bas")
+FACADES = (ROOT / "src/modules/KPR_DATES_DAYS.bas", ROOT / "src/modules/KPR_DATES_BUSINESS_DAYS.bas",
+           ROOT / "src/modules/KPR_DATES_CALENDARS.bas")
 API = ROOT / "docs/PUBLIC_API.txt"
 ACTIONS = ROOT / "src/workbook/KPR_UI_Actions.bas"
 
@@ -112,12 +113,12 @@ class RegisterContractTest(unittest.TestCase):
         self.assertEqual([group for group, _ in groups],
                          ["Day primitives", "Month primitives", "Year primitives",
                           "Date arithmetic", "Weekday locators", "Pillars", "Business days",
-                          "Host"])
+                          "Calendars", "Host"])
 
     def test_every_supported_function_is_registered_once_in_order(self) -> None:
         self.assertEqual([name for name, _, _ in registered()],
                          [name for name, _ in supported()])
-        self.assertEqual(len(registered()), 28)
+        self.assertEqual(len(registered()), 32)
 
     def test_the_count_constant_is_the_number_of_functions(self) -> None:
         found = need(re.search(r"Public Const FUNCTION_COUNT As Long = (\d+)", read(REGISTER)),

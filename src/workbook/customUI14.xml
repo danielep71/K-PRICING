@@ -35,7 +35,7 @@
                   size="large"
                   tag="setup:register"
                   screentip="Register function help"
-                  supertip="Show the 28 functions in the Insert Function dialog under the KPR Dates category, with a description of each argument."
+                  supertip="Show the 32 functions in the Insert Function dialog under the KPR Dates category, with a description of each argument."
                   onAction="RibbonOnAction"/>
           <button id="KPR_ClearHelp"
                   label="Clear function help"
@@ -43,7 +43,7 @@
                   size="large"
                   tag="setup:clear"
                   screentip="Clear function help"
-                  supertip="Return the 28 functions to the User Defined category with no description. The functions stay callable."
+                  supertip="Return the 32 functions to the User Defined category with no description. The functions stay callable."
                   onAction="RibbonOnAction"/>
         </group>
         <group id="KPR_GroupDevelopment" label="Development"

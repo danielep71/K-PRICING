@@ -574,8 +574,10 @@ code (Decision (#89)) and implemented by
 [#93](https://github.com/danielep71/K-PRICING/issues/93); until a function is
 implemented, its contract is the specification its tests follow. `IsHoliday`,
 `IsWeekend`, `IsBusinessDay`, `AddBusinessDays` and `BusinessDaysBetween` are
-implemented by #91 in `KPR_DATES_BUSINESS_DAYS`, and `RollDate` by #92, so
-the supported API is the 22 functions above and these six. The names are provisional: an
+implemented by #91 in `KPR_DATES_BUSINESS_DAYS`, `RollDate` by #92, and
+`Calendars`, `CalendarAliases`, `Holidays` and `HolidayName` by #93 in
+`KPR_DATES_CALENDARS`, so the supported API is the 22 functions above and
+these ten. The names are provisional: an
 implementing issue may change one before its release, and records the change
 here.
 
@@ -835,6 +837,10 @@ calendar between two dates, and a holiday's name.
 - **Shapes:** `Holidays` takes no array at `StartDate` or `EndDate`: a
   non-scalar date there is `SHAPE_UNSUPPORTED`. `HolidayName` follows the
   array rules at `DateIn`.
+- **Host:** `Calendars` and `CalendarAliases` take no value argument and
+  return no date, so a workbook on the 1904 date system gets their lists
+  ([host rule](#host-and-date-system), step 3); only `HOST_UNRESOLVED`
+  refuses them.
 
 **Outputs:**
 
@@ -877,6 +883,7 @@ two columns make 100,001 elements or more, which the
 | 2026-12-16 | `BusinessDaysBetween` excludes the start and includes the end, in the direction of travel, unlike `NETWORKDAYS.INTL`, which counts both | It is then the shift that `AddBusinessDays` needs, both ways; the difference from Excel is one known day, which the oracle adds back | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
 | 2026-12-16 | Every date a calendar-taking function receives or walks through is checked against each built-in calendar's coverage, whatever the answer needs | Which inputs are refused never depends on the answer, so a test of a refusal does not change when a rule does | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
 | 2026-12-16 | The modified conventions fall back without a month limit, as FpML defines them | The definitions state no limit; inventing one would be a second convention under the same name | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
+| 2026-12-24 | `Calendars` and `CalendarAliases` apply the host rule but are not refused by a 1904 workbook, and the four listing functions live in their own facade, `KPR_DATES_CALENDARS`, with its own evaluator | Step 3 of the host rule refuses a function with a value argument, whose dates a 1904 workbook would shift; a list of codes holds none. A separate facade keeps the business-day evaluator unchanged, and reads `Calendar` by the same core reader, so a calendar means the same in every function | [#93](https://github.com/danielep71/K-PRICING/issues/93) |
 | 2026-12-23 | In the order of `CALC-16` step 4, a user holiday list is one calendar, placed at its first holiday, after the codes given before it; a user holiday's description that equals a name already given is named once | A joint calendar reads its rows in order, and the user list is the only calendar spread over several rows; comparing names whole keeps a description that is a built-in name from repeating it | [#93](https://github.com/danielep71/K-PRICING/issues/93) |
 | 2026-12-21 | `MODFOLLOWING` and `MODPRECEDING` look for a business day only up to the end, or from the start, of the date's month, and fall back when the month has none left: they never walk into the next or the previous month first | The first following business day lies in the next month exactly when none is left in this one, so every answer is the definition's; a date in the last month a calendar judges then falls back instead of failing on a day the answer does not need, and the coverage check of every day walked through still holds | [#92](https://github.com/danielep71/K-PRICING/issues/92) |
 | 2026-11-26 | The values that validate `CALC-02` to `CALC-07` are Excel's own worksheet functions, `IMPL-01`, as the [Excel oracle](EXCEL_ORACLE.md) computed them in a passing Excel run; the holdout of `ACC-02` to `ACC-20` is every fifth, by ID, of the function's cases the oracle covers, and every other case calibrates; the contracts stay `draft`, and whether each freezes is decided with the release certification | Excel's functions are an implementation by another author that the date layer never calls; a holdout of `independent` values is what a frozen contract needs, and the release certification runs the candidate the guarantee would cover. `ACC-16` and `ACC-18` hold fewer than `min_holdout_cases` such cases, and `ACC-21` to `ACC-23` none | [#48](https://github.com/danielep71/K-PRICING/issues/48) |

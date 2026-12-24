@@ -208,6 +208,15 @@ class FacadeTest(unittest.TestCase):
                                   "KPR_Dates_BusinessDaysBetween", "KPR_Dates_RollDate"])
         self.assertEqual(public, listed)
 
+    def test_the_calendar_facade_exposes_exactly_its_4_functions(self) -> None:
+        facade = read(ROOT / "src/modules/KPR_DATES_CALENDARS.bas")
+        public = re.findall(r"^Public (?:Function|Sub|Property \w+) (\w+)", facade, re.M)
+        listed = re.findall(r"^KPR_DATES_CALENDARS\tFunction\t(\w+)$",
+                            read(ROOT / "docs/PUBLIC_API.txt"), re.M)
+        self.assertEqual(public, ["KPR_Dates_Calendars", "KPR_Dates_CalendarAliases",
+                                  "KPR_Dates_Holidays", "KPR_Dates_HolidayName"])
+        self.assertEqual(public, listed)
+
 
 class WindowTest(unittest.TestCase):
     def test_the_window_constants_are_the_excel_serials_of_its_edges(self) -> None:

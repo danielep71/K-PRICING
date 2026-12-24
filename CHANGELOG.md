@@ -143,6 +143,17 @@ Use only the categories an entry needs.
   the holidays day by day, and checks the list of every built-in calendar,
   year by year, against `CORE_Calendars`; the worksheet functions follow
   ([#93](https://github.com/danielep71/K-PRICING/issues/93)).
+- Four calendar worksheet functions in the facade `KPR_DATES_CALENDARS`:
+  `KPR_Dates_Calendars` and `KPR_Dates_CalendarAliases` list the built-in
+  calendars and their aliases, `KPR_Dates_Holidays` spills the holidays of a
+  calendar between two dates with their names, and `KPR_Dates_HolidayName`
+  names the holiday on a date. They are registered with Insert Function
+  descriptions and listed in a **Calendars** submenu of both Functions menus,
+  which now hold 32 functions. The two lists take no date, so a 1904 workbook
+  gets them. The VBA suites `business-days` and `excel-host` test them; the
+  worksheet-function cases follow. The **Dates Demo** note on `TN` now points
+  to `KPR_Dates_AddBusinessDays`. Not yet run in Excel
+  ([#93](https://github.com/danielep71/K-PRICING/issues/93)).
 - Five business-day worksheet functions in the facade
   `KPR_DATES_BUSINESS_DAYS`: `KPR_Dates_IsWeekend`, `KPR_Dates_IsHoliday`,
   `KPR_Dates_IsBusinessDay`, `KPR_Dates_AddBusinessDays` and
