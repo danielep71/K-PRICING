@@ -135,12 +135,16 @@ case is excluded, with its reason, when:
 | `KPR_Dates_AddBusinessDays` | 34 | 45 |
 | `KPR_Dates_BusinessDaysBetween` | 28 | 44 |
 | `KPR_Dates_RollDate` | 33 | 62 |
-| **Total** | **549** | **1471** |
+| `KPR_Dates_Calendars` | 0 | 1 |
+| `KPR_Dates_CalendarAliases` | 0 | 1 |
+| `KPR_Dates_Holidays` | 0 | 52 |
+| `KPR_Dates_HolidayName` | 0 | 46 |
+| **Total** | **549** | **1571** |
 
 | Reason a case is excluded | Cases |
 | --- | --- |
-| A 1904 workbook: the refusal is the date layer's own rule | 56 |
-| No Excel worksheet function computes it | 508 |
+| A 1904 workbook: the refusal is the date layer's own rule | 58 |
+| No Excel worksheet function computes it | 606 |
 | An expected error: Excel has no such condition | 736 |
 | A text input: Excel converts text by the regional settings | 51 |
 | An array input: the oracle evaluates one value per case | 77 |

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-calendars-codes-table",
+  "synthetic": true,
+  "description": "The codes table: each code and its description, NONE last.",
+  "category": "nominal",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_Calendars",
+  "context": "direct",
+  "arguments": []
+}

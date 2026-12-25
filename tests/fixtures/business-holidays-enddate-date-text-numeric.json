@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidays-enddate-date-text-numeric",
+  "synthetic": true,
+  "description": "EndDate is number-shaped text.",
+  "category": "invalid",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_Holidays",
+  "context": "direct",
+  "arguments": [
+    "str:\"EUTA\"",
+    "date:2026-01-01",
+    "str:\"46016\""
+  ]
+}

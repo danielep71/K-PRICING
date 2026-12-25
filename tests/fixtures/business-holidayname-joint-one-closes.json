@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidayname-joint-one-closes",
+  "synthetic": true,
+  "description": "Of two calendars only one closes the day.",
+  "category": "nominal",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_HolidayName",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-26",
+    "str:\"USNY+EUTA\""
+  ]
+}

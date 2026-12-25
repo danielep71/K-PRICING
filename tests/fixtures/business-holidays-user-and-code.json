@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidays-user-and-code",
+  "synthetic": true,
+  "description": "A code and a user holiday in one list.",
+  "category": "nominal",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_Holidays",
+  "context": "direct",
+  "arguments": [
+    "arr2:2x2[str:\"EUTA\";empty;date:2026-12-24;str:\"Office closed\"]",
+    "date:2026-12-20",
+    "date:2026-12-31"
+  ]
+}

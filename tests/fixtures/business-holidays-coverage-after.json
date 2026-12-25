@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidays-coverage-after",
+  "synthetic": true,
+  "description": "EndDate one day after the coverage: CALENDAR_COVERAGE.",
+  "category": "boundary",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_Holidays",
+  "context": "direct",
+  "arguments": [
+    "str:\"EUTA\"",
+    "date:2199-12-20",
+    "date:2200-01-01"
+  ]
+}

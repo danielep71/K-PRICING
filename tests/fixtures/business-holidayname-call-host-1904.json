@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidayname-call-host-1904",
+  "synthetic": true,
+  "description": "A worksheet caller in a 1904 workbook.",
+  "category": "invalid",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_HolidayName",
+  "context": "ws1904",
+  "arguments": [
+    "date:2026-12-25",
+    "str:\"EUTA\""
+  ]
+}

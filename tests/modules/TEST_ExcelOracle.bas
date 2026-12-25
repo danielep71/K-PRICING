@@ -24,7 +24,7 @@ Option Private Module
 ' BEHAVIOR
 '   RunExcelOracleTests runs the suite: 29 cases of up to 30 test cases of one function,
 '   578 assertions: one per covered test case, named after it, and scratch-closed per case.
-'   1471 test cases are excluded, each for a stated reason (docs/methodology/
+'   1571 test cases are excluded, each for a stated reason (docs/methodology/
 '   EXCEL_ORACLE.md). CertifyExcelOracle certifies its normal run and saves its log and its
 '   certification log
 '

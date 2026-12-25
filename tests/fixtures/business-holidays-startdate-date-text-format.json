@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidays-startdate-date-text-format",
+  "synthetic": true,
+  "description": "StartDate is text in no date form.",
+  "category": "invalid",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_Holidays",
+  "context": "direct",
+  "arguments": [
+    "str:\"EUTA\"",
+    "str:\"25 Dec 2026\"",
+    "date:2026-12-31"
+  ]
+}

@@ -24,7 +24,7 @@ Option Private Module
 '
 ' BEHAVIOR
 '   RunWorksheetCaseTests runs the suite: 4 cases of up to 30 test cases of one date
-'   system, 93 assertions: one per test case, named after it, and scratch-closed per case.
+'   system, 98 assertions: one per test case, named after it, and scratch-closed per case.
 '   CertifyWorksheetCases certifies its normal run and saves its log, its certification log
 '   and its results file
 '
@@ -52,7 +52,7 @@ Option Private Module
     'A complete run starts every case and evaluates every assertion once
     Private Const SUITE_NAME            As String = "worksheet-cases"   'Suite name in the run log
     Private Const EXPECTED_CASES        As Long = 4                     'Cases a complete run starts
-    Private Const EXPECTED_ASSERTIONS   As Long = 93                    'Assertions a complete run evaluates
+    Private Const EXPECTED_ASSERTIONS   As Long = 98                    'Assertions a complete run evaluates
 
 
 '
@@ -282,7 +282,7 @@ Private Sub CaseWs1900Part01()
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Replays 30 worksheet-function cases of a worksheet caller in the 1900 date system,
-'   from business-addbusinessdays-ws-list to matrix-isyearend-ws1900.
+'   from business-addbusinessdays-ws-list to matrix-isleapyear-ws1900.
 '
 ' WHY THIS EXISTS
 '   Each assertion compares one case's encoded result with its expected file.
@@ -352,6 +352,25 @@ Private Sub CaseWs1900Part01()
         TEST_Harness.AssertEqualText "business-businessdaysbetween-ws-joint", "lng:5", Actual
         TEST_Harness.RecordTextResult "business-businessdaysbetween-ws-joint", vbNullString, _
             "business_day_count", vbNullString, vbNullString, Actual
+    'A worksheet range of user holidays with a description.
+        Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_HolidayName", "str", _
+            DateSerial(2026, 6, 2), TEST_DateCaseSupport.A2(2, 2, DateSerial(2026, 6, 2), "Festa", _
+            DateSerial(2026, 6, 3), Empty))
+        TEST_Harness.AssertEqualText "business-holidayname-ws-list", "str:""Festa""", Actual
+        TEST_Harness.RecordTextResult "business-holidayname-ws-list", vbNullString, _
+            "holiday_name", vbNullString, vbNullString, Actual
+    'A worksheet caller: Christmas Day under EUTA.
+        Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_HolidayName", "str", _
+            DateSerial(2026, 12, 25), "EUTA")
+        TEST_Harness.AssertEqualText "business-holidayname-ws-name", "str:""Christmas Day""", Actual
+        TEST_Harness.RecordTextResult "business-holidayname-ws-name", vbNullString, _
+            "holiday_name", vbNullString, vbNullString, Actual
+    'A worksheet caller: a month with no holiday.
+        Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_Holidays", "err", "EUTA", _
+            DateSerial(2026, 7, 1), DateSerial(2026, 7, 31))
+        TEST_Harness.AssertEqualText "business-holidays-ws-holidays-none", "err:#N/A", Actual
+        TEST_Harness.RecordTextResult "business-holidays-ws-holidays-none", vbNullString, _
+            "holiday_list", vbNullString, vbNullString, Actual
     'A calendar code in a cell.
         Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_IsBusinessDay", "bool", _
             DateSerial(2026, 12, 28), "EUTA")
@@ -504,24 +523,6 @@ Private Sub CaseWs1900Part01()
         TEST_Harness.AssertEqualText "matrix-isleapyear-ws1900", "bool:TRUE", Actual
         TEST_Harness.RecordTextResult "matrix-isleapyear-ws1900", vbNullString, "leap_year_flag", _
             vbNullString, vbNullString, Actual
-    'A valid 1900 worksheet call evaluates normally.
-        Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_IsMonthEnd", "bool", _
-            DateSerial(2024, 2, 29))
-        TEST_Harness.AssertEqualText "matrix-ismonthend-ws1900", "bool:TRUE", Actual
-        TEST_Harness.RecordTextResult "matrix-ismonthend-ws1900", vbNullString, "period_end_flag", _
-            vbNullString, vbNullString, Actual
-    'A valid 1900 worksheet call evaluates normally.
-        Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_IsQuarterEnd", "bool", _
-            DateSerial(2024, 3, 31))
-        TEST_Harness.AssertEqualText "matrix-isquarterend-ws1900", "bool:TRUE", Actual
-        TEST_Harness.RecordTextResult "matrix-isquarterend-ws1900", vbNullString, _
-            "period_end_flag", vbNullString, vbNullString, Actual
-    'A valid 1900 worksheet call evaluates normally.
-        Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_IsYearEnd", "bool", _
-            DateSerial(2024, 12, 31))
-        TEST_Harness.AssertEqualText "matrix-isyearend-ws1900", "bool:TRUE", Actual
-        TEST_Harness.RecordTextResult "matrix-isyearend-ws1900", vbNullString, "period_end_flag", _
-            vbNullString, vbNullString, Actual
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -564,8 +565,8 @@ Private Sub CaseWs1900Part02()
 '                          CASES OF A 1900 WORKSHEET
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Replays 3 worksheet-function cases of a worksheet caller in the 1900 date system,
-'   from matrix-lastweekdayofmonth-ws1900 to matrix-pillarfromdates-ws1900.
+'   Replays 6 worksheet-function cases of a worksheet caller in the 1900 date system,
+'   from matrix-ismonthend-ws1900 to matrix-pillarfromdates-ws1900.
 '
 ' WHY THIS EXISTS
 '   Each assertion compares one case's encoded result with its expected file.
@@ -622,6 +623,24 @@ Private Sub CaseWs1900Part02()
 '------------------------------------------------------------------------------
     'Open a scratch workbook in the 1900 date system
         Set Sheet = TEST_WorksheetSupport.OpenScratch(False)
+    'A valid 1900 worksheet call evaluates normally.
+        Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_IsMonthEnd", "bool", _
+            DateSerial(2024, 2, 29))
+        TEST_Harness.AssertEqualText "matrix-ismonthend-ws1900", "bool:TRUE", Actual
+        TEST_Harness.RecordTextResult "matrix-ismonthend-ws1900", vbNullString, "period_end_flag", _
+            vbNullString, vbNullString, Actual
+    'A valid 1900 worksheet call evaluates normally.
+        Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_IsQuarterEnd", "bool", _
+            DateSerial(2024, 3, 31))
+        TEST_Harness.AssertEqualText "matrix-isquarterend-ws1900", "bool:TRUE", Actual
+        TEST_Harness.RecordTextResult "matrix-isquarterend-ws1900", vbNullString, _
+            "period_end_flag", vbNullString, vbNullString, Actual
+    'A valid 1900 worksheet call evaluates normally.
+        Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_IsYearEnd", "bool", _
+            DateSerial(2024, 12, 31))
+        TEST_Harness.AssertEqualText "matrix-isyearend-ws1900", "bool:TRUE", Actual
+        TEST_Harness.RecordTextResult "matrix-isyearend-ws1900", vbNullString, "period_end_flag", _
+            vbNullString, vbNullString, Actual
     'A valid 1900 worksheet call evaluates normally.
         Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_LastWeekdayOfMonth", _
             "date", 2024#, 2#, 5#)
@@ -683,7 +702,7 @@ Private Sub CaseWs1904Part01()
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Replays 30 worksheet-function cases of a worksheet caller in the 1904 date system,
-'   from business-addbusinessdays-call-host-1904 to matrix-datefrompillar-ws1904-array.
+'   from business-addbusinessdays-call-host-1904 to matrix-beginofyear-ws1904-array.
 '
 ' WHY THIS EXISTS
 '   Each assertion compares one case's encoded result with its expected file.
@@ -753,6 +772,18 @@ Private Sub CaseWs1904Part01()
             Actual
         TEST_Harness.RecordTextResult "business-businessdaysbetween-call-host-1904", vbNullString, _
             "business_day_count", vbNullString, vbNullString, Actual
+    'A worksheet caller in a 1904 workbook.
+        Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_HolidayName", "err", _
+            DateSerial(2026, 12, 25), "EUTA")
+        TEST_Harness.AssertEqualText "business-holidayname-call-host-1904", "err:#N/A", Actual
+        TEST_Harness.RecordTextResult "business-holidayname-call-host-1904", vbNullString, _
+            "holiday_name", vbNullString, vbNullString, Actual
+    'A worksheet caller in a 1904 workbook.
+        Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_Holidays", "err", "EUTA", _
+            DateSerial(2026, 1, 1), DateSerial(2026, 12, 31))
+        TEST_Harness.AssertEqualText "business-holidays-call-host-1904", "err:#N/A", Actual
+        TEST_Harness.RecordTextResult "business-holidays-call-host-1904", vbNullString, _
+            "holiday_list", vbNullString, vbNullString, Actual
     'A worksheet caller in a 1904 workbook.
         Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_IsBusinessDay", "err", _
             DateSerial(2026, 12, 28), "EUTA", 1#)
@@ -914,19 +945,6 @@ Private Sub CaseWs1904Part01()
         TEST_Harness.AssertEqualText "matrix-beginofyear-ws1904-array", "err:#N/A", Actual
         TEST_Harness.RecordTextResult "matrix-beginofyear-ws1904-array", vbNullString, _
             "period_begin_date", vbNullString, vbNullString, Actual
-    'A 1904 worksheet call is one call-level #N/A.
-        Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_DateFromPillar", "err", _
-            DateSerial(2024, 1, 15), "6M")
-        TEST_Harness.AssertEqualText "matrix-datefrompillar-ws1904", "err:#N/A", Actual
-        TEST_Harness.RecordTextResult "matrix-datefrompillar-ws1904", vbNullString, "pillar_date", _
-            vbNullString, vbNullString, Actual
-    'A 1904 worksheet refuses a vector call before any element.
-        Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_DateFromPillar", "err", _
-            TEST_DateCaseSupport.A2(1, 3, DateSerial(2024, 1, 15), DateSerial(2024, 1, 15), _
-            DateSerial(2024, 1, 15)), "6M")
-        TEST_Harness.AssertEqualText "matrix-datefrompillar-ws1904-array", "err:#N/A", Actual
-        TEST_Harness.RecordTextResult "matrix-datefrompillar-ws1904-array", vbNullString, _
-            "pillar_date", vbNullString, vbNullString, Actual
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -969,8 +987,8 @@ Private Sub CaseWs1904Part02()
 '                          CASES OF A 1904 WORKSHEET
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Replays 26 worksheet-function cases of a worksheet caller in the 1904 date system,
-'   from matrix-dayofweek-ws1904 to matrix-pillarfromdates-ws1904-array.
+'   Replays 28 worksheet-function cases of a worksheet caller in the 1904 date system,
+'   from matrix-datefrompillar-ws1904 to matrix-pillarfromdates-ws1904-array.
 '
 ' WHY THIS EXISTS
 '   Each assertion compares one case's encoded result with its expected file.
@@ -1027,6 +1045,19 @@ Private Sub CaseWs1904Part02()
 '------------------------------------------------------------------------------
     'Open a scratch workbook in the 1904 date system
         Set Sheet = TEST_WorksheetSupport.OpenScratch(True)
+    'A 1904 worksheet call is one call-level #N/A.
+        Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_DateFromPillar", "err", _
+            DateSerial(2024, 1, 15), "6M")
+        TEST_Harness.AssertEqualText "matrix-datefrompillar-ws1904", "err:#N/A", Actual
+        TEST_Harness.RecordTextResult "matrix-datefrompillar-ws1904", vbNullString, "pillar_date", _
+            vbNullString, vbNullString, Actual
+    'A 1904 worksheet refuses a vector call before any element.
+        Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_DateFromPillar", "err", _
+            TEST_DateCaseSupport.A2(1, 3, DateSerial(2024, 1, 15), DateSerial(2024, 1, 15), _
+            DateSerial(2024, 1, 15)), "6M")
+        TEST_Harness.AssertEqualText "matrix-datefrompillar-ws1904-array", "err:#N/A", Actual
+        TEST_Harness.RecordTextResult "matrix-datefrompillar-ws1904-array", vbNullString, _
+            "pillar_date", vbNullString, vbNullString, Actual
     'A 1904 worksheet call is one call-level #N/A.
         Actual = TEST_WorksheetSupport.CalculateCall(Sheet, "KPR_Dates_DayOfWeek", "err", _
             DateSerial(2024, 2, 10))

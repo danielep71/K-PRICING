@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidays-euta-exception",
+  "synthetic": true,
+  "description": "The euro changeover closing day among the holidays of 2001.",
+  "category": "boundary",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_Holidays",
+  "context": "direct",
+  "arguments": [
+    "str:\"EUTA\"",
+    "date:2001-12-24",
+    "date:2001-12-31"
+  ]
+}

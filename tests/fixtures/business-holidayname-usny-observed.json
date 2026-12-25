@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidayname-usny-observed",
+  "synthetic": true,
+  "description": "Independence Day on a Sunday, observed on the Monday under USNY.",
+  "category": "nominal",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_HolidayName",
+  "context": "direct",
+  "arguments": [
+    "date:2027-07-05",
+    "str:\"USNY\""
+  ]
+}

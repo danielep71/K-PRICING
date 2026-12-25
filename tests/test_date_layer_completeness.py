@@ -97,7 +97,7 @@ def required() -> dict[str, set[tuple[str, str]]]:
     for function, spec in M.FUNCTIONS.items():
         pairs = {(CALL, condition) for condition in
                  ("HOST_DATE1904", "SHAPE_UNSUPPORTED", "CAPACITY_EXCEEDED")}
-        if len(spec.params) > 1:
+        if len(spec.params) > 1 and function not in M.SCALAR_ONLY:
             pairs.add((CALL, "SHAPE_MISMATCH"))
         for name, _ in (*spec.params, *spec.setting, *spec.controls):
             pairs |= {(name, condition) for condition in arguments[name][1]}
@@ -136,6 +136,7 @@ def failing_setting(spec: object, arguments: list[str]) -> str:
 def attributed(function: str, arguments: list[str], status: str) -> set[tuple[str, str]]:
     """The (argument or level, condition) pairs a case's _status text covers."""
     spec = M.FUNCTIONS[function]
+    arguments = M.ordered(function, arguments)
     values = [M.decode(text) for text in arguments][:len(spec.params)]
     pairs = set()
     for part in status.split(";"):
@@ -162,7 +163,7 @@ def attributed(function: str, arguments: list[str], status: str) -> set[tuple[st
 def covered() -> tuple[dict[str, set[tuple[str, str]]], dict[str, dict[str, int]],
                        set[str]]:
     """What the cases cover: the pairs and categories by function, and the callers of
-    the host function."""
+    the host function. A function that takes no argument has no condition to cover."""
     pairs: dict[str, set[tuple[str, str]]] = defaultdict(set)
     categories: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     host: set[str] = set()
@@ -174,6 +175,8 @@ def covered() -> tuple[dict[str, set[tuple[str, str]]], dict[str, dict[str, int]
         categories[function][fixture["category"]] += 1
         if function == HOST_FUNCTION:
             host.add(fixture["context"])
+            continue
+        if function in M.LIST_FUNCTIONS:
             continue
         expected = json.loads((EXPECTED / path.name).read_text(encoding="utf-8"))
         for output in expected["outputs"]:
@@ -194,6 +197,9 @@ def missing() -> list[str]:
             gaps.append(f"{function}: no case for {condition} at {target}")
     for context in sorted(HOST_CONTEXTS - host):
         gaps.append(f"{HOST_FUNCTION}: no case for the {context} caller")
+    for function in sorted(M.LIST_FUNCTIONS):
+        if not categories[function]["nominal"]:
+            gaps.append(f"{function}: no nominal case")
     return gaps
 
 
@@ -253,6 +259,25 @@ class CompletenessPolicyTest(unittest.TestCase):
         self.assertEqual(attributed("KPR_Dates_RollDate", ["date:2026-12-25", 'str:"MODF"',
                                                            'str:"EUR"'], "CONVENTION_UNKNOWN"),
                          {("Convention", "CONVENTION_UNKNOWN")})
+
+    def test_holidays_takes_calendar_first(self) -> None:
+        # Calendar comes before the dates in the call; the dates fail in signature order.
+        self.assertEqual(attributed("KPR_Dates_Holidays",
+                                    ['str:"EUTA"', "date:2026-01-01", 'str:"x"'],
+                                    "DATE_TEXT_FORMAT"),
+                         {("EndDate", "DATE_TEXT_FORMAT")})
+        self.assertEqual(attributed("KPR_Dates_Holidays",
+                                    ['str:"EUR"', "date:2026-01-01", "date:2026-12-31"],
+                                    "CALENDAR_UNKNOWN"),
+                         {("Calendar", "CALENDAR_UNKNOWN")})
+        self.assertEqual(attributed("KPR_Dates_Holidays",
+                                    ['str:"EUTA"', "date:2026-07-01", "date:2026-07-31"],
+                                    "HOLIDAYS_NONE"),
+                         {(RESULT, "HOLIDAYS_NONE")})
+
+    def test_a_list_function_needs_no_shape_mismatch(self) -> None:
+        self.assertNotIn((CALL, "SHAPE_MISMATCH"), required()["KPR_Dates_Holidays"])
+        self.assertNotIn("KPR_Dates_Calendars", required())
 
 
 if __name__ == "__main__":

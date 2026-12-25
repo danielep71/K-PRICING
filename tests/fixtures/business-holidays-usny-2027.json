@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidays-usny-2027",
+  "synthetic": true,
+  "description": "The holidays of USNY in 2027, with the observed days.",
+  "category": "nominal",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_Holidays",
+  "context": "direct",
+  "arguments": [
+    "str:\"USNY\"",
+    "date:2027-01-01",
+    "date:2027-12-31"
+  ]
+}

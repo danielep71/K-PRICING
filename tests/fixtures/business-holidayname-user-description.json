@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidayname-user-description",
+  "synthetic": true,
+  "description": "A user holiday with its description.",
+  "category": "nominal",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_HolidayName",
+  "context": "direct",
+  "arguments": [
+    "date:2026-12-24",
+    "arr2:1x2[date:2026-12-24;str:\"Office closed\"]"
+  ]
+}

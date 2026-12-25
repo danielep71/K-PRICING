@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-holidays-startdate-date-window",
+  "synthetic": true,
+  "description": "StartDate is serial 60, before 1900-03-01.",
+  "category": "invalid",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_Holidays",
+  "context": "direct",
+  "arguments": [
+    "str:\"EUTA\"",
+    "num:60",
+    "date:2026-12-31"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "kind": "test-expected",
+  "fixture": "business-holidays-usny-2027",
+  "outputs": [
+    {
+      "quantity": "holiday_list",
+      "scope": null,
+      "rule": "CALC-16.5",
+      "text": "arr2:12x2[date:2027-01-01;str:\"New Year's Day\";date:2027-01-18;str:\"Martin Luther King Jr. Day\";date:2027-02-15;str:\"Washington's Birthday\";date:2027-05-31;str:\"Memorial Day\";date:2027-06-19;str:\"Juneteenth\";date:2027-07-04;str:\"Independence Day\";date:2027-07-05;str:\"Independence Day (observed)\";date:2027-09-06;str:\"Labor Day\";date:2027-10-11;str:\"Columbus Day\";date:2027-11-11;str:\"Veterans Day\";date:2027-11-25;str:\"Thanksgiving Day\";date:2027-12-25;str:\"Christmas Day\"]",
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "Computed by the reference model of the date-layer and business-day contracts, which takes the holidays of the built-in calendars and their names from tests/derivations/calendar_reference.py and lists them day by day as tests/derivations/business_day_reference.py does (#93)",
+        "script": "tests/derivations/date_layer_reference.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-24"
+      }
+    }
+  ]
+}

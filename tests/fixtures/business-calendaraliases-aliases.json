@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "kind": "test-call-fixture",
+  "id": "business-calendaraliases-aliases",
+  "synthetic": true,
+  "description": "Each alias and the code it names, in the order of the codes table.",
+  "category": "nominal",
+  "calculation": "CALC-16",
+  "function": "KPR_Dates_CalendarAliases",
+  "context": "direct",
+  "arguments": []
+}

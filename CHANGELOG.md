@@ -150,10 +150,22 @@ Use only the categories an entry needs.
   names the holiday on a date. They are registered with Insert Function
   descriptions and listed in a **Calendars** submenu of both Functions menus,
   which now hold 32 functions. The two lists take no date, so a 1904 workbook
-  gets them. The VBA suites `business-days` and `excel-host` test them; the
-  worksheet-function cases follow. The **Dates Demo** note on `TN` now points
-  to `KPR_Dates_AddBusinessDays`. Not yet run in Excel
+  gets them. The VBA suites `business-days` and `excel-host` test them. The
+  **Dates Demo** note on `TN` now points to `KPR_Dates_AddBusinessDays`. Not
+  yet run in Excel
   ([#93](https://github.com/danielep71/K-PRICING/issues/93)).
+- 100 worksheet-function cases of `KPR_Dates_Calendars`,
+  `KPR_Dates_CalendarAliases`, `KPR_Dates_Holidays` and
+  `KPR_Dates_HolidayName`, derived by the reference model of the date layer,
+  which now lists the holidays and names them: both lists, holiday names and
+  lists on every built-in calendar, joint calendars in both orders, user lists
+  with and without descriptions, the edges of the coverage and the window,
+  `HOLIDAYS_NONE`, every condition of every argument, the order of the call's
+  stages and worksheet callers. The completeness policy now requires them; the
+  two lists, which take no argument, need one `nominal` case each, and
+  `KPR_Dates_Holidays`, whose dates take no array, no `SHAPE_MISMATCH`. Their
+  values are `illustrative`: no Excel function lists or names holidays. Not
+  yet run in Excel ([#93](https://github.com/danielep71/K-PRICING/issues/93)).
 - Five business-day worksheet functions in the facade
   `KPR_DATES_BUSINESS_DAYS`: `KPR_Dates_IsWeekend`, `KPR_Dates_IsHoliday`,
   `KPR_Dates_IsBusinessDay`, `KPR_Dates_AddBusinessDays` and
