@@ -22,10 +22,9 @@ follows the normal flow: a task pull request into the active release branch,
 then the integration of that branch into `main`. Pages then publishes it at
 <https://danielep71.github.io/K-PRICING/>.
 
-The owner turns Pages on once, in **Settings → Pages → Build and
-deployment**: **Deploy from a branch**, branch `main`, folder `/docs`. Once the
-address answers, the owner sets it as the **Website** of the repository's
-**About** box.
+I turn Pages on once, in **Settings → Pages → Build and deployment**:
+**Deploy from a branch**, branch `main`, folder `/docs`. Once the address
+answers, I set it as the **Website** of the repository's **About** box.
 
 Pages publishes every file under `docs/`, the Markdown included, as plain
 files: it does not render Markdown. The page therefore links the repository's
