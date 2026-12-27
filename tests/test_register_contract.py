@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REGISTER = ROOT / "src/workbook/KPR_REGISTER_PUBLIC_UDFS.bas"
 FACADES = (ROOT / "src/modules/KPR_DATES_DAYS.bas", ROOT / "src/modules/KPR_DATES_BUSINESS_DAYS.bas",
-           ROOT / "src/modules/KPR_DATES_CALENDARS.bas")
+           ROOT / "src/modules/KPR_DATES_CALENDAR_LISTS.bas")
 API = ROOT / "docs/PUBLIC_API.txt"
 ACTIONS = ROOT / "src/workbook/KPR_UI_Actions.bas"
 

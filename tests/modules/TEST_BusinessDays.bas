@@ -8,7 +8,7 @@ Option Private Module
 ' MODULE: TEST_BusinessDays
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Tests of the KPR_DATES_BUSINESS_DAYS and KPR_DATES_CALENDARS facades:
+'   Tests of the KPR_DATES_BUSINESS_DAYS and KPR_DATES_CALENDAR_LISTS facades:
 '   results of each of the ten functions, every condition of the Calendar,
 '   Convention and Opt_Weekend arguments, the order of the call-level stages
 '   and the array rules
@@ -39,7 +39,7 @@ Option Private Module
 '   runner. A refused start raises TEST_Harness.ERR_TEST_DIRTY_START
 '
 ' DEPENDENCIES
-'   KPR_DATES_BUSINESS_DAYS, KPR_DATES_CALENDARS, TEST_Harness
+'   KPR_DATES_BUSINESS_DAYS, KPR_DATES_CALENDAR_LISTS, TEST_Harness
 '
 ' NOTES
 '   In a development workbook holding the modules of src/ and tests/modules/,
@@ -1468,7 +1468,7 @@ Private Sub CaseCalendarLists()
 '   TEST_Harness.RecordCaseError and does not stop the run
 '
 ' DEPENDENCIES
-'   KPR_DATES_CALENDARS, TEST_Harness
+'   KPR_DATES_CALENDAR_LISTS, TEST_Harness
 '
 ' NOTES
 '   None
@@ -1558,7 +1558,7 @@ Private Sub CaseHolidayLists()
 '   TEST_Harness.RecordCaseError and does not stop the run
 '
 ' DEPENDENCIES
-'   KPR_DATES_CALENDARS, TEST_Harness
+'   KPR_DATES_CALENDAR_LISTS, TEST_Harness
 '
 ' NOTES
 '   None
@@ -1694,7 +1694,7 @@ Private Sub CaseHolidayNames()
 '   TEST_Harness.RecordCaseError and does not stop the run
 '
 ' DEPENDENCIES
-'   KPR_DATES_CALENDARS, TEST_Harness
+'   KPR_DATES_CALENDAR_LISTS, TEST_Harness
 '
 ' NOTES
 '   None

@@ -326,6 +326,11 @@ class SourceTest(unittest.TestCase):
                  "src/core/CORE_AB.bas": CORE.replace("CORE_Validation", "CORE_AB")}
         self.assertFinding(files, "component name also used by")
 
+    def test_procedure_named_like_a_component(self) -> None:
+        self.assertFinding(changed("src/modules/DEMO_Functions.bas", "DEMO_IsPositive",
+                                   "Demo_functions"),
+                           "procedure Demo_functions is named like the component")
+
     def test_name_length_limit(self) -> None:
         name = "CORE_" + "A" * 27
         self.assertFinding({f"src/core/{name}.bas": CORE.replace("CORE_Validation", name)},

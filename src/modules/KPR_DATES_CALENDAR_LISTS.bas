@@ -1,10 +1,10 @@
-Attribute VB_Name = "KPR_DATES_CALENDARS"
+Attribute VB_Name = "KPR_DATES_CALENDAR_LISTS"
 
 Option Explicit
 
 '
 '------------------------------------------------------------------------------
-' MODULE: KPR_DATES_CALENDARS
+' MODULE: KPR_DATES_CALENDAR_LISTS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The calendar listing worksheet functions: the built-in calendars, their
@@ -60,9 +60,11 @@ Option Explicit
 '   - The facade never reads a Range: it passes every argument to M_Ranges
 '     unread
 '   - The joint calendar belongs to one call and is dropped with it
+'   - The module is not named KPR_DATES_CALENDARS: VBA names are
+'     case-insensitive, so KPR_Dates_Calendars would name the module
 '
 ' UPDATED
-'   2026-12-24
+'   2026-12-26
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -126,7 +128,7 @@ Public Function KPR_Dates_Calendars() As Variant
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "KPR_DATES_CALENDARS.KPR_Dates_Calendars"
+    Const PROC_NAME     As String = "KPR_DATES_CALENDAR_LISTS.KPR_Dates_Calendars"
 
     Dim Values(1 To 1)  As Variant  'No value argument: the slot stays empty
 
@@ -179,7 +181,7 @@ Public Function KPR_Dates_CalendarAliases() As Variant
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "KPR_DATES_CALENDARS.KPR_Dates_CalendarAliases"
+    Const PROC_NAME     As String = "KPR_DATES_CALENDAR_LISTS.KPR_Dates_CalendarAliases"
 
     Dim Values(1 To 1)  As Variant  'No value argument: the slot stays empty
 
@@ -248,7 +250,7 @@ Public Function KPR_Dates_Holidays( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "KPR_DATES_CALENDARS.KPR_Dates_Holidays"
+    Const PROC_NAME     As String = "KPR_DATES_CALENDAR_LISTS.KPR_Dates_Holidays"
 
     Dim Values(1 To 2)  As Variant  'Value arguments, in signature order
 
@@ -315,7 +317,7 @@ Public Function KPR_Dates_HolidayName( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "KPR_DATES_CALENDARS.KPR_Dates_HolidayName"
+    Const PROC_NAME     As String = "KPR_DATES_CALENDAR_LISTS.KPR_Dates_HolidayName"
 
     Dim Values(1 To 1)  As Variant  'Value arguments, in signature order
 
@@ -455,7 +457,7 @@ Private Function EvaluateCall( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "KPR_DATES_CALENDARS.EvaluateCall"
+    Const PROC_NAME     As String = "KPR_DATES_CALENDAR_LISTS.EvaluateCall"
 
     Dim Kinds()         As KPRArgShape      'Shape kind of each value argument
     Dim RowCounts()     As Long             'Rows of each value argument
@@ -664,7 +666,7 @@ Private Function TryResolveCalendar( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "KPR_DATES_CALENDARS.TryResolveCalendar"
+    Const PROC_NAME     As String = "KPR_DATES_CALENDAR_LISTS.TryResolveCalendar"
 
     Dim Payload         As Variant      'The argument as read
     Dim PassedError     As Variant      'An error passed in the list
@@ -753,7 +755,7 @@ Private Function ListHolidays( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "KPR_DATES_CALENDARS.ListHolidays"
+    Const PROC_NAME     As String = "KPR_DATES_CALENDAR_LISTS.ListHolidays"
 
     Dim StartDate       As Date         'The first date
     Dim EndDate         As Date         'The last date
@@ -845,7 +847,7 @@ Private Function NameAt( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "KPR_DATES_CALENDARS.NameAt"
+    Const PROC_NAME     As String = "KPR_DATES_CALENDAR_LISTS.NameAt"
 
     Dim DateIn          As Date         'The date
     Dim HolidayText     As String       'Its name
@@ -934,7 +936,7 @@ Private Function TryElementDate( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Const PROC_NAME     As String = "KPR_DATES_CALENDARS.TryElementDate"
+    Const PROC_NAME     As String = "KPR_DATES_CALENDAR_LISTS.TryElementDate"
 
     Dim ScalarOut       As Variant      'The element's single value
     Dim Condition       As KPRCondition 'Condition of a rejected value

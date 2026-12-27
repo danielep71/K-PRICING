@@ -39,11 +39,14 @@ form the rule for every facade module.
   name stem.
 - A facade module holds one part of a layer: `KPR_DATES_DAYS` the date
   primitives, `KPR_DATES_BUSINESS_DAYS` the business days and
-  `KPR_DATES_CALENDARS` the calendar listings. The worksheet functions
+  `KPR_DATES_CALENDAR_LISTS` the calendar listings. The worksheet functions
   keep their own names, such as `KPR_Dates_AddDays`, whatever module holds them.
 - VBA names are case-insensitive, and the VBE re-cases every use of a name to
   its latest spelling ([HB-01](methodology/VALIDATION_PLAN.md#host-behaviour)).
   Review case changes in a diff before accepting them.
+- No procedure is named like a component, in any letter case: the VBE reads
+  the name as the module, and Excel answers `#NAME?` to such a worksheet
+  function. `tools/check_vba_source.py` refuses it.
 - Single-letter names are for loop counters only.
 - There are no mutable public variables.
 

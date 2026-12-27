@@ -143,7 +143,7 @@ Use only the categories an entry needs.
   the holidays day by day, and checks the list of every built-in calendar,
   year by year, against `CORE_Calendars`; the worksheet functions follow
   ([#93](https://github.com/danielep71/K-PRICING/issues/93)).
-- Four calendar worksheet functions in the facade `KPR_DATES_CALENDARS`:
+- Four calendar worksheet functions in the facade `KPR_DATES_CALENDAR_LISTS`:
   `KPR_Dates_Calendars` and `KPR_Dates_CalendarAliases` list the built-in
   calendars and their aliases, `KPR_Dates_Holidays` spills the holidays of a
   calendar between two dates with their names, and `KPR_Dates_HolidayName`
@@ -151,8 +151,12 @@ Use only the categories an entry needs.
   descriptions and listed in a **Calendars** submenu of both Functions menus,
   which now hold 32 functions. The two lists take no date, so a 1904 workbook
   gets them. The VBA suites `business-days` and `excel-host` test them. The
-  **Dates Demo** note on `TN` now points to `KPR_Dates_AddBusinessDays`. Not
-  yet run in Excel
+  **Dates Demo** note on `TN` now points to `KPR_Dates_AddBusinessDays`. The
+  facade was first named `KPR_DATES_CALENDARS`; VBA names are
+  case-insensitive, so the first Excel run read `KPR_Dates_Calendars` as the
+  module: a compile error, `#NAME?` on the worksheet and a failed
+  registration. The module is now `KPR_DATES_CALENDAR_LISTS`, and
+  `tools/check_vba_source.py` refuses a procedure named like a component
   ([#93](https://github.com/danielep71/K-PRICING/issues/93)).
 - 100 worksheet-function cases of `KPR_Dates_Calendars`,
   `KPR_Dates_CalendarAliases`, `KPR_Dates_Holidays` and

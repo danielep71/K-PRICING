@@ -209,9 +209,9 @@ class FacadeTest(unittest.TestCase):
         self.assertEqual(public, listed)
 
     def test_the_calendar_facade_exposes_exactly_its_4_functions(self) -> None:
-        facade = read(ROOT / "src/modules/KPR_DATES_CALENDARS.bas")
+        facade = read(ROOT / "src/modules/KPR_DATES_CALENDAR_LISTS.bas")
         public = re.findall(r"^Public (?:Function|Sub|Property \w+) (\w+)", facade, re.M)
-        listed = re.findall(r"^KPR_DATES_CALENDARS\tFunction\t(\w+)$",
+        listed = re.findall(r"^KPR_DATES_CALENDAR_LISTS\tFunction\t(\w+)$",
                             read(ROOT / "docs/PUBLIC_API.txt"), re.M)
         self.assertEqual(public, ["KPR_Dates_Calendars", "KPR_Dates_CalendarAliases",
                                   "KPR_Dates_Holidays", "KPR_Dates_HolidayName"])

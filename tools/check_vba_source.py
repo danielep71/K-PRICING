@@ -5,7 +5,7 @@ Applies the mechanical rules of docs/VBA_HOUSE_STYLE.md and the placement
 rules of docs/REPOSITORY_STRUCTURE.md to every tracked file: VBA components
 only in their homes, each with its role's name prefix and a VB_Name equal to
 its file name; ASCII only; Option Explicit, and Option Private Module where
-required; no Option Base; no tab or trailing white space, except in the
+required; no Option Base; no procedure named like a component; no tab or trailing white space, except in the
 VBE header of a form; string literals closed; at most 24 line
 continuations in one statement, beyond which the VBE cannot load the
 module; forms beside their .frx; LF storage with CRLF checkout; no workbook committed except the macro-free
@@ -71,6 +71,9 @@ OPTION_EXPLICIT = re.compile(r"Option\s+Explicit", re.I)
 OPTION_PRIVATE = re.compile(r"Option\s+Private\s+Module", re.I)
 # Explicit array bounds, never Option Base (docs/VBA_HOUSE_STYLE.md).
 OPTION_BASE = re.compile(r"Option\s+Base\b", re.I)
+# A procedure declaration; group 1 is its name.
+PROCEDURE = re.compile(r"(?:(?:Public|Private|Friend)\s+)?(?:Static\s+)?"
+                       r"(?:Sub|Function|Property\s+(?:Get|Let|Set))\s+(\w+)", re.I)
 FRX_REFERENCE = re.compile(r'"([^"\n]+\.frx)":([0-9A-Fa-f]+)')
 REM_STATEMENT = re.compile(r"Rem(?=[ \t]|$)", re.I)
 LINE_NUMBER = re.compile(r"[ \t]*\d+(?=[ \t])")
@@ -239,6 +242,25 @@ def content(root: Path, path: str, tracked: set[str], names: dict[str, str]) -> 
     return findings
 
 
+def name_collisions(root: Path, path: str, names: dict[str, str]) -> list[Finding]:
+    """No procedure is named like a component: VBA names are case-insensitive,
+    so the VBE reads KPR_Dates_Calendars in a module KPR_DATES_CALENDARS as the
+    module ("Expected variable or procedure, not module") and Excel answers
+    #NAME? to the worksheet function."""
+    text = read_component(root, path)
+    findings = []
+    for line, _, kind, code in logical_units(text.split("\n")):
+        if kind != "code":
+            continue
+        for statement in split_statements(code):
+            match = PROCEDURE.match(statement)
+            if match and match[1].casefold() in names:
+                findings.append(Finding(path, line, f"procedure {match[1]} is named like the "
+                                                    f"component {names[match[1].casefold()]}"
+                                                    " (VBA names are case-insensitive)"))
+    return findings
+
+
 def storage(root: Path, paths: list[str]) -> list[Finding]:
     """Exported VBA is stored with LF and checked out with CRLF (.gitattributes)."""
     if not paths:
@@ -277,6 +299,8 @@ def check(root: Path) -> tuple[list[Finding], int]:
     names: dict[str, str] = {}
     for path in components:
         findings.extend(content(root, path, tracked_set, names))
+    for path in components:
+        findings.extend(name_collisions(root, path, names))
     findings.extend(storage(root, components))
     return findings, len(components)
 
