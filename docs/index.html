@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>K-PRICING — Financial analytics and instrument pricing for Excel VBA</title>
+  <meta name="description" content="K-PRICING is an open-source Excel VBA add-in for financial analytics: date functions today, then holiday calendars, business days, day-count conventions and schedules, each with a written contract and evidence tied to one commit.">
+  <link rel="canonical" href="https://danielep71.github.io/K-PRICING/">
+  <meta name="theme-color" content="#1f3864">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="K-PRICING — Financial analytics for Excel VBA">
+  <meta property="og:description" content="Worksheet functions with written contracts, reviewable VBA source and evidence tied to one commit. Open source, MPL 2.0.">
+  <meta property="og:url" content="https://danielep71.github.io/K-PRICING/">
+  <meta property="og:image" content="https://danielep71.github.io/K-PRICING/assets/social-preview.png">
+  <meta property="og:image:alt" content="K-PRICING: financial analytics and instrument pricing for Excel/VBA, under development">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    :root { color-scheme: light; --ink: #1f3864; --muted: #4a5b78; --paper: #f6f8fc; --accent: #265a99; --light: #a9c8ef; --line: #d5dfee; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.65; }
+    a { color: var(--accent); text-underline-offset: .22em; }
+    a:hover { text-decoration-thickness: 2px; }
+    a:focus-visible, summary:focus-visible { outline: 3px solid #3d7cc9; outline-offset: 5px; }
+    code { font-family: ui-monospace, monospace; font-size: .9em; }
+    .wrap { width: min(1120px, 90%); margin-inline: auto; }
+    .skip { position: absolute; left: 1rem; top: -5rem; padding: .6rem 1rem; background: white; z-index: 3; }
+    .skip:focus { top: 1rem; }
+    header { border-bottom: 1px solid var(--line); }
+    nav { min-height: 86px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .brand { color: var(--ink); text-decoration: none; font-weight: 800; font-size: 1.35rem; letter-spacing: -.05em; }
+    .brand span { color: var(--accent); }
+    .navlinks { display: flex; flex-wrap: wrap; gap: 1.6rem; font-size: .9rem; }
+    .navlinks a { color: var(--ink); text-decoration: none; }
+    .banner { position: relative; height: 260px; overflow: hidden; color: #fff; background-color: #1f3864; background-image: linear-gradient(90deg, #14284ef2 0%, #1f3864d9 40%, #265a9940 100%), repeating-linear-gradient(0deg, transparent 0 31px, #ffffff1f 31px 32px), repeating-linear-gradient(90deg, transparent 0 95px, #ffffff1f 95px 96px), linear-gradient(120deg, #1f3864 0%, #265a99 55%, #5b8fd0 100%); }
+    .banner .wrap { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: .4rem; }
+    .banner .kicker { font-size: .78rem; font-weight: 750; letter-spacing: .18em; text-transform: uppercase; color: var(--light); }
+    .banner .title { font-size: clamp(1.7rem, 3.6vw, 2.9rem); font-weight: 780; letter-spacing: -.04em; line-height: 1.05; margin: 0; }
+    .banner .sub { font-size: 1rem; color: #dbe7f7; }
+    .eyebrow { font-size: .72rem; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+    .hero { padding-block: 72px 60px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 64px; align-items: center; }
+    h1 { font-size: clamp(2.6rem, 5vw, 4.3rem); line-height: 1.06; letter-spacing: -.06em; font-weight: 730; margin: 1.2rem 0 1.5rem; }
+    h1 em { font-style: normal; color: var(--accent); }
+    .lead { font-size: 1.1rem; color: var(--muted); max-width: 54ch; }
+    .actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.8rem; }
+    .button { display: inline-block; padding: .8rem 1.1rem; border: 1px solid var(--accent); border-radius: 4px; font-size: .9rem; font-weight: 650; text-decoration: none; }
+    .button.primary { color: white; background: var(--accent); }
+    .status { margin-top: 1.2rem; font-size: .8rem; color: var(--muted); }
+    .example { background: var(--ink); color: #fff; border-radius: 8px; padding: 2rem; box-shadow: 0 20px 45px #1f386414; }
+    .example .eyebrow { color: var(--light); }
+    .example h2 { font-size: 1.4rem; margin: .6rem 0 1.3rem; letter-spacing: -.025em; }
+    .example dl { margin: 0; }
+    .example dl div { padding: .65rem 0; border-bottom: 1px solid #ffffff26; }
+    .example dt { font-family: ui-monospace, monospace; font-size: .82rem; color: #fff; overflow-wrap: break-word; }
+    .example dd { margin: .2rem 0 0; color: var(--light); font-size: .88rem; }
+    .example small { display: block; color: #dbe7f7; font-size: .73rem; margin-top: 1.3rem; }
+    .example a { color: var(--light); }
+    .example a:focus-visible, footer a:focus-visible { outline-color: var(--light); }
+    .strip { display: flex; flex-wrap: wrap; gap: .8rem 2.5rem; padding-block: 1.2rem; border-block: 1px solid var(--line); font-size: .8rem; font-weight: 650; }
+    section { padding-block: 64px; }
+    h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); letter-spacing: -.045em; line-height: 1.2; margin: .8rem 0 1.3rem; }
+    h3 { font-size: 1.1rem; letter-spacing: -.02em; margin: .4rem 0 .2rem; }
+    p { margin: .7rem 0; }
+    .intro { max-width: 690px; color: var(--muted); }
+    .layers { padding: 0; margin: 2.5rem 0 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.2rem 2.5rem; }
+    .layers li { border-top: 2px solid var(--accent); padding-top: 1rem; }
+    .layers li.later { border-top-color: var(--line); }
+    .layers p { color: var(--muted); font-size: .94rem; }
+    .tag { display: inline-block; font-size: .72rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; padding: .15rem .5rem; border-radius: 3px; background: #e3ecf8; color: var(--accent); }
+    .tag.released { background: var(--accent); color: #fff; }
+    .number { color: var(--accent); font-family: ui-monospace, monospace; font-size: .85rem; margin-right: .5rem; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; }
+    .tint { background: #eaf0f9; border-block: 1px solid var(--line); }
+    .scope-list { padding-left: 1.2rem; color: var(--muted); }
+    .scope-list li { margin-block: .7rem; }
+    .note { border-left: 3px solid var(--accent); padding-left: 1.2rem; margin-top: 1.4rem; }
+    .steps { padding: 0; margin: 2rem 0 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
+    .steps li { border-top: 2px solid var(--accent); padding-top: 1rem; }
+    .steps p { color: var(--muted); font-size: .94rem; }
+    .resources { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3rem; margin-top: 2rem; }
+    .resource { display: block; text-decoration: none; padding: 1.3rem 0; border-top: 1px solid var(--line); }
+    .resource strong { display: block; font-size: 1.1rem; }
+    .resource span { display: block; color: var(--muted); font-size: .9rem; margin-top: .3rem; }
+    .resource:hover strong { text-decoration: underline; }
+    details { margin-top: 2rem; padding: 1.2rem 0; border-block: 1px solid var(--line); }
+    summary { cursor: pointer; font-weight: 650; }
+    details p { color: var(--muted); max-width: 85ch; }
+    footer { padding-block: 2rem; background: var(--ink); color: #dbe7f7; font-size: .8rem; }
+    footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+    footer a { color: white; }
+    @media (max-width: 760px) {
+      nav { align-items: flex-start; padding-block: 1.2rem; flex-direction: column; }
+      .navlinks { gap: .6rem 1.2rem; }
+      .hero { grid-template-columns: 1fr; gap: 2.5rem; padding-block: 42px; }
+      .layers, .steps, .split, .resources { grid-template-columns: 1fr; gap: 1.5rem; }
+      .resources { gap: 0; }
+      section { padding-block: 42px; }
+      .example { padding: 1.5rem; }
+      .example dt { font-size: .72rem; }
+      .strip { gap: .6rem 1.5rem; }
+      .banner { height: 180px; }
+      .banner .sub { font-size: .85rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <nav class="wrap" aria-label="Main navigation">
+      <a class="brand" href="./" aria-label="K-PRICING home">K<span>—</span>PRICING</a>
+      <div class="navlinks">
+        <a href="#layers">What it provides</a>
+        <a href="#evidence">Evidence</a>
+        <a href="#install">Install</a>
+        <a href="#documentation">Documentation</a>
+        <a href="https://github.com/danielep71/K-PRICING">GitHub ↗</a>
+      </div>
+    </nav>
+  </header>
+  <div class="banner">
+    <div class="wrap"><div class="kicker">Financial analytics for Excel</div><p class="title">Worksheet functions with written contracts</p><div class="sub">Excel add-in &middot; Reviewable VBA source &middot; MPL 2.0</div></div>
+  </div>
+  <main id="main">
+    <div class="wrap hero">
+      <div>
+        <div class="eyebrow">Open-source Excel VBA · Built in layers</div>
+        <h1>Financial analytics in Excel.<br><em>Every rule written down.</em></h1>
+        <p class="lead">K-PRICING is a source-first Excel/VBA project for practitioners who need to see how a figure is computed. Each function states its inputs, its errors and its limits.</p>
+        <p class="lead">Every claim of correctness names the commit and the Excel environment that produced it.</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/danielep71/K-PRICING">Explore the source ↗</a>
+          <a class="button" href="https://github.com/danielep71/K-PRICING/releases/latest">Latest release ↗</a>
+          <a class="button" href="https://github.com/danielep71/K-PRICING/blob/main/docs/user-manual/0.2.0/MANUAL.md">User manual 0.2.0 ↗</a>
+        </div>
+        <p class="status">Release 0.2.0 · Microsoft 365 Excel desktop on Windows · No real portfolio data</p>
+      </div>
+      <aside class="example" aria-labelledby="example-title">
+        <div class="eyebrow">In a worksheet</div>
+        <h2 id="example-title">Date functions of release 0.2.0</h2>
+        <dl>
+          <div><dt>=KPR_Dates_DayOfWeek("2026-11-27")</dt><dd>5, a Friday, with Monday as 1</dd></div>
+          <div><dt>=KPR_Dates_AddMonths("2026-02-28", 1, TRUE)</dt><dd>31 March 2026: a month end stays a month end</dd></div>
+          <div><dt>=KPR_Dates_NthWeekdayOfMonth(2026, 11, 4, 4)</dt><dd>26 November 2026, the fourth Thursday</dd></div>
+          <div><dt>=KPR_Dates_DateFromPillar("2026-01-31", "1M")</dt><dd>28 February 2026</dd></div>
+          <div><dt>=KPR_Dates_PillarFromDates("2026-01-01", "2026-04-01")</dt><dd>3M</dd></div>
+        </dl>
+        <small>Examples from the user manual of release 0.2.0. Text dates are read only as exact <code>YYYY-MM-DD</code>, whatever the regional settings.<br><a href="https://github.com/danielep71/K-PRICING/blob/main/docs/user-manual/0.2.0/MANUAL.md#use-a-function">More examples in the manual ↗</a></small>
+      </aside>
+    </div>
+    <div class="wrap strip" aria-label="Project characteristics">
+      <span>Source-first VBA</span><span>Explicit contracts</span><span>Evidence tied to one commit</span><span>Governed releases</span><span>Mozilla Public License 2.0</span>
+    </div>
+    <section class="wrap" id="layers">
+      <div class="eyebrow">01 / Built in layers</div>
+      <h2>Each layer released on its own evidence.</h2>
+      <p class="intro">K-PRICING grows from the bottom up. Each layer is released on its own evidence, and the next one builds on it. Valuation and pricing come after the conventions they depend on.</p>
+      <ul class="layers">
+        <li><span class="tag released">Released · 0.2.0</span><h3>Date primitives</h3><p>The <code>KPR_Dates_*</code> worksheet functions: weekdays, month and year lengths, period boundaries, date shifts, weekdays of a month, pillars such as <code>1M</code>, and the host's date system.</p></li>
+        <li><span class="tag">In progress · 0.3.0</span><h3>Calendars and business days</h3><p>Holiday calendars named by their FpML business centre codes, such as <code>EUTA</code>, <code>USNY</code> and <code>GBLO</code>, with user holiday lists, business-day shifts and counts, and roll conventions.</p></li>
+        <li class="later"><span class="tag">Planned · 0.4.0</span><h3>Day-count conventions</h3><p>Year fractions between two dates, under the market's day-count conventions.</p></li>
+        <li class="later"><span class="tag">Planned · 0.5.0</span><h3>Schedule generators</h3><p>Schedules of dates, built on the calendars and the conventions of the layers below.</p></li>
+        <li class="later"><span class="tag">Not scheduled</span><h3>Valuation and pricing</h3><p>Instrument pricers, built on the layers above once they are in place.</p></li>
+      </ul>
+      <p class="note">The functions of 0.3.0 are developed on the active release branch and are not in a release yet. <a href="https://github.com/danielep71/K-PRICING/milestones">The milestones</a> hold the scope, the exit criteria and the due dates.</p>
+    </section>
+    <section class="tint" id="evidence">
+      <div class="wrap split">
+        <div>
+          <div class="eyebrow">02 / Contracts before code</div>
+          <h2>Written down.<br>Then checked.</h2>
+          <p>Each function has a calculation contract: its inputs, the rules with their sources, its outputs, its limits and how it fails. Every invalid input has a named condition and an Excel error, never a silent guess.</p>
+          <p class="intro">The VBA is kept as exported text source, reviewed line by line and checked on every change. A workbook or an add-in is built from the source of one commit, and is never the only record of a change.</p>
+          <p><a href="https://github.com/danielep71/K-PRICING/blob/main/docs/methodology/README.md">Read the methodology ↗</a></p>
+        </div>
+        <div>
+          <div class="eyebrow">Evidence, with its limits</div>
+          <h2>Know what each check shows.</h2>
+          <ul class="scope-list">
+            <li><strong>Repository integrity:</strong> the source, the documents and the workflows agree with the rules, on every pull request.</li>
+            <li><strong>Compilation and regression:</strong> the source compiles in Excel, and every case and assertion runs and passes there.</li>
+            <li><strong>Independent references:</strong> an expected value is <em>independent</em> only when an implementation by another author, such as Excel's own worksheet functions, computed it; the others are labelled <em>illustrative</em>.</li>
+            <li><strong>Release certification:</strong> a tagged commit carries all of the above, recorded with the Excel environment it ran on.</li>
+          </ul>
+          <p class="note">This is software evidence about the functions as written. It is not a validation of a pricing model and not a regulatory approval, which the project does not claim.</p>
+          <p><a href="https://github.com/danielep71/K-PRICING/blob/main/docs/methodology/TEST_CASES.md#reference-classes">How expected values are classified ↗</a></p>
+        </div>
+      </div>
+    </section>
+    <section class="wrap" id="install">
+      <div class="eyebrow">03 / Install the add-in</div>
+      <h2>No administrator rights needed.</h2>
+      <p class="intro">K-PRICING is distributed mainly as an Excel add-in (<code>.xlam</code>), so its functions work in every workbook you open. The steps lower no macro security level and bypass no policy; where your organization's policy blocks one, ask its administrator.</p>
+      <ol class="steps">
+        <li><span class="number">01</span><h3>Download &amp; verify</h3><p>Take the add-in from the latest GitHub Release and compare its SHA-256 with the one the release records.</p></li>
+        <li><span class="number">02</span><h3>Install</h3><p>In <strong>File → Options → Add-ins</strong>, manage <em>Excel Add-ins</em>, browse to the file and tick <strong>K-PRICING</strong>.</p></li>
+        <li><span class="number">03</span><h3>Check</h3><p>The <strong>K-PRICING</strong> tab appears in the Ribbon, and <code>=KPR_Dates_HostDateSystem()</code> returns <code>1900</code> in a new workbook.</p></li>
+      </ol>
+      <p><a href="https://github.com/danielep71/K-PRICING/blob/main/INSTALLATION.md">Full installation guide, with unblocking, the workbook and building from source ↗</a></p>
+    </section>
+    <section class="tint" id="documentation">
+      <div class="wrap">
+        <div class="eyebrow">04 / Start with the source</div>
+        <h2>Read. Build. Review.</h2>
+        <p class="intro">The repository holds the exported VBA, its tests, its contracts and its documentation: the record of every change. Start with the user manual, then use the methodology to see what each function relies on.</p>
+        <div class="resources">
+          <a class="resource" href="https://github.com/danielep71/K-PRICING/blob/main/docs/user-manual/0.2.0/MANUAL.md"><strong>User manual 0.2.0 ↗</strong><span>Installation under a macro policy, every function with its arguments, the error values, the Ribbon tab and the demo sheet.</span></a>
+          <a class="resource" href="https://github.com/danielep71/K-PRICING/blob/main/INSTALLATION.md"><strong>Installation ↗</strong><span>The add-in or the workbook, building from source, moving VBA between the repository and Excel.</span></a>
+          <a class="resource" href="https://github.com/danielep71/K-PRICING/blob/main/docs/methodology/README.md"><strong>Methodology ↗</strong><span>Sources, data contract, calculation contracts, test cases and the validation plan.</span></a>
+          <a class="resource" href="https://github.com/danielep71/K-PRICING/releases"><strong>Releases ↗</strong><span>The add-in, the user manual (PDF), the source bundle and their SHA-256 sums.</span></a>
+          <a class="resource" href="https://github.com/danielep71/K-PRICING/blob/main/CHANGELOG.md"><strong>Changelog ↗</strong><span>What each release added and changed, and what was and was not run in Excel.</span></a>
+          <a class="resource" href="https://github.com/danielep71/K-PRICING/blob/main/CONTRIBUTING.md"><strong>Contributing ↗</strong><span>The workflow, the checks to run locally and the rules of evidence.</span></a>
+        </div>
+        <details>
+          <summary>What should I know before using K-PRICING?</summary>
+          <p>Use Microsoft 365 Excel desktop on Windows and follow your organization's macro policy: VBA runs with your Office permissions, so review the source. Mac, Excel for the web and older builds are not targets. The repository holds no real portfolio data; keep yours out of issues and pull requests. The functions compute dates today; no instrument is priced yet. Report a suspected vulnerability privately, as the <a href="https://github.com/danielep71/K-PRICING/blob/main/SECURITY.md">security policy</a> describes.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <span>© 2026 Daniele Penza · <a href="https://github.com/danielep71/K-PRICING/blob/main/LICENSE">Mozilla Public License 2.0</a></span>
+      <span><a href="https://github.com/danielep71/K-PRICING">Source on GitHub</a> · <a href="https://github.com/danielep71/K-PRICING/blob/main/SECURITY.md">Security policy</a></span>
+    </div>
+  </footer>
+</body>
+</html>

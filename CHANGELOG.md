@@ -208,6 +208,11 @@ Use only the categories an entry needs.
   schedules, and shows that the calendar codes and the roll conventions
   already follow them. No code or result changes, and no FpML document is
   read or written ([#114](https://github.com/danielep71/K-PRICING/issues/114)).
+- A project website, `docs/index.html`, for GitHub Pages to publish from
+  `docs/` on `main`, with its sitemap and
+  [maintenance guide](docs/WEBSITE.md); `tools/check_website.py` checks its
+  links and addresses. It is online once Pages is turned on after the next
+  integration into `main` ([#123](https://github.com/danielep71/K-PRICING/issues/123)).
 
 ### Changed
 

@@ -414,6 +414,18 @@
       "state": "green"
     },
     {
+      "check": "website",
+      "checker": "python tools/check_website.py",
+      "proofs": [
+        "tests.test_check_website.Website.test_a_script_or_an_event_handler_fails",
+        "tests.test_check_website.Website.test_a_broken_local_link_or_image_fails",
+        "tests.test_check_website.Website.test_a_link_to_a_missing_repository_file_or_anchor_fails",
+        "tests.test_check_website.Website.test_disagreeing_addresses_fail"
+      ],
+      "negative_claim": "a <script> or an inline event handler, a local link or image that names no file under docs/, a link to a missing file or heading of this repository, and an og:url or sitemap address that differs from the canonical URL fail the check",
+      "state": "green"
+    },
+    {
       "check": "documented-commands",
       "checker": "python tools/check_doc_commands.py",
       "proofs": [

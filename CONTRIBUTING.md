@@ -204,6 +204,7 @@ It runs these checks, in this order. `OWNER/REPOSITORY` is the repository that
 | `restated-counts` | `python tools/check_restated_counts.py` |
 | `template-wording` | `python tools/check_template_wording.py` |
 | `markdown-links` | `python tools/check_links.py` |
+| `website` | `python tools/check_website.py` |
 | `documented-commands` | `python tools/check_doc_commands.py` |
 | `verification-depth` | `python tools/check_verification_depth.py` |
 | `dependabot-target-branches` | Built in: Every Dependabot target-branch exists. |

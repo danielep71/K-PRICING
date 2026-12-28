@@ -685,7 +685,7 @@ class RunTest(RepositoryTest):
                          "vba-format", "vba-errors", "vba-calls", "data-contract", "test-cases",
                          "derivations", "independent-implementations", "workbook-protection",
                          "changelog", "generated-docs", "restated-counts", "template-wording",
-                         "markdown-links", "documented-commands", "verification-depth",
+                         "markdown-links", "website", "documented-commands", "verification-depth",
                          "codeql-default-branch", "whitespace-committed"):
             self.assertIn(expected, names)
         advisory = {check.name for check in check_repository.checks(self.context())
