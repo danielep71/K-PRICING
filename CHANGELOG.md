@@ -202,6 +202,12 @@ Use only the categories an entry needs.
   out: without them Excel loaded `CJointCalendar` but could not compile the
   project. The Excel run of the fix loads every module and passes every
   suite ([#100](https://github.com/danielep71/K-PRICING/issues/100)).
+- FpML is the design reference of the data model: the
+  [data contract](docs/methodology/DATA_CONTRACT.md#fpml-alignment) records
+  the decision and its plan, the rules for coded values, dates, legs and
+  schedules, and shows that the calendar codes and the roll conventions
+  already follow them. No code or result changes, and no FpML document is
+  read or written ([#114](https://github.com/danielep71/K-PRICING/issues/114)).
 
 ### Changed
 
