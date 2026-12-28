@@ -8,7 +8,7 @@ and the evidence they require, show that the figures are right.
 | Guide | States |
 | --- | --- |
 | [📚 Sources](SOURCES.md) | Every regulatory and technical source a rule relies on, the version used, and whether it has been verified. |
-| [🧾 Data contract](DATA_CONTRACT.md) | The input datasets, their layout, units and validation, and how an import is traced. |
+| [🧾 Data contract](DATA_CONTRACT.md) | The input datasets, their layout, units and validation, how an import is traced, and how codes, dates, legs and schedules follow FpML. |
 | [🧮 Calculation contracts](CALCULATION_CONTRACTS.md) | For each calculation: inputs, rules with their sources, outputs, limits and failure behaviour. |
 | [📅 Built-in calendars](CALENDARS.md) | The holidays, observance rules, exceptions and coverage of each built-in calendar, with their sources. |
 | [✅ Validation plan](VALIDATION_PLAN.md) | Who checks what, the reference values and cross-checks for each calculation, how each rule traces to its procedure, cases and status, what an evidence record contains, and which Excel host behaviour has been measured. |
