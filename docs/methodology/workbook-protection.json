@@ -1,9 +1,13 @@
 {
   "schema_version": 1,
   "sheets": {
+    "shCover": {
+      "protection": {},
+      "output": ["A1:DP58"]
+    },
     "shHome": {
       "protection": {},
-      "output": ["A1:E21"]
+      "output": ["A1:E22"]
     },
     "shDatesDemo": {
       "protection": {},

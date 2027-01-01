@@ -44,6 +44,8 @@ def copy_root(template: bytes | None = None) -> Iterator[Path]:
         root = Path(directory)
         (root / "tools/devbuild").mkdir(parents=True)
         shutil.copy(ROOT / build_workbook.CONFIG, root / build_workbook.CONFIG)
+        shutil.copy(ROOT / gen_workbook_template.VERSION_FILE,
+                    root / gen_workbook_template.VERSION_FILE)
         if template is not None:
             (root / "src/workbook").mkdir(parents=True)
             (root / build_workbook.TEMPLATE).write_bytes(template)
@@ -86,7 +88,7 @@ class CommittedTemplateTest(unittest.TestCase):
     def test_it_meets_its_protection_matrix(self) -> None:
         findings, compared = check_workbook_protection.check(ROOT)
         self.assertEqual(findings, [])
-        self.assertIn("2 sheet(s) compared", compared)
+        self.assertIn("3 sheet(s) compared", compared)
 
     def test_the_matrix_covers_every_row_home_writes(self) -> None:
         matrix = json.loads((ROOT / check_workbook_protection.MATRIX).read_text(
@@ -119,7 +121,7 @@ class HomeLayoutTest(unittest.TestCase):
         self.assertTrue(self.text("C3"))
         self.assertEqual([self.rows[number].height for number in (1, 2, 3)],
                          list(gen_workbook_template.BAND_HEIGHTS))
-        sheet = parts()["xl/worksheets/sheet1.xml"].decode()
+        sheet = parts()["xl/worksheets/sheet2.xml"].decode()
         self.assertIn('<pane ySplit="3" topLeftCell="A4"', sheet)
 
     def test_each_stamp_cell_has_its_label_and_stays_empty(self) -> None:
@@ -158,7 +160,8 @@ class HomeLayoutTest(unittest.TestCase):
         # No sheet is protected unless a decision of the workbook contract says
         # so, which also lets a function be typed on Home, the only sheet.
         self.assertEqual(gen_workbook_template.PROTECTION, {})
-        for name in ("xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml"):
+        for name in ("xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml",
+                     "xl/worksheets/sheet3.xml"):
             self.assertNotIn("sheetProtection", parts()[name].decode())
 
     def test_a_protection_decision_reaches_the_sheet(self) -> None:
@@ -168,6 +171,178 @@ class HomeLayoutTest(unittest.TestCase):
                 gen_workbook_template.home_rows(LAYOUT)).decode()
         self.assertIn('<sheetProtection sheet="1" objects="1" scenarios="1"/>', sheet)
         self.assertNotIn("password", sheet.casefold())
+
+
+class CoverSheetTest(unittest.TestCase):
+    release = gen_workbook_template.version(ROOT)
+    rows = gen_workbook_template.cover_rows(LAYOUT, release)
+    cells = {f"{cell.column}{row.number}": cell for row in rows for cell in row.cells}
+    xml = parts()["xl/worksheets/sheet1.xml"].decode()
+
+    def test_it_is_the_first_sheet_and_the_one_the_workbook_opens_on(self) -> None:
+        workbook = parts()["xl/workbook.xml"].decode()
+        self.assertRegex(workbook, r'<sheets><sheet name="Cover" sheetId="1"')
+        self.assertIn('activeTab="0"', workbook)
+        self.assertIn('tabSelected="1"', self.xml)
+        for name in ("xl/worksheets/sheet2.xml", "xl/worksheets/sheet3.xml"):
+            self.assertNotIn("tabSelected", parts()[name].decode())
+
+    def test_one_screen_without_gridlines_headings_or_panes(self) -> None:
+        self.assertIn('showGridLines="0" showRowColHeaders="0"', self.xml)
+        self.assertNotIn("<pane", self.xml)
+        self.assertNotIn("sheetProtection", self.xml)
+        last = gen_workbook_template.letter(gen_workbook_template.COVER_FIRST
+                                            + gen_workbook_template.COVER_COLUMNS - 1)
+        self.assertIn(f'<dimension ref="A1:{last}{gen_workbook_template.COVER_LAST_ROW}"/>',
+                      self.xml)
+        self.assertRegex(self.xml, r'<col min="\d+" max="16384" width="0" hidden="1"')
+
+    def test_the_text_block_shows_the_version_of_version(self) -> None:
+        self.assertEqual(self.cells["C17"].text, f"K-PRICING   \u00b7   VERSION {self.release}")
+        self.assertEqual(self.cells["C18"].text, "K-PRICING")
+        self.assertEqual(self.cells["C19"].text,
+                         "Financial analytics and instrument pricing for Excel/VBA")
+        self.assertEqual(self.cells["C20"].text, gen_workbook_template.SCOPE)
+
+    def test_the_status_block_reads_the_names_with_formulas_only(self) -> None:
+        labels = [self.cells[f"C{row}"].text for row in range(23, 28)]
+        self.assertEqual(labels, list(gen_workbook_template.COVER_STATUS))
+        self.assertEqual(self.cells["P23"].text, self.release)
+        formulas = [self.cells[f"P{row}"].formula for row in range(24, 28)]
+        for name, formula in zip(("build_configuration", "build_commit", "build_time"),
+                                 formulas):
+            self.assertEqual(formula, f'=IF({name}="","Not built",{name})')
+        self.assertIn("DatesDemo_Checks", formulas[3])
+        self.assertIn('"Needs macros"', formulas[3])
+        for formula in formulas:
+            # No fixed address: every reference goes through a defined name.
+            self.assertIsNone(re.search(r"\$?\b[A-Z]{1,3}\$?[0-9]+\b", formula), formula)
+
+    def test_the_demo_checks_are_read_where_the_demo_counts_them(self) -> None:
+        anchor = next(item for item in LAYOUT.names if item.name == "DatesDemo_Checks")
+        row, column = build_workbook.cell_position(anchor.cell)
+        demo = DemoSheetTest.cells
+        counts = gen_workbook_template.letter(column + 1)
+        self.assertEqual([demo[f"I{row + line}"].text for line in (3, 4)], ["Fail", "Checks"])
+        self.assertTrue(demo[f"{counts}{row + 3}"].formula)
+        self.assertEqual(gen_workbook_template.checks_cell(3), "OFFSET(DatesDemo_Checks,3,1)")
+
+    def test_the_links_reach_home_and_the_demo(self) -> None:
+        self.assertEqual((self.cells["C30"].link, self.cells["C31"].link),
+                         ("'Home'!A1", "'Dates Demo'!A1"))
+        self.assertIn('<hyperlink ref="C30" location="\'Home\'!A1"', self.xml)
+        self.assertIn('<hyperlink ref="C31" location="\'Dates Demo\'!A1"', self.xml)
+
+    def test_the_notice_is_named_and_spans_the_grid(self) -> None:
+        self.assertIn("Macros are disabled", self.cells["C2"].text)
+        notice = next(item for item in LAYOUT.names if item.name == "Cover_Notice")
+        self.assertEqual((notice.sheet, notice.cell), ("shCover", "C2"))
+        self.assertIn("<definedName name=\"Cover_Notice\">'Cover'!$C$2</definedName>",
+                      parts()["xl/workbook.xml"].decode())
+        row = next(row for row in self.rows if row.number == 2)
+        self.assertEqual(len(row.cells), gen_workbook_template.COVER_COLUMNS)
+
+    def test_a_moved_notice_name_is_refused(self) -> None:
+        names = tuple(dataclasses.replace(item, cell="C3") if item.name == "Cover_Notice"
+                      else item for item in LAYOUT.names)
+        with self.assertRaisesRegex(build_workbook.BuildError, "Cover_Notice must be on C2"):
+            gen_workbook_template.cover_rows(dataclasses.replace(LAYOUT, names=names), "0.2.0")
+
+    def test_the_mosaic_is_fills_only_darkening_to_the_right(self) -> None:
+        self.assertFalse([name for name in parts() if "drawing" in name or "media" in name])
+        mosaic = gen_workbook_template.mosaic()
+        left, right, top, bottom = gen_workbook_template.COVER_MOSAIC
+        self.assertTrue(all(left <= column <= right and top <= row <= bottom
+                            for row, column in mosaic))
+        shades = gen_workbook_template.shades()
+        for (row, column), colour in mosaic.items():
+            cell = self.cells.get(f"{gen_workbook_template.letter(column)}{row}")
+            if cell is not None and not cell.text:
+                self.assertEqual(cell.style,
+                                 gen_workbook_template.COVER_SHADES + shades.index(colour))
+
+        def darkness(columns: range) -> float:
+            values = [sum(gen_workbook_template.hex_rgb(mosaic.get((row, column), "FFFFFF")))
+                      for row in range(top, bottom + 1) for column in columns]
+            return 765 - sum(values) / len(values)
+
+        middle = (left + right) // 2
+        self.assertGreater(darkness(range(middle, right - 5)), darkness(range(left, middle)))
+        # It fades out: the first columns and the first and last rows stay nearly white.
+        self.assertLess(darkness(range(left, left + 3)), 10)
+
+    def test_the_mosaic_comes_from_a_fixed_seed(self) -> None:
+        first = dict(gen_workbook_template.mosaic())
+        gen_workbook_template.mosaic.cache_clear()
+        self.assertEqual(gen_workbook_template.mosaic(), first)
+        with unittest.mock.patch.object(gen_workbook_template, "SEED", 103):
+            gen_workbook_template.mosaic.cache_clear()
+            other = gen_workbook_template.mosaic()
+        gen_workbook_template.mosaic.cache_clear()
+        self.assertNotEqual(other, first)
+
+    def test_it_prints_on_one_landscape_page_centred(self) -> None:
+        self.assertIn('<printOptions horizontalCentered="1" verticalCentered="1"/>', self.xml)
+        self.assertIn('orientation="landscape" fitToWidth="1" fitToHeight="1"', self.xml)
+
+    def test_a_cover_cell_changed_by_hand_fails_the_check(self) -> None:
+        good = gen_workbook_template.generate(ROOT)
+        with zipfile.ZipFile(io.BytesIO(good)) as archive:
+            blobs = {info.filename: archive.read(info) for info in archive.infolist()}
+        shade = gen_workbook_template.COVER_SHADES
+        changes = {
+            "a mosaic cell": blobs["xl/worksheets/sheet1.xml"].replace(
+                f's="{shade}"/>'.encode(), f's="{shade + 1}"/>'.encode(), 1),
+            "the version label": blobs["xl/worksheets/sheet1.xml"].replace(
+                f"VERSION {self.release}".encode(), b"VERSION 9.9.9"),
+        }
+        for what, sheet in changes.items():
+            self.assertNotEqual(sheet, blobs["xl/worksheets/sheet1.xml"], what)
+            edited = build_workbook.zip_package({**blobs, "xl/worksheets/sheet1.xml": sheet})
+            with self.subTest(what=what), copy_root(edited) as root:
+                status, output = run_main("--root", str(root))
+                self.assertEqual(status, 1)
+                self.assertIn("differs from its source", output)
+
+    def test_a_version_that_moved_on_fails_the_check(self) -> None:
+        with copy_root(gen_workbook_template.generate(ROOT)) as root:
+            (root / "VERSION").write_text("9.9.9\n", encoding="utf-8")
+            status, output = run_main("--root", str(root))
+            self.assertEqual(status, 1)
+            self.assertIn("differs from its source", output)
+            (root / "VERSION").write_text("next\n", encoding="utf-8")
+            status, output = run_main("--root", str(root))
+            self.assertEqual(status, 1)
+            self.assertIn("is not a version x.y.z", output)
+
+
+class SheetPositionTest(unittest.TestCase):
+    """The Cover moved every other sheet by one: no code of the workbook may take one
+    of its own sheets by position."""
+
+    BY_POSITION = re.compile(r"(?:\b(?:ThisWorkbook|ActiveWorkbook)\.|(?<![.\w]))"
+                             r"(?:Worksheets|Sheets)\(\s*[0-9]+\s*\)", re.IGNORECASE)
+
+    def test_no_vba_takes_a_sheet_of_the_workbook_by_position(self) -> None:
+        found = []
+        for folder in ("src", "tests/modules", "examples/modules"):
+            for path in sorted((ROOT / folder).rglob("*")):
+                if path.suffix.casefold() not in (".bas", ".cls", ".frm"):
+                    continue
+                for number, line in enumerate(
+                        path.read_text(encoding="cp1252").splitlines(), 1):
+                    code = line.split("'", 1)[0]
+                    if self.BY_POSITION.search(code):
+                        found.append(f"{path.relative_to(ROOT)}:{number}")
+        self.assertEqual(found, [])
+
+    def test_the_pattern_tells_the_workbook_from_another_book(self) -> None:
+        for code in ("Set Sheet = ThisWorkbook.Worksheets(1)", "x = Sheets( 2 ).Name",
+                     "ActiveWorkbook.Sheets(1).Activate"):
+            self.assertRegex(code, self.BY_POSITION)
+        for code in ("Book.Worksheets(1).Calculate", "Set S = mScratch.Worksheets(1)",
+                     'ThisWorkbook.Worksheets("Home")'):
+            self.assertNotRegex(code, self.BY_POSITION)
 
 
 class DemoSheetTest(unittest.TestCase):
@@ -268,7 +443,7 @@ class DemoSheetTest(unittest.TestCase):
         self.assertEqual(entry["protection"], {})
 
     def test_every_formula_is_a_dynamic_array_formula_calculated_on_open(self) -> None:
-        sheet = parts()["xl/worksheets/sheet2.xml"].decode()
+        sheet = parts()["xl/worksheets/sheet3.xml"].decode()
         self.assertEqual(sheet.count("<f "), len(self.formulas()))
         self.assertEqual(sheet.count('cm="1"><f t="array"'), len(self.formulas()))
         self.assertIn('<f t="array" ref="I38:I67">_xlfn.SEQUENCE(30,1,DateIn,25)</f>', sheet)
@@ -282,7 +457,7 @@ class DemoSheetTest(unittest.TestCase):
         styles = parts()["xl/styles.xml"].decode()
         self.assertNotIn("Calibri", styles)
         self.assertEqual(set(re.findall(r'<name val="([^"]+)"/>', styles)), {"Aptos"})
-        sheet = parts()["xl/worksheets/sheet2.xml"].decode()
+        sheet = parts()["xl/worksheets/sheet3.xml"].decode()
         frozen = 4 + len(demo_dates.INPUTS)
         self.assertIn(f'<pane ySplit="{frozen}" topLeftCell="A{frozen + 1}"', sheet)
         self.assertIn(f'<col min="{len(gen_workbook_template.DEMO_WIDTHS) + 1}" max="16384"',
@@ -324,7 +499,7 @@ class DemoSheetTest(unittest.TestCase):
                 self.assertEqual(values, expected_values[kind])
                 self.assertEqual([type(value) for value in values],
                                  [type(value) for value in expected_values[kind]])
-        sheet_xml = parts()["xl/worksheets/sheet2.xml"].decode()
+        sheet_xml = parts()["xl/worksheets/sheet3.xml"].decode()
         self.assertIn('<dataValidation type="list" allowBlank="1" showErrorMessage="1" '
                       'sqref="D10 D13 D80 D83"><formula1>$N$5:$N$6</formula1>', sheet_xml)
         self.assertLess(sheet_xml.index("<dataValidations"), sheet_xml.index("<hyperlinks"))
@@ -388,13 +563,16 @@ class RefusalTest(unittest.TestCase):
         self.assertTrue(any("sheet shDemo has no text in SHEET_TEXT" in problem
                             for problem in problems), problems)
         with self.assertRaises(build_workbook.BuildError):
-            gen_workbook_template.parts(layout)
+            gen_workbook_template.parts(layout, "0.2.0")
 
-    def test_a_first_sheet_other_than_home_is_refused(self) -> None:
+    def test_first_sheets_other_than_cover_and_home_are_refused(self) -> None:
         demo = build_workbook.Sheet("Demo", "shDemo", "Output")
-        layout = dataclasses.replace(LAYOUT, sheets=(demo, *LAYOUT.sheets))
-        self.assertTrue(any("the first sheet must be shHome" in problem
-                            for problem in gen_workbook_template.layout_problems(layout)))
+        cover, home, *rest = LAYOUT.sheets
+        for sheets in ((demo, *LAYOUT.sheets), (home, cover, *rest), (home, *rest)):
+            layout = dataclasses.replace(LAYOUT, sheets=sheets)
+            with self.subTest(sheets=[sheet.code_name for sheet in sheets]):
+                self.assertTrue(any("the first sheets must be shCover" in problem
+                                    for problem in gen_workbook_template.layout_problems(layout)))
 
     def test_a_stamp_name_off_its_row_is_refused(self) -> None:
         names = tuple(dataclasses.replace(item, cell="D9") if item.name == "build_time"

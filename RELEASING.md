@@ -124,6 +124,10 @@ In a task pull request into the release branch:
   been released" sentence for the first release.
 - update the [project website](docs/WEBSITE.md#maintenance): the release it
   names, the links to its user manual and the status of each layer.
+- regenerate the template with `python tools/gen_workbook_template.py --write`:
+  its [Cover](docs/methodology/WORKBOOK_CONTRACT.md#cover) shows the version of
+  `VERSION`, and its check fails until they agree. Its scope line, `SCOPE` in
+  that script, says what the release provides.
 
 `tools/check_changelog.py` fails until these agree with the newest release. It
 also fails on a placeholder line, such as `TBD`, in a changelog section, and

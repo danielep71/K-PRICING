@@ -4,10 +4,12 @@
   "title": "K-PRICING",
   "workbook_code_name": "ThisWorkbook",
   "sheets": [
+    {"tab": "Cover", "code_name": "shCover", "role": "Reference"},
     {"tab": "Home", "code_name": "shHome", "role": "Reference"},
     {"tab": "Dates Demo", "code_name": "shDatesDemo", "role": "Reference"}
   ],
   "names": [
+    {"name": "Cover_Notice", "sheet": "shCover", "cell": "C2", "label": "Notice"},
     {"name": "build_commit", "sheet": "shHome", "cell": "D5", "label": "Commit"},
     {"name": "build_time", "sheet": "shHome", "cell": "D6", "label": "Commit time"},
     {"name": "build_configuration", "sheet": "shHome", "cell": "D7", "label": "Configuration"},
