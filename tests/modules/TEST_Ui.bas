@@ -936,7 +936,8 @@ Private Sub CaseCover()
 ' PURPOSE
 '   The open and save code of the Cover: opening shows the Cover with its macro notice hidden,
 '   a save shows the notice and hides it again, also after a cancelled Save As, and none of
-'   them changes ThisWorkbook.Saved. 9 assertions.
+'   them changes ThisWorkbook.Saved. In an add-in, whose sheets are hidden, each does nothing.
+'   9 assertions on either host.
 '
 ' WHY THIS EXISTS
 '   A workbook that opened dirty would ask to be saved on every close, and a saved file without
@@ -949,11 +950,13 @@ Private Sub CaseCover()
 '   Nothing
 '
 ' BEHAVIOR
-'   Keeps the Saved flag, the active workbook and sheet and the notice's row. Activates the demo
-'   sheet, shows the notice and marks the workbook saved, then calls KPR_UI_Cover.OpenOnCover,
+'   Keeps the Saved flag, the active workbook and sheet and the notice's row. Outside an add-in
+'   activates the demo sheet; on both hosts shows the notice and marks the workbook saved, then
+'   calls KPR_UI_Cover.OpenOnCover,
 '   CoverNoticeBeforeSave and CoverNoticeAfterSave as the events of ThisWorkbook do. The
 '   cancelled Save As runs the restore through Application.Run, by the name Application.OnTime
-'   is given. Then gives back what it kept, on every path
+'   is given. In an add-in the notice stays shown and the add-in does not become the active
+'   workbook. Then gives back what it kept, on every path
 '
 ' ERROR POLICY
 '   An unexpected error is recorded against the case, once the state is given back
@@ -981,6 +984,7 @@ Private Sub CaseCover()
     Dim WasSheet        As Object       'This workbook's active sheet on entry
     Dim WasSaved        As Boolean      'The Saved flag on entry
     Dim WasShown        As Boolean      'Whether the notice showed on entry
+    Dim InAddin         As Boolean      'This workbook is an add-in: every call does nothing
     Dim Kept            As Boolean      'The state on entry was kept
     Dim ErrNumber       As Long         'Error of the case; 0 for none
     Dim ErrSource       As String       'Its source
@@ -1002,32 +1006,40 @@ Private Sub CaseCover()
     'Keep the state the case changes
         Set Notice = ThisWorkbook.Names("Cover_Notice").RefersToRange
         Set Other = ThisWorkbook.Names(DEMO_ANCHOR).RefersToRange.Worksheet
+        InAddin = ThisWorkbook.IsAddin
         Set WasBook = Application.ActiveWorkbook
-        Set WasSheet = ThisWorkbook.ActiveSheet
+        If Not InAddin Then Set WasSheet = ThisWorkbook.ActiveSheet
         WasSaved = ThisWorkbook.Saved
         WasShown = Not Notice.EntireRow.Hidden
         Kept = True
-    'Start from a saved workbook on another sheet, with the notice shown, as a file is saved
-        ThisWorkbook.Activate
-        Other.Activate
+    'Start from a saved workbook with the notice shown, as a file is saved, and outside an add-in
+    'on another sheet of this workbook in front
+        If Not InAddin Then
+            ThisWorkbook.Activate
+            Other.Activate
+        End If
         Notice.EntireRow.Hidden = False
         ThisWorkbook.Saved = True
-    'Open: the Cover, without the notice, still saved
+    'Open: the Cover, without the notice, still saved; in an add-in nothing changes
         KPR_UI_Cover.OpenOnCover
-        TEST_Harness.AssertEqualText "open-sheet", Notice.Worksheet.Name, ThisWorkbook.ActiveSheet.Name
-        TEST_Harness.AssertTrue "open-hidden", Not KPR_UI_Cover.CoverNoticeShown(), "the notice shows after the opening"
+        If InAddin Then
+            TEST_Harness.AssertTrue "open-sheet", Not Application.ActiveWorkbook Is ThisWorkbook, "the add-in became the active workbook"
+        Else
+            TEST_Harness.AssertEqualText "open-sheet", Notice.Worksheet.Name, ThisWorkbook.ActiveSheet.Name
+        End If
+        TEST_Harness.AssertTrue "open-hidden", KPR_UI_Cover.CoverNoticeShown() = InAddin, "the notice after the opening differs"
         TEST_Harness.AssertTrue "open-saved", ThisWorkbook.Saved, "the opening changed the Saved flag"
     'Save: the notice shows in the file, and hides again after it
         KPR_UI_Cover.CoverNoticeBeforeSave
         TEST_Harness.AssertTrue "save-shown", KPR_UI_Cover.CoverNoticeShown(), "the notice is hidden for a save"
         TEST_Harness.AssertTrue "save-saved", ThisWorkbook.Saved, "the save code changed the Saved flag"
         KPR_UI_Cover.CoverNoticeAfterSave
-        TEST_Harness.AssertTrue "after-hidden", Not KPR_UI_Cover.CoverNoticeShown(), "the notice shows after a save"
+        TEST_Harness.AssertTrue "after-hidden", KPR_UI_Cover.CoverNoticeShown() = InAddin, "the notice after a save differs"
         TEST_Harness.AssertTrue "after-saved", ThisWorkbook.Saved, "the code after a save changed the Saved flag"
     'Cancelled Save As: the restore, run by its OnTime name, hides the notice
         KPR_UI_Cover.CoverNoticeBeforeSave
         Application.Run KPR_UI_Cover.RestoreProcedureName()
-        TEST_Harness.AssertTrue "restore-hidden", Not KPR_UI_Cover.CoverNoticeShown(), "the restore left the notice shown"
+        TEST_Harness.AssertTrue "restore-hidden", KPR_UI_Cover.CoverNoticeShown() = InAddin, "the notice after the restore differs"
     'A notice shown before the save stays shown after it
         Notice.EntireRow.Hidden = False
         KPR_UI_Cover.CoverNoticeAfterSave
@@ -1041,7 +1053,7 @@ CleanUp:
         On Error Resume Next
         If Kept Then
             Notice.EntireRow.Hidden = Not WasShown
-            WasSheet.Activate
+            If Not WasSheet Is Nothing Then WasSheet.Activate
             WasBook.Activate
             ThisWorkbook.Saved = WasSaved
         End If
