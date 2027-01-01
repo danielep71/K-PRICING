@@ -985,6 +985,7 @@ Private Sub CaseCover()
     Dim WasSaved        As Boolean      'The Saved flag on entry
     Dim WasShown        As Boolean      'Whether the notice showed on entry
     Dim InAddin         As Boolean      'This workbook is an add-in: every call does nothing
+    Dim OnCover         As Boolean      'The Cover is in front, or in an add-in the add-in is not
     Dim Kept            As Boolean      'The state on entry was kept
     Dim ErrNumber       As Long         'Error of the case; 0 for none
     Dim ErrSource       As String       'Its source
@@ -1023,10 +1024,11 @@ Private Sub CaseCover()
     'Open: the Cover, without the notice, still saved; in an add-in nothing changes
         KPR_UI_Cover.OpenOnCover
         If InAddin Then
-            TEST_Harness.AssertTrue "open-sheet", Not Application.ActiveWorkbook Is ThisWorkbook, "the add-in became the active workbook"
+            OnCover = Not Application.ActiveWorkbook Is ThisWorkbook
         Else
-            TEST_Harness.AssertEqualText "open-sheet", Notice.Worksheet.Name, ThisWorkbook.ActiveSheet.Name
+            OnCover = (ThisWorkbook.ActiveSheet.Name = Notice.Worksheet.Name)
         End If
+        TEST_Harness.AssertTrue "open-sheet", OnCover, "the opening left the wrong sheet or workbook in front"
         TEST_Harness.AssertTrue "open-hidden", KPR_UI_Cover.CoverNoticeShown() = InAddin, "the notice after the opening differs"
         TEST_Harness.AssertTrue "open-saved", ThisWorkbook.Saved, "the opening changed the Saved flag"
     'Save: the notice shows in the file, and hides again after it
