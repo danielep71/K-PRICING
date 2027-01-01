@@ -10,8 +10,8 @@ Option Private Module
 ' PURPOSE
 '   Tests of the menus of the workbook: the list of functions both menus show, the action
 '   texts KPR_UI_Actions runs, the cells InsertFunction refuses, the Functions menu of the Ribbon,
-'   the toolbar's lifecycle, the checks of the Dates Demo sheet and the date demo the Ribbon
-'   builds in a new workbook
+'   the toolbar's lifecycle, the checks of the Dates Demo sheet, the date demo the Ribbon
+'   builds in a new workbook, and the open and save code of the Cover
 '
 ' WHY THIS EXISTS
 '   The menus run only in Excel. A menu item whose action is unknown, a Ribbon menu that does
@@ -37,7 +37,7 @@ Option Private Module
 '   TEST_Harness.ERR_TEST_DIRTY_START
 '
 ' DEPENDENCIES
-'   KPR_UI_Actions, KPR_UI_Ribbon, KPR_UI_CommandBars, KPR_UI_DemoDates,
+'   KPR_UI_Actions, KPR_UI_Ribbon, KPR_UI_CommandBars, KPR_UI_DemoDates, KPR_UI_Cover,
 '   KPR_REGISTER_PUBLIC_UDFS, TEST_WorksheetSupport, TEST_Harness; the Excel object model and
 '   the Office CommandBars objects
 '
@@ -47,7 +47,7 @@ Option Private Module
 '   item need Excel's user interface: the certification run checks them by hand (#20)
 '
 ' UPDATED
-'   2026-12-24
+'   2027-01-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -55,8 +55,8 @@ Option Private Module
 '------------------------------------------------------------------------------
     'A complete run starts every case and evaluates every assertion once
     Private Const SUITE_NAME            As String = "ui"            'Suite name in the run log
-    Private Const EXPECTED_CASES        As Long = 7                 'Cases a complete run starts
-    Private Const EXPECTED_ASSERTIONS   As Long = 53                'Assertions a complete run evaluates
+    Private Const EXPECTED_CASES        As Long = 8                 'Cases a complete run starts
+    Private Const EXPECTED_ASSERTIONS   As Long = 62                'Assertions a complete run evaluates
 
     'The Office constant of a popup, written out because the objects are late bound
     Private Const MSO_CONTROL_POPUP     As Long = 10                'msoControlPopup
@@ -91,7 +91,7 @@ Public Sub RunUiTests()
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Run every case in a fixed order between BeginRun and EndRun. A passing run ends with
-'   RESULT=PASS; suite=ui; operation=PASS; completeness=COMPLETE; cases=7; assertions=53;
+'   RESULT=PASS; suite=ui; operation=PASS; completeness=COMPLETE; cases=8; assertions=62;
 '   failures=0; cleanup=PASS; recovery=NONE
 '
 ' WHY THIS EXISTS
@@ -118,7 +118,7 @@ Public Sub RunUiTests()
 '   None
 '
 ' UPDATED
-'   2026-11-30
+'   2027-01-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -149,6 +149,7 @@ Public Sub RunUiTests()
         CaseToolbar
         CaseDemoSheet
         CaseDemoBuild
+        CaseCover
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -918,6 +919,154 @@ Failed:
         ErrSource = Err.Source
         ErrDescription = Err.Description
         Set Anchor = Nothing
+        Resume CleanUp
+
+CaseFailed:
+    'Record the unexpected error against the case
+        TEST_Harness.RecordCaseError Err.Number, Err.Source, Err.Description
+
+End Sub
+
+Private Sub CaseCover()
+
+'
+'------------------------------------------------------------------------------
+'                  CHECK THE OPEN AND SAVE CODE OF THE COVER
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The open and save code of the Cover: opening shows the Cover with its macro notice hidden,
+'   a save shows the notice and hides it again, also after a cancelled Save As, and none of
+'   them changes ThisWorkbook.Saved. 9 assertions.
+'
+' WHY THIS EXISTS
+'   A workbook that opened dirty would ask to be saved on every close, and a saved file without
+'   the notice would not tell a reader without macros why the functions do not work
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Keeps the Saved flag, the active workbook and sheet and the notice's row. Activates the demo
+'   sheet, shows the notice and marks the workbook saved, then calls KPR_UI_Cover.OpenOnCover,
+'   CoverNoticeBeforeSave and CoverNoticeAfterSave as the events of ThisWorkbook do. The
+'   cancelled Save As runs the restore through Application.Run, by the name Application.OnTime
+'   is given. Then gives back what it kept, on every path
+'
+' ERROR POLICY
+'   An unexpected error is recorded against the case, once the state is given back
+'
+' DEPENDENCIES
+'   KPR_UI_Cover, the defined names Cover_Notice and DEMO_ANCHOR of this workbook,
+'   TEST_Harness; the Excel object model (Application.Run, Workbook.Saved, Range.EntireRow)
+'
+' NOTES
+'   The events themselves fire only when Excel opens or saves the file: the certification run
+'   checks them by hand, with macros disabled and enabled
+'
+' UPDATED
+'   2027-01-01
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Ui.CaseCover"
+
+    Dim Notice          As Range        'The notice's cell, on the Cover
+    Dim Other           As Worksheet    'A sheet that is not the Cover
+    Dim WasBook         As Workbook     'The active workbook on entry
+    Dim WasSheet        As Object       'This workbook's active sheet on entry
+    Dim WasSaved        As Boolean      'The Saved flag on entry
+    Dim WasShown        As Boolean      'Whether the notice showed on entry
+    Dim Kept            As Boolean      'The state on entry was kept
+    Dim ErrNumber       As Long         'Error of the case; 0 for none
+    Dim ErrSource       As String       'Its source
+    Dim ErrDescription  As String       'Its description
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an unexpected error against the case
+        On Error GoTo CaseFailed
+    'Start the case
+        TEST_Harness.BeginCase "cover"
+    'Give the state back on every path
+        On Error GoTo Failed
+
+'------------------------------------------------------------------------------
+' RUN CASE
+'------------------------------------------------------------------------------
+    'Keep the state the case changes
+        Set Notice = ThisWorkbook.Names("Cover_Notice").RefersToRange
+        Set Other = ThisWorkbook.Names(DEMO_ANCHOR).RefersToRange.Worksheet
+        Set WasBook = Application.ActiveWorkbook
+        Set WasSheet = ThisWorkbook.ActiveSheet
+        WasSaved = ThisWorkbook.Saved
+        WasShown = Not Notice.EntireRow.Hidden
+        Kept = True
+    'Start from a saved workbook on another sheet, with the notice shown, as a file is saved
+        ThisWorkbook.Activate
+        Other.Activate
+        Notice.EntireRow.Hidden = False
+        ThisWorkbook.Saved = True
+    'Open: the Cover, without the notice, still saved
+        KPR_UI_Cover.OpenOnCover
+        TEST_Harness.AssertEqualText "open-sheet", Notice.Worksheet.Name, ThisWorkbook.ActiveSheet.Name
+        TEST_Harness.AssertTrue "open-hidden", Not KPR_UI_Cover.CoverNoticeShown(), "the notice shows after the opening"
+        TEST_Harness.AssertTrue "open-saved", ThisWorkbook.Saved, "the opening changed the Saved flag"
+    'Save: the notice shows in the file, and hides again after it
+        KPR_UI_Cover.CoverNoticeBeforeSave
+        TEST_Harness.AssertTrue "save-shown", KPR_UI_Cover.CoverNoticeShown(), "the notice is hidden for a save"
+        TEST_Harness.AssertTrue "save-saved", ThisWorkbook.Saved, "the save code changed the Saved flag"
+        KPR_UI_Cover.CoverNoticeAfterSave
+        TEST_Harness.AssertTrue "after-hidden", Not KPR_UI_Cover.CoverNoticeShown(), "the notice shows after a save"
+        TEST_Harness.AssertTrue "after-saved", ThisWorkbook.Saved, "the code after a save changed the Saved flag"
+    'Cancelled Save As: the restore, run by its OnTime name, hides the notice
+        KPR_UI_Cover.CoverNoticeBeforeSave
+        Application.Run KPR_UI_Cover.RestoreProcedureName()
+        TEST_Harness.AssertTrue "restore-hidden", Not KPR_UI_Cover.CoverNoticeShown(), "the restore left the notice shown"
+    'A notice shown before the save stays shown after it
+        Notice.EntireRow.Hidden = False
+        KPR_UI_Cover.CoverNoticeAfterSave
+        TEST_Harness.AssertTrue "after-unchanged", KPR_UI_Cover.CoverNoticeShown(), "a save hid a notice it did not show"
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+CleanUp:
+    'Give back the kept state, if any, ignoring a step that fails
+        On Error Resume Next
+        If Kept Then
+            Notice.EntireRow.Hidden = Not WasShown
+            WasSheet.Activate
+            WasBook.Activate
+            ThisWorkbook.Saved = WasSaved
+        End If
+    'Restore normal error handling
+        On Error GoTo 0
+    'Record the case's error, once the state is back
+        If ErrNumber <> 0 Then
+            TEST_Harness.RecordCaseError ErrNumber, ErrSource, ErrDescription
+        End If
+    'Release the object references
+        Set Notice = Nothing
+        Set Other = Nothing
+        Set WasBook = Nothing
+        Set WasSheet = Nothing
+    'Exit before the error handlers
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+Failed:
+    'Keep the case's error and give the state back
+        ErrNumber = Err.Number
+        ErrSource = Err.Source
+        ErrDescription = Err.Description
         Resume CleanUp
 
 CaseFailed:
