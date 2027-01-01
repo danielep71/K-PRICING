@@ -835,11 +835,14 @@ def shades() -> list[str]:
 COVER_STATUS = ("Version", "Configuration", "Commit", "Commit time", "Date demo checks")
 
 
-def checks_cell(line: int) -> str:
+def checks_cell(line: int, tab: str) -> str:
     """The count on ``line`` of the demo's checks (1 OK, 2 differs, 3 fail, 4 checks):
     write_checks writes the counts in the column after the anchor DEMO_CHECKS, on the
-    rows below it."""
-    return f"OFFSET({DEMO_CHECKS},{line},1)"
+    rows below it. INDEX over the demo sheet ``tab``, at the anchor's ROW and COLUMN,
+    reads it without a fixed address and, unlike OFFSET, is not volatile: a volatile
+    formula would make Excel ask to save every workbook it closes."""
+    return (f"INDEX({quoted(tab)}!$1:$1048576,ROW({DEMO_CHECKS})+{line},"
+            f"COLUMN({DEMO_CHECKS})+1)")
 
 
 def cover_status(layout: build_workbook.Layout) -> dict[str, str]:
@@ -849,7 +852,8 @@ def cover_status(layout: build_workbook.Layout) -> dict[str, str]:
         name = layout.stamp[role]
         return f'=IF({name}="","{NOT_BUILT}",{name})'
 
-    fail, checks = checks_cell(3), checks_cell(4)
+    tab = next(sheet.tab for sheet in layout.sheets if sheet.code_name == DEMO_SHEET)
+    fail, checks = checks_cell(3, tab), checks_cell(4, tab)
     # With the functions not loaded every status reads NO VBA, which counts as a fail.
     demo = (f'=IF({fail}={checks},"{NEEDS_MACROS}",IF({fail}=0,"All "&{checks}&" pass",'
             f'"FAIL: "&{fail}&" of "&{checks}))')

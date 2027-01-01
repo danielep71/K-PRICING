@@ -225,7 +225,13 @@ class CoverSheetTest(unittest.TestCase):
         counts = gen_workbook_template.letter(column + 1)
         self.assertEqual([demo[f"I{row + line}"].text for line in (3, 4)], ["Fail", "Checks"])
         self.assertTrue(demo[f"{counts}{row + 3}"].formula)
-        self.assertEqual(gen_workbook_template.checks_cell(3), "OFFSET(DatesDemo_Checks,3,1)")
+        self.assertEqual(gen_workbook_template.checks_cell(3, "Dates Demo"),
+                         "INDEX('Dates Demo'!$1:$1048576,ROW(DatesDemo_Checks)+3,"
+                         "COLUMN(DatesDemo_Checks)+1)")
+        # No volatile function: Excel would ask to save the workbook at every close.
+        for formula in gen_workbook_template.cover_status(LAYOUT).values():
+            self.assertIsNone(re.search(r"\b(OFFSET|INDIRECT|NOW|TODAY|RAND|CELL|INFO)\(",
+                                        formula), formula)
 
     def test_the_links_reach_home_and_the_demo(self) -> None:
         self.assertEqual((self.cells["C30"].link, self.cells["C31"].link),
