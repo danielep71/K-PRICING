@@ -213,6 +213,9 @@ Use only the categories an entry needs.
   [maintenance guide](docs/WEBSITE.md); `tools/check_website.py` checks its
   links and addresses. It is online once Pages is turned on after the next
   integration into `main` ([#123](https://github.com/danielep71/K-PRICING/issues/123)).
+- The workbook opens on a `Cover` sheet: version, build stamp, the date demo's checks and
+  links, readable with macros disabled, beside a mosaic that the template generator draws
+  ([#102](https://github.com/danielep71/K-PRICING/issues/102)).
 
 ### Changed
 

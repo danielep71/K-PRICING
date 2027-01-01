@@ -594,13 +594,16 @@ class BindingTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             source = zipfile.ZipFile(io.BytesIO(workbook_bytes(COMMIT)))
             parts = {name: source.read(name) for name in source.namelist()}
-            sheet = parts["xl/worksheets/sheet1.xml"].decode()
             layout = build_workbook.load_layout(SOURCE)
-            cell = next(item.cell for item in layout.names if item.name == "build_commit")
+            stamp = next(item for item in layout.names if item.name == "build_commit")
+            cell = stamp.cell
+            codes = [item.code_name for item in layout.sheets]
+            part = f"xl/worksheets/sheet{codes.index(stamp.sheet) + 1}.xml"
+            sheet = parts[part].decode()
             inline = (f'<c r="{cell}" t="inlineStr"><is><t xml:space="preserve">{COMMIT}</t>'
                       "</is></c>")
             self.assertIn(inline, sheet)
-            parts["xl/worksheets/sheet1.xml"] = sheet.replace(
+            parts[part] = sheet.replace(
                 inline, f'<c r="{cell}" t="s"><v>0</v></c>').encode()
             parts["xl/sharedStrings.xml"] = (
                 '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
