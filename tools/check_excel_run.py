@@ -150,6 +150,7 @@ import posixpath
 import re
 import sys
 import tempfile
+import time
 import zipfile
 import zlib
 from collections.abc import Sequence
@@ -432,6 +433,31 @@ class Suite:
     injected_expected: str = ""
 
 
+# The phases of the check that its report times, in run order; OTHER is the rest.
+CHECKOUT = "checkout of the commit in a temporary worktree"
+BUILD = "build of the commit"
+CHECKOUT_REMOVED = "removal of the worktree"
+CASES = "copy of the commit's test cases"
+MEASURE = "accuracy measurement"
+CASES_REMOVED = "removal of the copied cases"
+OTHER = "everything else"
+PHASES = (CHECKOUT, BUILD, CHECKOUT_REMOVED, CASES, MEASURE, CASES_REMOVED, OTHER)
+
+
+class Stopwatch:
+    """The seconds of each phase. ``lap`` gives a phase the time since the previous lap,
+    so the phases leave nothing out and their sum is the time of the whole check."""
+
+    def __init__(self) -> None:
+        self.laps: dict[str, float] = {}
+        self._last = time.perf_counter()
+
+    def lap(self, phase: str) -> None:
+        now = time.perf_counter()
+        self.laps[phase] = self.laps.get(phase, 0.0) + now - self._last
+        self._last = now
+
+
 @dataclass
 class Evidence:
     findings: list[str] = field(default_factory=list)
@@ -445,6 +471,8 @@ class Evidence:
     # How long each suite's certification took, in seconds, in run order; None when its
     # log does not say, as in a run of a commit whose harness did not record it.
     durations: dict[str, float | None] = field(default_factory=dict)
+    # How long this check took, in seconds, by phase (PHASES); empty before it ends.
+    phases: dict[str, float] = field(default_factory=dict)
     equivalence: str = ""
     # With --carried-to: the report's "Carried from" line, derived on each check.
     carried: str = ""
@@ -1066,9 +1094,11 @@ class RebuildError(Exception):
     """The commit cannot be checked out or built; the message says why."""
 
 
-def rebuild(root: Path, commit: str, configuration: str, *, add_in: bool) -> bytes:
+def rebuild(root: Path, commit: str, configuration: str, *, add_in: bool,
+            watch: Stopwatch | None = None) -> bytes:
     """The package this checkout's builder writes for the commit, from a temporary
-    worktree of it that is removed again."""
+    worktree of it that is removed again. ``watch`` times its phases."""
+    watch = watch or Stopwatch()
     with tempfile.TemporaryDirectory(prefix="excel-run-rebuild-") as temporary:
         tree = Path(temporary) / "tree"
         target = Path(temporary) / ("rebuilt" + (build_workbook.ADD_IN_SUFFIX if add_in
@@ -1077,19 +1107,23 @@ def rebuild(root: Path, commit: str, configuration: str, *, add_in: bool) -> byt
             git(root, "worktree", "add", "--detach", "--quiet", str(tree), commit)
         except RuntimeError as error:
             raise RebuildError(f"cannot check out {commit[:12]} to rebuild it: {error}") from error
+        watch.lap(CHECKOUT)
         try:
             build_workbook.build(tree, configuration, target, add_in=add_in)
             return target.read_bytes()
         except (build_workbook.BuildError, ValueError, OSError, RuntimeError) as error:
             raise RebuildError(f"cannot rebuild {commit[:12]}: {error}") from error
         finally:
+            watch.lap(BUILD)
             try:
                 git(root, "worktree", "remove", "--force", str(tree))
             except RuntimeError:
                 pass
+            watch.lap(CHECKOUT_REMOVED)
 
 
-def check_rebuild(root: Path, commit: str, workbook: Path, evidence: Evidence) -> None:
+def check_rebuild(root: Path, commit: str, workbook: Path, evidence: Evidence,
+                  watch: Stopwatch) -> None:
     """Source identity without an export: the workbook equals a fresh build of the commit."""
     for name, data in sorted(components(root, commit).items()):
         evidence.hashes[name] = git_blob(data)
@@ -1103,8 +1137,9 @@ def check_rebuild(root: Path, commit: str, workbook: Path, evidence: Evidence) -
         return
     add_in = workbook.suffix.lower() == build_workbook.ADD_IN_SUFFIX
     kind = f"{REBUILT_CONFIGURATION} add-in" if add_in else REBUILT_CONFIGURATION
+    watch.lap(OTHER)
     try:
-        rebuilt = rebuild(root, commit, REBUILT_CONFIGURATION, add_in=add_in)
+        rebuilt = rebuild(root, commit, REBUILT_CONFIGURATION, add_in=add_in, watch=watch)
     except RebuildError as error:
         evidence.findings.append(str(error))
         return
@@ -1329,7 +1364,7 @@ def check_overridden_results(commit: str, folder: Path, evidence: Evidence,
 
 
 def check_results(root: Path, commit: str, folder: Path, evidence: Evidence,
-                  policy: Policy, certified: str | None = None) -> None:
+                  policy: Policy, watch: Stopwatch, certified: str | None = None) -> None:
     """Measure the commit's accuracy contracts on the run's results files together,
     with the holdout exposure record of ``certified``, the commit the run certifies."""
     registry = check_accuracy.REGISTRY.as_posix()
@@ -1344,11 +1379,15 @@ def check_results(root: Path, commit: str, folder: Path, evidence: Evidence,
                           "accuracy contracts it must measure" for name in missing]
     if missing:
         return
+    watch.lap(OTHER)
     with tempfile.TemporaryDirectory(prefix="excel-run-cases-") as temporary:
         cases = Path(temporary)
         copy_cases(root, commit, cases, certified)
+        watch.lap(CASES)
         found, _, lines = check_accuracy.check(cases, [folder / name for name in names],
                                                commit, widening=False)
+        watch.lap(MEASURE)
+    watch.lap(CASES_REMOVED)
     evidence.accuracy += lines
     evidence.findings += [f"{', '.join(names)}: {item}" for item in found]
 
@@ -1490,6 +1529,18 @@ def check_equivalence(root: Path, commit: str, target: str, evidence: Evidence,
 def check(root: Path, commit: str, folder: Path, workbook: Path | None = None,
           require_binding: bool = False, equivalent_to: str | None = None,
           carried_to: str | None = None) -> Evidence:
+    """The evidence of the run, checked, with the time of each phase of the check."""
+    watch = Stopwatch()
+    evidence = checked(root, commit, folder, workbook, require_binding, equivalent_to,
+                       carried_to, watch)
+    watch.lap(OTHER)
+    evidence.phases = watch.laps
+    return evidence
+
+
+def checked(root: Path, commit: str, folder: Path, workbook: Path | None,
+            require_binding: bool, equivalent_to: str | None, carried_to: str | None,
+            watch: Stopwatch) -> Evidence:
     evidence = Evidence()
     if equivalent_to is not None and carried_to is not None:
         raise ValueError("--equivalent-to and --carried-to exclude each other")
@@ -1506,7 +1557,7 @@ def check(root: Path, commit: str, folder: Path, workbook: Path | None = None,
     rebuilt = workbook is not None and not (folder / policy.exported).exists()
     if rebuilt:
         assert workbook is not None
-        check_rebuild(root, commit, workbook, evidence)
+        check_rebuild(root, commit, workbook, evidence, watch)
     else:
         check_sources(root, commit, folder, evidence, policy)
     # The harness and the suite are read at the paths the policy names, never
@@ -1531,7 +1582,7 @@ def check(root: Path, commit: str, folder: Path, workbook: Path | None = None,
             check_certification(folder, failed, evidence, name, tuple(logs), certification)
     check_logs(folder, runs, evidence)
     check_host(folder, evidence, policy, rebuilt)
-    check_results(root, commit, folder, evidence, policy, equivalent_to or carried_to)
+    check_results(root, commit, folder, evidence, policy, watch, equivalent_to or carried_to)
     check_overridden_results(commit, folder, evidence, policy)
     if not rebuilt:
         check_binding(root, commit, folder, workbook, evidence, policy)
@@ -1563,6 +1614,15 @@ def duration_lines(durations: dict[str, float | None]) -> list[str]:
     return [*lines, f"Suites total: {sum(timed.values()):.1f} s{left_out}"]
 
 
+def phase_lines(phases: dict[str, float]) -> list[str]:
+    """How long the check took, then each of its phases in run order; nothing for evidence
+    that no check read."""
+    if not phases:
+        return []
+    return [f"Evidence check: {sum(phases.values()):.1f} s (information only)",
+            *(f"  {name} {phases[name]:.1f} s" for name in PHASES if name in phases)]
+
+
 def report(commit: str, evidence: Evidence, equivalent_to: str | None = None) -> str:
     """The report; ``equivalent_to`` is the commit to certify with --equivalent-to or
     --carried-to, whichever was given."""
@@ -1586,6 +1646,7 @@ def report(commit: str, evidence: Evidence, equivalent_to: str | None = None) ->
              "Imported components (Git blob ids at the commit):"]
     lines += [f"  {name} {blob}" for name, blob in sorted(evidence.hashes.items())]
     lines += duration_lines(evidence.durations)
+    lines += phase_lines(evidence.phases)
     lines += [f"Note: {note}" for note in evidence.notes]
     lines += [f"Accuracy: {line}" for line in evidence.accuracy]
     notes = f" ({'; '.join(evidence.binding_notes)})" if evidence.binding_notes else ""

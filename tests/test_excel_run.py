@@ -202,12 +202,11 @@ class HostRecordTest(unittest.TestCase):
 
     def test_the_report_holds_how_excel_ended_after_the_outcome(self) -> None:
         report = "Candidate commit: abc\nOutcome: PASS\nBinding: VERIFIED\nexcel-run: PASS"
-        added = [excel_run.quit_line("STOPPED"), excel_run.exit_line(30.2),
-                 excel_run.check_line(41.26)]
+        added = [excel_run.quit_line("STOPPED"), excel_run.exit_line(30.2)]
         self.assertEqual(excel_run.with_host_lines(report, added).splitlines(),
                          ["Candidate commit: abc", "Outcome: PASS",
                           excel_run.quit_line("STOPPED"), "Excel exit after Quit: 30.2 s",
-                          "Evidence check: 41.3 s", "Binding: VERIFIED", "excel-run: PASS"])
+                          "Binding: VERIFIED", "excel-run: PASS"])
 
     def test_the_time_of_the_exit_comes_from_what_the_script_prints(self) -> None:
         for printed, expected in (("EXCEL-QUIT-SECONDS=2.3\r\n", 2.3),
@@ -564,7 +563,8 @@ class CommandTest(unittest.TestCase):
         run = mock.Mock(return_value=subprocess.CompletedProcess(
             [], 0, EXCEL_OUTPUT + "EXCEL-QUIT=STOPPED\nEXCEL-QUIT-SECONDS=30.2\n"
             "EXCEL-RUN=DONE", ""))
-        evidence = check_excel_run.Evidence(host={"outcome": "PASS"}, binding="VERIFIED")
+        evidence = check_excel_run.Evidence(host={"outcome": "PASS"}, binding="VERIFIED",
+                                            phases={check_excel_run.BUILD: 41.26})
         try:
             with mock.patch("excel_run.build_workbook.build", return_value=built), \
                     mock.patch.object(subprocess, "run", run), \
@@ -584,10 +584,11 @@ class CommandTest(unittest.TestCase):
         at = report.index(line)
         self.assertEqual(report[at - 1], "Outcome: PASS")
         self.assertEqual(report[at + 1], "Excel exit after Quit: 30.2 s")
-        self.assertRegex(report[at + 2], r"^Evidence check: [0-9]+\.[0-9] s$")
+        checked = "Evidence check: 41.3 s (information only)"
+        self.assertIn(checked, report)
         # The command says that the check starts before its figures are known.
         printed = output.getvalue()
-        self.assertLess(printed.index("checking the evidence"), printed.index(report[at + 2]))
+        self.assertLess(printed.index("checking the evidence"), printed.index(checked))
         self.assertTrue(report[-1].startswith("excel-run: PASS"))
 
     def test_the_wait_for_enable_content_is_shorter_than_the_run(self) -> None:
