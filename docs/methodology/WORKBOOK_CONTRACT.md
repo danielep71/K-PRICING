@@ -131,6 +131,15 @@ the columns after the grid are hidden.
 - **Macro notice, row 2:** an amber line, named `Cover_Notice`, says that
   macros are disabled: the sheets can be read and every link works, but the
   `KPR_Dates_*` functions and the K-PRICING tab need macros.
+  - With macros enabled, `ThisWorkbook`'s `Workbook_Open` hides the row and
+    activates the Cover, even in a file saved on another sheet
+    (`KPR_UI_Cover.OpenOnCover`).
+  - `Workbook_BeforeSave` shows the row again for the save and
+    `Workbook_AfterSave` hides it, so every saved file shows it. A
+    cancelled *Save As*, which raises no `Workbook_AfterSave`, hides it
+    through `Application.OnTime`.
+  - None of them changes `ThisWorkbook.Saved`, so opening asks for no save.
+  - In an add-in, and in a workbook without `Cover_Notice`, they do nothing.
 - **Text block, from row 17:** the label `K-PRICING · VERSION x.y.z`, with
   the version of `VERSION`; the title; the subtitle; and a scope line, the
   one place that says what the version provides.
@@ -138,7 +147,10 @@ the columns after the grid are hidden.
   the version; `build_configuration`, `build_commit` and `build_time`, or
   *Not built* while the build has not written them; and the date demo's
   checks, read from `DatesDemo_Checks`: *All n pass*, *FAIL: k of n*, or
-  *Needs macros* while every status reads `NO VBA`.
+  *Needs macros* while `KPR_Dates_HostDateSystem()` returns `#NAME?`, the
+  functions not running. That function is volatile, so it recalculates at
+  every opening, also in a file Excel saved, whose counts are those of its
+  last calculation.
 - **Links, from row 30:** *Start here: Home* and *Dates Demo*, cell
   hyperlinks to each sheet's `A1`.
 - **Mosaic:** on the right, cells filled in the template's palette, from
