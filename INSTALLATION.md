@@ -44,8 +44,13 @@ Record each host on which a commit has been compiled and run:
 
 K-PRICING is distributed mainly as an Excel add-in (`.xlam`): its functions then
 work in every workbook you open. The same build is also available as a
-macro-enabled workbook (`.xlsm`), which shows its `Home` and `Dates Demo`
-sheets.
+macro-enabled workbook (`.xlsm`), which shows its `Cover`, `Home` and
+`Dates Demo` sheets. From version 0.3.0 on, a release attaches both:
+
+| File | Use it to |
+| --- | --- |
+| `K-PRICING-X.Y.Z.xlam`, the add-in | Call the functions in your own workbooks |
+| `K-PRICING-X.Y.Z.xlsm`, the workbook | Look at the release, its pages and its demo, without installing anything |
 
 These steps need no administrator rights, no lower macro security level and
 no *Trust access to the VBA project object model*, and they bypass no policy.
@@ -90,9 +95,9 @@ Where your organization's policy blocks a step, ask its administrator.
 To remove the add-in, untick **K-PRICING** in the same dialog, then delete the
 file.
 
-**The workbook instead.** Build it without `--add-in`, save, verify and
-unblock it as above, open it and choose **Enable Content**. `Home` shows the
-build stamp, and the `FAIL` count under `DatesDemo_Checks` on `Dates Demo` is
+**The workbook instead.** Download `K-PRICING-X.Y.Z.xlsm` from the release, or
+build it without `--add-in`. Save, verify and unblock it as above, open it and
+choose **Enable Content**. `Cover` and `Home` show the build stamp, and the `FAIL` count under `DatesDemo_Checks` on `Dates Demo` is
 `0`.
 
 The [user manual](docs/user-manual/0.2.0/MANUAL.md) describes the functions,

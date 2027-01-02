@@ -179,9 +179,12 @@ described below, run the regression cases of the
 record from the runs themselves.
 
 Record the run of the [VBA test harness](docs/methodology/TEST_HARNESS.md) on
-the candidate with `python tools/devbuild/excel_run.py`, which builds the
-workbook, runs it and checks it
-([recording an Excel run](INSTALLATION.md#recording-an-excel-run)), or
+the candidate with `python tools/devbuild/excel_run.py --add-in`, which builds
+the development add-in, runs it and checks it
+([recording an Excel run](INSTALLATION.md#recording-an-excel-run)). With
+`--add-in`, the worksheet suites call the functions from another workbook, as
+the users of the released add-in do. One run is enough for both files of the
+release ([below](#released-files)). Or record it
 [by hand](docs/repo_governance/EXCEL_RUN.md#by-hand), with the export bound to
 the workbook by `tools/devbuild/export_manifest.py`. Import the VBA by hand
 instead of building the workbook only for a project with forms, which the
@@ -214,29 +217,51 @@ run certifies the new candidate through `--equivalent-to` when nothing else
 changed; the check then reads the candidate's record and measures the
 holdout as a regression, recording nothing.
 
-<a id="excel-evidence-gate"></a>
+<a id="released-files"></a>
 
-Then run the Excel evidence gate on the same machine, from a clean checkout
-of the candidate. It runs `tools/check_excel_run.py` with `--require-binding`
-on the evidence folder and the workbook, fails on any finding, and prints the
-line the tag message must carry:
+Then build the two files the release attaches, from a clean checkout of the
+candidate: the production add-in, `K-PRICING-X.Y.Z.xlam`, and the production
+workbook, `K-PRICING-X.Y.Z.xlsm`, which shows the release's pages and demo
+without installing anything:
 
 ```sh
-python tools/release.py evidence CANDIDATE_SHA --excel-evidence test-results/excel-run --workbook test-results/build/K-PRICING-development.xlsm
+python tools/devbuild/build_workbook.py --configuration production --add-in test-results/release/K-PRICING-X.Y.Z.xlam
+python tools/devbuild/build_workbook.py --configuration production test-results/release/K-PRICING-X.Y.Z.xlsm
 ```
 
-When the release ships an add-in, record the Excel run with the development
-add-in, `python tools/devbuild/excel_run.py --add-in`, so that the worksheet
-suites call the functions from another workbook as its users do, and give the
-gate `--workbook test-results/build/K-PRICING-development.xlam`.
+Do not open them before they are attached: Excel can change a file when it
+saves it. They need no Excel run of their own. The run covers the sources of
+the candidate, and a production build holds those sources without the test
+modules and sheets; the gate below proves that each file is that build, part
+by part.
+
+<a id="excel-evidence-gate"></a>
+
+Run the Excel evidence gate on the same machine, from the same checkout. It
+runs `tools/check_excel_run.py` with `--require-binding` on the evidence
+folder and the add-in of the run, makes the production build of the candidate
+again and compares each `--attached` file with it, fails on any finding, and
+prints the line the tag message must carry:
+
+```sh
+python tools/release.py evidence CANDIDATE_SHA --excel-evidence test-results/excel-run --workbook test-results/build/K-PRICING-development.xlam \
+  --attached test-results/release/K-PRICING-X.Y.Z.xlam --attached test-results/release/K-PRICING-X.Y.Z.xlsm
+```
+
+`--workbook` is the file the Excel run used; for a run of the development
+workbook, give `K-PRICING-development.xlsm`.
 
 For a run of an earlier commit, add `--run-commit RUN_SHA`: the gate then
 checks the evidence against `RUN_SHA` with `--equivalent-to CANDIDATE_SHA`.
-It never asks for carried evidence, and refuses it. It must end with
-`release-evidence: PASS`, after these two lines, the first of which ends
+It never asks for carried evidence, and refuses it. The attached files are
+always compared with the candidate, never with `RUN_SHA`. It must end with
+`release-evidence: PASS`, after one `Attached file:` line for each attached
+file and the two lines of the evidence, the first of which ends
 `(a run of RUN_SHA, equivalent to the candidate)` for an earlier run:
 
 ```text
+Attached file: K-PRICING-X.Y.Z.xlam, SHA-256 <SHA-256>, identical to the production add-in build of <candidate>
+Attached file: K-PRICING-X.Y.Z.xlsm, SHA-256 <SHA-256>, identical to the production workbook build of <candidate>
 Excel evidence digest: <digest> (a run of the candidate)
 Tag message line: Excel evidence: <digest> (run <run commit>).
 ```
@@ -245,11 +270,13 @@ The digest is the SHA-256 of a listing of the evidence: one line
 `<SHA-256 of the file>  evidence/<path>` for each file in the evidence
 folder, sorted by its path relative to the folder with `/` separators, then
 one line `<SHA-256 of the workbook>  workbook`, each ending in a line feed.
-The same files give the same digest wherever they are, and the workbook's
-name does not count. Nothing is published: the evidence folder, its
+The workbook is the one of the run. The same files give the same digest
+wherever they are, and the workbook's name does not count. The attached files
+are not in the digest: anyone can check them again from the commit. Nothing is published: the evidence folder, its
 `host.txt` and the workbook stay on the machine of the run. Keep them
 unchanged until the version is published, because step 6 checks them against
-the tag. Copy the two lines into the certification record.
+the tag. Copy the lines into the certification record: the SHA-256 of each
+attached file goes in *Artifacts*.
 
 If the repository keeps a [user manual](#user-manual), build its PDF from the
 candidate as that section describes, and record it, with the PDF tool and its
@@ -270,7 +297,8 @@ annotated:
 git fetch origin
 git tag -a vX.Y.Z FULL_SHA -F ../tag-message-vX.Y.Z.txt
 git cat-file -t vX.Y.Z        # must print: tag
-python tools/release.py verify vX.Y.Z --default-branch DEFAULT_BRANCH --excel-evidence test-results/excel-run --workbook test-results/build/K-PRICING-development.xlsm
+python tools/release.py verify vX.Y.Z --default-branch DEFAULT_BRANCH --excel-evidence test-results/excel-run --workbook test-results/build/K-PRICING-development.xlam \
+  --attached test-results/release/K-PRICING-X.Y.Z.xlam --attached test-results/release/K-PRICING-X.Y.Z.xlsm
 git push origin vX.Y.Z
 ```
 
@@ -312,7 +340,8 @@ holds the evidence, as above. With `--excel-evidence` and `--workbook`, it
 also runs the gate of step 4 for the tagged commit and the run commit the
 line names, and fails unless the evidence still has the digest the line
 declares. Leave both options out when the message declares an invariant 4
-deviation instead. It must end with `release-verify: PASS (vX.Y.Z)`. If it
+deviation instead. With `--attached`, it also compares each file with the
+production build of the tagged commit, as in step 4. It must end with `release-verify: PASS (vX.Y.Z)`. If it
 fails, the tag is still only local: delete it with `git tag -d vX.Y.Z`, fix
 the message or the evidence, and create it again.
 
@@ -356,13 +385,14 @@ requires, every other row links its evidence or records a deviation, and the
 [release records](#release-records) are in the next milestone. Then review
 the draft release that the **Release** workflow created. Title it
 `vX.Y.Z - <milestone title>`, and add the evidence summary to its notes.
-Attach any other artifact the certification record lists, such as the
-production add-in or workbook built from the candidate or the
-[user manual](#user-manual) PDF, with its SHA-256. Before you attach a
-workbook or another Office file, check it for private data:
+Attach the add-in and the workbook of [step 4](#released-files),
+`K-PRICING-X.Y.Z.xlam` and `K-PRICING-X.Y.Z.xlsm`, and any other artifact the
+certification record lists, such as the [user manual](#user-manual) PDF, each
+with its SHA-256. Before you attach them, check the add-in, the workbook and
+any other Office file for private data:
 
 ```sh
-python tools/check_workbook_privacy.py FILE
+python tools/check_workbook_privacy.py test-results/release/K-PRICING-X.Y.Z.xlam test-results/release/K-PRICING-X.Y.Z.xlsm
 ```
 
 It must end with `workbook-privacy: PASS`. It reports, by part and kind but
@@ -374,12 +404,12 @@ signed in:
 
 ```sh
 python tools/release.py verify-published vX.Y.Z --repository OWNER/REPOSITORY \
-  --milestone N --asset FILE=SHA256
+  --milestone N --asset K-PRICING-X.Y.Z.xlam=SHA256 --asset K-PRICING-X.Y.Z.xlsm=SHA256
 ```
 
 Give `--milestone` the number of the release's milestone, and `--asset` once
-for each other attached artifact, with the SHA-256 of the certification
-record. The command only reads, through `gh`: it prints one line per fact
+for each attached artifact, the user manual included, with the SHA-256 of the
+certification record. The command only reads, through `gh`: it prints one line per fact
 and ends with `release-verify-published: PASS (vX.Y.Z)` only when:
 
 - the tag is annotated and points at the commit its `Candidate` line names;
@@ -403,37 +433,38 @@ of the tag passes the commands of step 3.
 
 ### 8. Verify the published workbook
 
-When the release attaches a workbook or an add-in, check it as a user gets it, and record
-the results in the *Published workbook* section of the
-[release certification](docs/release/RELEASE_CERTIFICATION.md). Give the
-workbook and the manual to `verify-published` in step 7 as `--asset`, so that
-it compares their published bytes with the record and runs
-`tools/check_workbook_privacy.py` on the published workbook. It cannot
-download them as a user does, unblock them or open them in Excel; these
-checks stay manual:
+Check the add-in and the workbook as a user gets them, each of them, and
+record the results in the *Published workbook* section of the
+[release certification](docs/release/RELEASE_CERTIFICATION.md). In step 7,
+`verify-published` compared the published bytes of each `--asset` with the
+record and ran `tools/check_workbook_privacy.py` on both. It cannot download
+them as a user does, unblock them or open them in Excel; these checks stay
+manual:
 
-- **Binding.** The attached workbook is the production build of the
-  candidate, as the development workbook is bound in step 4. Its build stamp
-  names the candidate's full SHA and `production`, without
-  *NOT evidence-grade*; an add-in carries it as its description, which its
-  file properties show. From a clean checkout of the tag, rebuild it, with
-  `--add-in` for an add-in:
+- **Download.** Download both files from the release page, as a user would.
+  Before unblocking them, check that the SHA-256 of each matches the record.
+- **Binding.** Each downloaded file is the production build of the tagged
+  commit. From a clean checkout of the tag, with the paths of the two
+  downloads:
 
   ```sh
-  python tools/devbuild/build_workbook.py --configuration production
-  python tools/devbuild/build_workbook.py --configuration production --add-in
+  python tools/release.py verify vX.Y.Z --default-branch DEFAULT_BRANCH \
+    --attached DOWNLOADS/K-PRICING-X.Y.Z.xlam --attached DOWNLOADS/K-PRICING-X.Y.Z.xlsm
   ```
 
-  The SHA-256 of `test-results/build/K-PRICING-production.xlsm`, or of
-  `K-PRICING-production.xlam` for an add-in, must equal the attached file's. If they differ, unzip both packages and compare their
-  parts: another platform's zlib can compress the same parts into other
-  bytes, but any difference in a part fails the check.
-  `tools/check_excel_run.py --require-binding` proves this binding only for
-  the development workbook of an Excel run.
-- **Download.** Download the workbook from the release page, as a user
-  would. Before unblocking it, check that its SHA-256 matches the record.
-  Unblock it as your organization's policy allows, without changing a macro
-  setting, and open it on the [supported host](INSTALLATION.md#%EF%B8%8F-host-policy):
+  It must end with `release-verify: PASS (vX.Y.Z)`, after one
+  `Attached file:` line for each. The line says `identical to` the build, or
+  `every part identical to` it when another platform's zlib compressed the
+  same parts into other bytes; any difference in a part, or a build stamp that
+  does not name the commit, fails.
+- **Workbook.** Unblock the workbook as your organization's policy allows,
+  without changing a macro setting, and open it on the
+  [supported host](INSTALLATION.md#%EF%B8%8F-host-policy):
+  - `Cover` shows version `X.Y.Z` and the build stamp: the candidate's SHA
+    and `production`, without *NOT evidence-grade*;
+  - once macros are enabled, its functions work: in an empty cell of a copy,
+    `=KPR_Dates_HostDateSystem()` returns `1900`, and no check of
+    **Dates Demo** is `FAIL`;
   - **Edit Links** (or **Workbook Links**) on the **Data** tab lists no link
     to another workbook;
   - **Formulas → Name Manager** shows the names of the
@@ -442,12 +473,12 @@ checks stay manual:
   - on a copy, each operation the workbook contract lists runs on synthetic
     data; the copy is saved, closed and reopened, and opens with no error,
     still without broken links or `#REF!` names.
-
-  An add-in is checked as the [user manual](docs/user-manual/0.2.0/MANUAL.md)
-  installs it instead: Excel's **Add-ins** dialog lists it under its title
-  and shows its build stamp; the **K-PRICING** tab appears; in a new
-  workbook, a formula calls a function without a prefix; and Excel closes
-  and reopens with the add-in loaded and no error.
+- **Add-in.** Unblock the add-in in the same way, and install it as the
+  version's [user manual](#user-manual) describes, with the workbook closed:
+  Excel's **Add-ins** dialog lists it under its title and shows its build
+  stamp; the **K-PRICING** tab appears; in a new workbook, a formula calls a
+  function without a prefix; and Excel closes and reopens with the add-in
+  loaded and no error.
 - **Manual.** If a [user manual](#user-manual) PDF is attached, download it
   too: its SHA-256 matches the record, and it opens and names version
   `X.Y.Z`.
@@ -459,7 +490,7 @@ If a check fails, do not replace the asset: follow *After publication* under
 
 ## 📘 User manual
 
-A recipient who gets only the workbook, not the repository, needs a manual
+A recipient who gets only the add-in or the workbook, not the repository, needs a manual
 for the version they hold. It is optional; by convention it lives under
 `docs/user-manual/`, one folder per released version,
 `docs/user-manual/X.Y.Z/MANUAL.md`, with any image beside it. Create the
@@ -496,7 +527,8 @@ Keep with the release, in its certification issue and the release notes:
 - the distribution review;
 - the tag name and its target;
 - the output of `tools/release.py verify-published`;
-- the checks of the published workbook and the user manual, if attached;
+- the checks of the published add-in and workbook, and of the user manual, if
+  attached;
 - every deviation.
 
 Logs and artifacts expire, so copy the decisive lines.

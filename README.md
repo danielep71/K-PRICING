@@ -90,7 +90,7 @@ K-PRICING keeps five kinds of evidence apart:
 | Issues and pull requests | Issue labels, issue forms, triage automation, a pull request template with a final-head review, and a workflow that keeps milestones on issues only |
 | GitHub settings | A documented settings baseline (general settings, security features, rulesets, Actions settings) that a script previews, applies and verifies, writing a dated evidence record |
 | Security | A security policy, a review to record before distribution, CodeQL scanning of the Python, JavaScript and workflow code, an OpenSSF Scorecard measure, and Dependabot updates for the pinned Actions and the hash-locked Python dependencies |
-| Releases | A release process with a changelog, a certification record, a milestone closeout and a reproducible, attested source bundle |
+| Releases | A release process with a changelog, a certification record, a milestone closeout and a reproducible, attested source bundle; from v0.3.0, each release attaches the add-in, `K-PRICING-X.Y.Z.xlam`, and the same build as a workbook, `K-PRICING-X.Y.Z.xlsm` |
 | Traffic | Optional daily collection of clones and visitors, with the badges above |
 
 ## 📍 Find your way
