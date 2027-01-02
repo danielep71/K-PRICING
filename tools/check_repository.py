@@ -486,6 +486,7 @@ def checks(context: Context) -> list[Check]:
         Check("restated-counts", [python, "tools/check_restated_counts.py"]),
         Check("template-wording", [python, "tools/check_template_wording.py"]),
         Check("markdown-links", [python, "tools/check_links.py"]),
+        Check("website", [python, "tools/check_website.py"]),
         Check("documented-commands", [python, "tools/check_doc_commands.py"]),
         # Every check of this list that can fail the run, this one included, needs a
         # negative proof in tools/verification_depth.json.

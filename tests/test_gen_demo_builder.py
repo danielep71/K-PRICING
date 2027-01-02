@@ -97,8 +97,11 @@ def value_text(expression: str) -> str:
 def template_cells() -> tuple[dict[str, tuple[str, str]], set[str], dict[str, str]]:
     """Cell -> (kind, content) of the workbook template's Dates Demo sheet, its linked cells, and its
     defined names on that sheet."""
+    codes = [item.code_name for item in
+             gen_workbook_template.template_sheets(build_workbook.load_layout(ROOT))]
+    part = f"xl/worksheets/sheet{codes.index(gen_workbook_template.DEMO_SHEET) + 1}.xml"
     with zipfile.ZipFile(ROOT / build_workbook.TEMPLATE) as package:
-        sheet = ElementTree.fromstring(package.read("xl/worksheets/sheet2.xml"))
+        sheet = ElementTree.fromstring(package.read(part))
         book = ElementTree.fromstring(package.read("xl/workbook.xml"))
     found = {}
     for cell in sheet.iterfind(".//m:sheetData/m:row/m:c", NS):

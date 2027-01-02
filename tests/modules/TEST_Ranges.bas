@@ -23,7 +23,8 @@ Option Private Module
 '
 ' BEHAVIOR
 '   RunRangeTests runs the suite. Option Private Module keeps it out of the workbook's external
-'   surface. The cases read Ranges of the first worksheet, whose cells they leave unchanged, and
+'   surface. The cases read Ranges of the first worksheet that is not the Cover (Home, in a built
+'   workbook), whose cells they leave unchanged, and
 '   write nothing. CertifyRanges certifies its normal run, as .github/excel-evidence-policy.json
 '   lists it
 '
@@ -33,15 +34,16 @@ Option Private Module
 '   TEST_Harness.ERR_TEST_DIRTY_START
 '
 ' DEPENDENCIES
-'   M_Ranges, CORE_Err, TEST_Harness; the Excel object model (Worksheets, Range)
+'   M_Ranges, CORE_Err, TEST_Harness, ReadSheet; the Excel object model (Worksheets, Range)
 '
 ' NOTES
 '   In a development workbook holding the modules of src/ and tests/modules/, type
 '   TEST_Ranges.RunRangeTests in the Immediate window. The cases need the cells Z1000 and
-'   X1000:Z1001 of the first worksheet to be blank
+'   X1000:Z1001 of that sheet to be blank. ReadSheet finds it by code name at run time, not by
+'   position, which the Cover moved, so the module still compiles where sheets have other names
 '
 ' UPDATED
-'   2026-11-25
+'   2027-01-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -257,13 +259,13 @@ Private Sub CaseDescribeRanges()
 '   TEST_Harness.RecordCaseError and does not stop the run
 '
 ' DEPENDENCIES
-'   M_Ranges, CORE_Err, TEST_Harness; the Excel object model (Worksheets, Range)
+'   M_Ranges, CORE_Err, TEST_Harness, ReadSheet; the Excel object model (Worksheets, Range)
 '
 ' NOTES
 '   None
 '
 ' UPDATED
-'   2026-11-25
+'   2027-01-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -271,7 +273,7 @@ Private Sub CaseDescribeRanges()
 '------------------------------------------------------------------------------
     Const PROC_NAME     As String = "TEST_Ranges.CaseDescribeRanges"
 
-    Dim Sheet             As Worksheet    'The first worksheet
+    Dim Sheet             As Worksheet    'Sheet whose cells the case reads
     Dim Item              As Collection   'An object that is not a Range
     Dim Table()           As Variant      'A 2 by 3 array
 
@@ -286,8 +288,8 @@ Private Sub CaseDescribeRanges()
 '------------------------------------------------------------------------------
 ' RUN CASE
 '------------------------------------------------------------------------------
-    'Read Ranges of the first worksheet
-        Set Sheet = ThisWorkbook.Worksheets(1)
+    'Read Ranges of the first worksheet after the Cover
+        Set Sheet = ReadSheet()
     'A cell is a scalar, a block keeps its rows and columns, a column is read at its full height
         ProbeShape Sheet.Range("B2"), cdNone, skScalar, 1, 1
         TEST_Harness.AssertTrue "cell-accepted", mFact(1, 1), mFact(1, 2)
@@ -374,13 +376,13 @@ Private Sub CaseReadRanges()
 '   TEST_Harness.RecordCaseError and does not stop the run
 '
 ' DEPENDENCIES
-'   M_Ranges, CORE_Err, TEST_Harness; the Excel object model (Worksheets, Range)
+'   M_Ranges, CORE_Err, TEST_Harness, ReadSheet; the Excel object model (Worksheets, Range)
 '
 ' NOTES
 '   None
 '
 ' UPDATED
-'   2026-11-25
+'   2027-01-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -388,7 +390,7 @@ Private Sub CaseReadRanges()
 '------------------------------------------------------------------------------
     Const PROC_NAME     As String = "TEST_Ranges.CaseReadRanges"
 
-    Dim Sheet             As Worksheet    'The first worksheet
+    Dim Sheet             As Worksheet    'Sheet whose cells the case reads
     Dim Payload           As Variant      'Payload read
     Dim Kind              As KPRArgShape  'Kind reported
     Dim RowCount          As Long         'Rows reported
@@ -406,8 +408,8 @@ Private Sub CaseReadRanges()
 '------------------------------------------------------------------------------
 ' RUN CASE
 '------------------------------------------------------------------------------
-    'Read Ranges of the first worksheet
-        Set Sheet = ThisWorkbook.Worksheets(1)
+    'Read Ranges of the first worksheet after the Cover
+        Set Sheet = ReadSheet()
     'A blank cell reads as Empty, and a block as a 1-based two-dimensional array
         TEST_Harness.AssertTrue "cell", _
             M_Ranges.TryReadArgument(Sheet.Range("Z1000"), Payload, Kind, RowCount, ColCount, Condition) And _
@@ -480,13 +482,13 @@ Private Sub CaseReadScalars()
 '   TEST_Harness.RecordCaseError and does not stop the run
 '
 ' DEPENDENCIES
-'   M_Ranges, CORE_Err, TEST_Harness; the Excel object model (Worksheets, Range)
+'   M_Ranges, CORE_Err, TEST_Harness, ReadSheet; the Excel object model (Worksheets, Range)
 '
 ' NOTES
 '   None
 '
 ' UPDATED
-'   2026-11-25
+'   2027-01-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -494,7 +496,7 @@ Private Sub CaseReadScalars()
 '------------------------------------------------------------------------------
     Const PROC_NAME     As String = "TEST_Ranges.CaseReadScalars"
 
-    Dim Sheet             As Worksheet    'The first worksheet
+    Dim Sheet             As Worksheet    'Sheet whose cells the case reads
     Dim ScalarOut         As Variant      'Scalar read
 
 '------------------------------------------------------------------------------
@@ -508,8 +510,8 @@ Private Sub CaseReadScalars()
 '------------------------------------------------------------------------------
 ' RUN CASE
 '------------------------------------------------------------------------------
-    'Read Ranges of the first worksheet
-        Set Sheet = ThisWorkbook.Worksheets(1)
+    'Read Ranges of the first worksheet after the Cover
+        Set Sheet = ReadSheet()
     'One cell is a scalar; two cells are not
         TEST_Harness.AssertTrue "cell", _
             M_Ranges.TryReadScalar(Sheet.Range("Z1000"), ScalarOut) And IsEmpty(ScalarOut), _
@@ -563,13 +565,13 @@ Private Sub CaseReadControls()
 '   TEST_Harness.RecordCaseError and does not stop the run
 '
 ' DEPENDENCIES
-'   M_Ranges, CORE_Err, TEST_Harness; the Excel object model (Worksheets, Range)
+'   M_Ranges, CORE_Err, TEST_Harness, ReadSheet; the Excel object model (Worksheets, Range)
 '
 ' NOTES
 '   None
 '
 ' UPDATED
-'   2026-11-25
+'   2027-01-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -577,7 +579,7 @@ Private Sub CaseReadControls()
 '------------------------------------------------------------------------------
     Const PROC_NAME     As String = "TEST_Ranges.CaseReadControls"
 
-    Dim Sheet             As Worksheet    'The first worksheet
+    Dim Sheet             As Worksheet    'Sheet whose cells the case reads
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -590,8 +592,8 @@ Private Sub CaseReadControls()
 '------------------------------------------------------------------------------
 ' RUN CASE
 '------------------------------------------------------------------------------
-    'Read Ranges of the first worksheet
-        Set Sheet = ThisWorkbook.Worksheets(1)
+    'Read Ranges of the first worksheet after the Cover
+        Set Sheet = ReadSheet()
     'One cell is a control, and a blank one reads as Empty
         ProbeControl Sheet.Range("Z1000"), cdNone, ""
         TEST_Harness.AssertTrue "cell-accepted", mFact(1, 1), mFact(1, 2)
@@ -660,13 +662,13 @@ Private Sub CaseRangeElements()
 '   TEST_Harness.RecordCaseError and does not stop the run
 '
 ' DEPENDENCIES
-'   M_Ranges, CORE_Err, TEST_Harness; the Excel object model (Worksheets, Range)
+'   M_Ranges, CORE_Err, TEST_Harness, ReadSheet; the Excel object model (Worksheets, Range)
 '
 ' NOTES
 '   None
 '
 ' UPDATED
-'   2026-11-25
+'   2027-01-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -674,7 +676,7 @@ Private Sub CaseRangeElements()
 '------------------------------------------------------------------------------
     Const PROC_NAME     As String = "TEST_Ranges.CaseRangeElements"
 
-    Dim Sheet             As Worksheet    'The first worksheet
+    Dim Sheet             As Worksheet    'Sheet whose cells the case reads
     Dim One(1 To 1)       As Variant      'A one-element array holding a Range
     Dim Two(1 To 2)       As Variant      'A row whose second element is a Range
     Dim Payload           As Variant      'Payload read
@@ -695,8 +697,8 @@ Private Sub CaseRangeElements()
 '------------------------------------------------------------------------------
 ' RUN CASE
 '------------------------------------------------------------------------------
-    'Read Ranges of the first worksheet
-        Set Sheet = ThisWorkbook.Worksheets(1)
+    'Read Ranges of the first worksheet after the Cover
+        Set Sheet = ReadSheet()
     'A one-cell Range has a default member, which no path may evaluate
         Set One(1) = Sheet.Range("Z1000")
         Two(1) = 1
@@ -897,3 +899,59 @@ Private Sub ProbeControl( _
         mFact(3, 2) = CStr(ScalarOut)
 
 End Sub
+
+Private Function ReadSheet() As Worksheet
+
+'
+'------------------------------------------------------------------------------
+'                        FIND THE SHEET THE CASES READ
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the first worksheet of this workbook that is not the Cover
+'
+' WHY THIS EXISTS
+'   The cases need a worksheet whose cells Z1000 and X1000:Z1001 are blank; the Cover, the
+'   first sheet of a built workbook, moved every other sheet by one
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Home in a built workbook; the first worksheet of a workbook without a Cover
+'
+' BEHAVIOR
+'   Walks the worksheets in tab order and returns the first whose code name is not shCover
+'
+' ERROR POLICY
+'   None: a workbook always holds a worksheet that is not the Cover
+'
+' DEPENDENCIES
+'   The Excel object model (ThisWorkbook.Worksheets, Worksheet.CodeName)
+'
+' NOTES
+'   It reads the code name at run time, so the module compiles in a workbook whose sheets
+'   have other code names, and it never takes a sheet by its position
+'
+' UPDATED
+'   2027-01-01
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Ranges.ReadSheet"
+
+    Dim Candidate       As Worksheet    'Each worksheet, in tab order
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Take the first worksheet that is not the Cover
+        For Each Candidate In ThisWorkbook.Worksheets
+            If Candidate.CodeName <> "shCover" Then
+                Set ReadSheet = Candidate
+                Exit For
+            End If
+        Next Candidate
+
+End Function
