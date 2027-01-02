@@ -208,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
             workbook = args.workbook
         else:
             import build_workbook
-            workbook = base / "Workbook-development.xlsm"
+            workbook = base / build_workbook.built_path("development").name
             try:
                 build_workbook.build(ROOT, "development", workbook)
             except (build_workbook.BuildError, ValueError, OSError) as error:

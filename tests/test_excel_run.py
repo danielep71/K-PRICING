@@ -238,7 +238,7 @@ class EvidenceFolderTest(unittest.TestCase):
 
 
 class PowerShellTest(unittest.TestCase):
-    script = excel_run.powershell_script(Path(r"C:\Dev\it's\Workbook-development.xlsm"),
+    script = excel_run.powershell_script(Path(r"C:\Dev\it's\K-PRICING-development.xlsm"),
                                          Path(r"C:\Dev\run"), Path(r"C:\Dev\tests\fixtures"),
                                          [f"TEST_Examples.{POLICY.entry_point}"],
                                          "TEST_Harness.LastResult", 300)
@@ -306,7 +306,7 @@ class PowerShellTest(unittest.TestCase):
     def test_kept_the_setting_changes_and_a_person_enables_the_macros(self) -> None:
         # With --keep-automation-security the script never overrides the setting,
         # and waits for Enable Content instead. It only reads the setting.
-        kept = excel_run.powershell_script(Path(r"C:\Dev\it's\Workbook-development.xlsm"),
+        kept = excel_run.powershell_script(Path(r"C:\Dev\it's\K-PRICING-development.xlsm"),
                                            Path(r"C:\Dev\run"), Path(r"C:\Dev\tests\fixtures"),
                                            [f"TEST_Examples.{POLICY.entry_point}"],
                                            "TEST_Harness.LastResult", 300, set_low=False)
@@ -388,7 +388,7 @@ class PowerShellTest(unittest.TestCase):
         self.assertIn('if ($started) { Write-Output ("EXCEL-QUIT=" + $quit) }', self.script)
 
     def test_the_wait_after_quit_is_bounded_by_its_argument(self) -> None:
-        script = excel_run.powershell_script(Path(r"C:\Dev\Workbook-development.xlsm"),
+        script = excel_run.powershell_script(Path(r"C:\Dev\K-PRICING-development.xlsm"),
                                              Path(r"C:\Dev\run"), Path(r"C:\Dev\fixtures"),
                                              ["TEST_Examples.CertifyExamples"],
                                              "TEST_Harness.LastResult", 300, quit_wait=5)
@@ -416,10 +416,10 @@ class PowerShellTest(unittest.TestCase):
         self.assertIn(r"$evidence = 'C:\Dev\run'", self.script)
         self.assertIn(r"$fixtures = 'C:\Dev\tests\fixtures'", self.script)
         # A quote in a path is doubled, so a path cannot end the literal.
-        self.assertIn(r"$workbookPath = 'C:\Dev\it''s\Workbook-development.xlsm'", self.script)
+        self.assertIn(r"$workbookPath = 'C:\Dev\it''s\K-PRICING-development.xlsm'", self.script)
 
     def test_every_suite_runs_even_after_one_fails(self) -> None:
-        script = excel_run.powershell_script(Path(r"C:\Dev\Workbook-development.xlsm"),
+        script = excel_run.powershell_script(Path(r"C:\Dev\K-PRICING-development.xlsm"),
                                              Path(r"C:\Dev\run"), Path(r"C:\Dev\fixtures"),
                                              ["TEST_Examples.CertifyExamples",
                                               "TEST_Project.CertifyProject"],

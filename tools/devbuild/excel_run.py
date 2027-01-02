@@ -90,8 +90,8 @@ import check_excel_run  # noqa: E402
 import vba_project  # noqa: E402
 
 DEFAULT_EVIDENCE = Path("test-results") / "excel-run"
-WORKBOOK = Path("test-results") / "build" / "Workbook-development.xlsm"
-ADD_IN = Path("test-results") / "build" / "Workbook-development.xlam"
+WORKBOOK = build_workbook.built_path(build_workbook.DEVELOPMENT)
+ADD_IN = build_workbook.built_path(build_workbook.DEVELOPMENT, add_in=True)
 FIXTURES = Path("tests") / "fixtures"
 # References every VBA project in Excel has, besides those the build writes.
 IMPLICIT_REFERENCES = ("Visual Basic For Applications", "Microsoft Excel 16.0 Object Library")

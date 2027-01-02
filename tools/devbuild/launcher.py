@@ -56,10 +56,11 @@ RESULTS = Path("test-results")
 FORMS = (("workbook", RESULTS / "excel-run-workbook", ()),
          ("add-in", RESULTS / "excel-run-add-in", ("--add-in",)))
 SUMMARY = RESULTS / "verify-summary.txt"
-# What build writes, as build_workbook.py names the development builds; the build
-# launcher opens the first one when the build passed.
-BUILT = (RESULTS / "build" / "Workbook-development.xlsm",
-         RESULTS / "build" / "Workbook-development.xlam")
+# What build writes: the names of build_workbook.built_path, repeated here because verify
+# must not load a build tool before the checkout; tests/test_devbuild.py compares them. The
+# build launcher opens the first one when the build passed.
+BUILT = (RESULTS / "build" / "K-PRICING-development.xlsm",
+         RESULTS / "build" / "K-PRICING-development.xlam")
 # The lines of a report that the verdict quotes, by their label.
 REPORT_LABELS = ("Candidate commit", "Outcome", "Binding", "excel-run")
 EXCEL_KEY = r"Excel.Application\CurVer"

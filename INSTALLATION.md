@@ -184,8 +184,8 @@ python tools/devbuild/build_workbook.py --configuration production
 python tools/devbuild/build_workbook.py --configuration production --add-in
 ```
 
-It writes `test-results/build/Workbook-<configuration>.xlsm`, which Git
-ignores, or with `--add-in` the add-in `Workbook-<configuration>.xlam`. An
+It writes `test-results/build/K-PRICING-<configuration>.xlsm`, which Git
+ignores, or with `--add-in` the add-in `K-PRICING-<configuration>.xlam`. An
 add-in differs from the workbook of the same commit only in its main part's
 content type and in its core properties: the title `K-PRICING`, and the build
 stamp as its description, which Excel's **Add-ins** dialog shows. Both hold:
@@ -444,7 +444,7 @@ no change to the PowerShell execution policy. Each calls one subcommand of
 
 | Launcher | Runs | Does |
 | --- | --- | --- |
-| `Build-KPR-Workbook.cmd` | `python tools/devbuild/launcher.py build` | Builds the development workbook and add-in into `test-results\build`, with no Excel, then opens `test-results\build\Workbook-development.xlsm`. Close that workbook and the add-in before you build again: a build over an open file is refused |
+| `Build-KPR-Workbook.cmd` | `python tools/devbuild/launcher.py build` | Builds the development workbook and add-in into `test-results\build`, with no Excel, then opens `test-results\build\K-PRICING-development.xlsm`. Close that workbook and the add-in before you build again: a build over an open file is refused |
 | `Build-KPR-Workbook.cmd`, with a folder dropped on it | `python tools/devbuild/launcher.py build --override <folder>` | Builds them with the folder's `.bas` and `.cls` files in place of the repository's modules of the same name, for example modules downloaded for a review. The build is marked *NOT evidence-grade*, and the repository's files are not changed |
 | `Run-KPR.cmd` | `python tools/devbuild/launcher.py run` | Records the run of the checked-out commit as a workbook and then as an add-in, as [One command](#one-command) describes. Each form has its own folder, `test-results\excel-run-workbook\` and `test-results\excel-run-add-in\`, and its own report beside it |
 | `Verify-KPR-Branch.cmd [branch]` | `python tools/devbuild/launcher.py verify <branch>` | Fetches the branch from `origin` and checks it out, creating a local branch that tracks it or fast-forwarding the local one; then does what `Run-KPR.cmd` does, in a new Python process, so that the build and the check use the tools of the checked-out revision. Without a branch it asks for one, and Enter keeps the branch checked out now |
