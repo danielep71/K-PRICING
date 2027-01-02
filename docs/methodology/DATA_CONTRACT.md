@@ -600,6 +600,93 @@ success code, a propagation condition, whose error is the one passed in, or an
 unknown code. The numbers of the condition codes in VBA are internal: test
 cases and evidence name the identifiers.
 
+<a id="fpml-alignment"></a>
+
+## FpML alignment
+
+FpML, the ISDA standard in which derivative trades are confirmed, is the
+design reference of the data model and its conventions (Decision (#114)).
+K-PRICING takes from it the codes of its coded arguments and the structure of
+its dates, legs, trades and schedules. It neither reads nor writes FpML
+documents, and does not aim to cover the whole standard. A change that names
+a code, or shapes a date, a leg or a schedule, follows the rules below or
+states in its contract why it departs from them.
+
+### Plan
+
+| Item | When |
+| --- | --- |
+| FpML coding schemes for coded arguments | From now on |
+| Date model aligned with FpML | From now on |
+| Leg and trade structure aligned with FpML | Design note now; classes with the first pricer |
+| Variable schedules (steps of notional, rate or spread) | Allowed by the schedule model of v0.5.0; built when a pricer needs them |
+| FpML's official examples in the tests | Once their licence is checked ([#115](https://github.com/danielep71/K-PRICING/issues/115)) |
+| FpML importer | After the first pricers are consolidated |
+| FpML exporter | Later |
+| The whole standard | Not a goal |
+| FINOS CDM | Studied before the data model is fixed ([#115](https://github.com/danielep71/K-PRICING/issues/115)) |
+
+### Rules
+
+1. **Coded values.** A coded argument (calendar, business day convention,
+   day count, frequency, roll day and later codes) uses the FpML code where
+   FpML defines one, cited by an `SRC-` entry of [Sources](SOURCES.md) that
+   names the coding scheme or enumeration and its version: the business
+   centres of `businessCenterScheme` ([SRC-49](SOURCES.md#register)), the
+   values of `BusinessDayConventionEnum` ([SRC-50](SOURCES.md#register)), the
+   codes of `dayCountFractionScheme` ([SRC-65](SOURCES.md#register)), a
+   frequency as `periodMultiplier` and `period`
+   ([SRC-61](SOURCES.md#register), [SRC-62](SOURCES.md#register)), and a roll
+   day as `RollConventionEnum` ([SRC-60](SOURCES.md#register)). Other
+   spellings, such as Excel's or a market's, are aliases of that code, in the
+   same table. A code that FpML does not define says so in its *Source*
+   column, with the reason.
+2. **Dates.** An unadjusted date and an adjusted date are different values.
+   An adjustment is a business day convention with its business centres, as
+   FpML's `BusinessDayAdjustments` holds `businessDayConvention` and
+   `businessCenters` ([SRC-56](SOURCES.md#register)), and an adjustable date
+   is its unadjusted date with that adjustment, as FpML's `AdjustableDate`
+   holds `unadjustedDate`, `dateAdjustments` and an optional `adjustedDate`
+   ([SRC-57](SOURCES.md#register)). A function that adjusts a date takes the
+   convention and the calendar as arguments; a function without them returns
+   an unadjusted date.
+3. **Legs and trades.** Before the first class that represents a leg or a
+   trade, a design note maps its structure to FpML's elements and states what
+   it leaves out. For an interest rate stream these are
+   `calculationPeriodDates`, `paymentDates`, `resetDates` and
+   `calculationPeriodAmount`, with the notional schedule
+   ([SRC-58](SOURCES.md#register), [SRC-64](SOURCES.md#register)). The note belongs to the calculation
+   contract of the pricer that introduces the class.
+4. **Schedules.** The schedule model lets each period carry its own notional,
+   rate or spread, as FpML's `Schedule` holds an `initialValue` and dated
+   `step` values ([SRC-63](SOURCES.md#register)) and a stream's notional is a
+   step schedule ([SRC-64](SOURCES.md#register)). Only what a pricer uses is
+   implemented; a schedule it does not support is refused, never read as a
+   constant.
+
+**Roll convention and roll day.** In these guides a *roll convention* is the
+business day convention of `CALC-15`, FpML's `businessDayConvention`
+([SRC-50](SOURCES.md#register)), as the [convention argument](#convention-argument)
+names it. FpML's `rollConvention` is a different element: the day on which
+the calculation periods of a frequency end, such as `EOM`, `IMM` or a day of
+the month ([SRC-59](SOURCES.md#register), [SRC-60](SOURCES.md#register)).
+These guides call it the *roll day*.
+
+### Conformity of the codes in use
+
+| Argument | FpML element | Codes | Conformity |
+| --- | --- | --- | --- |
+| `Calendar` ([calendar codes](#calendar-codes)) | `businessCenter`, `businessCenterScheme` version 9-4 ([SRC-49](SOURCES.md#register)) | `EUTA`, `USNY`, `USGS`, `NYSE`, `GBLO` | Each code is a code of the scheme, with the calendar its description names; `TARGET`, `TARGET2`, `T2`, `FED`, `SIFMA`, `XNYS` and `LONDON` are aliases |
+| `Calendar` | None | `NONE` | Not an FpML business centre: it names a calendar with no holidays, so that a blank reference is never read as one (Decision (#89)) |
+| `Calendar` | `businessCenters` ([SRC-56](SOURCES.md#register)) | Codes joined with `+`, user holiday dates | A joint calendar closes a day when any of its calendars closes it, as a list of business centres does; user holiday dates have no FpML element: they are the user's own calendar |
+| `Convention` ([convention argument](#convention-argument)) | `businessDayConvention`, `BusinessDayConventionEnum` ([SRC-50](SOURCES.md#register)) | `FOLLOWING`, `MODFOLLOWING`, `PRECEDING`, `MODPRECEDING`, `NONE` | Each token is a value of the enumeration, with its definition; `F`, `MF`, `MODIFIED FOLLOWING`, `P`, `MP`, `MODIFIED PRECEDING`, `UNADJUSTED` and `U` are aliases. FpML's `FRN`, `NEAREST` and `NotApplicable` are not supported: they are `CONVENTION_UNKNOWN` |
+| `Opt_Weekend` ([weekend argument](#weekend-argument)) | None | `WORKDAY.INTL`'s weekend numbers and strings | Not an FpML code: FpML has no weekend argument, since each business centre fixes its own weekend; the argument keeps Excel's convention so that a formula moves between Excel's functions and the library unchanged (Decision (#89)) |
+
+The other controls and tokens of the date layer predate this decision. The
+units of a [pillar token](#pillar-tokens), `D`, `W`, `M` and `Y`, are FpML's
+`PeriodEnum` values ([SRC-62](SOURCES.md#register)); its aliases `ON` and `TN`
+are market spellings that FpML does not define.
+
 ## Point-in-time data
 
 Use only data that was known on the reporting date. State, for each dataset,
@@ -644,3 +731,4 @@ made.
 | 2026-12-16 | A `Calendar` list rejects the whole call on any element it cannot read, and a blank calendar is refused rather than read as no holidays | A calendar with one holiday skipped, or a broken reference read as none, still returns plausible dates | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
 | 2026-12-16 | `Opt_Weekend` takes `WORKDAY.INTL`'s weekend numbers and seven-character strings, rejects `1111111`, and returns `#VALUE!` for every invalid weekend | Users already know Excel's convention; one error for every invalid control, as the existing controls have | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
 | 2026-12-16 | The calendar conditions are planned in [Calendar conditions](#calendar-conditions) and join the [conditions table](#conditions) in the change that implements them; a date outside a built-in calendar's coverage is `#N/A` | The registry lists only the conditions the code returns, which its tests compare one for one; `#N/A` already means a result not available, not a bad input | [#89](https://github.com/danielep71/K-PRICING/issues/89) |
+| 2026-12-27 | FpML is the design reference of the data model and its conventions: a coded argument uses the FpML code where one exists, an adjusted date is kept apart from its unadjusted date, a leg or a trade is mapped to FpML's elements before its first class, and the schedule model allows a value per period; the plan and the rules are in [FpML alignment](#fpml-alignment); no FpML document is read or written | The basis conventions of v0.4.0, the schedules of v0.5.0 and the legs and trades of the pricers each need names and a structure; chosen issue by issue, they would drift from the standard of confirmations, and an importer later would mean redesigning classes that many pricers depend on | [#114](https://github.com/danielep71/K-PRICING/issues/114) |

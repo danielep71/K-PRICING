@@ -3,7 +3,22 @@
 
 The template holds the sheets of tools/devbuild/workbook.json other than the
 Test sheets, laid out as docs/methodology/WORKBOOK_CONTRACT.md describes, and
-defines their names on the same cells. Its first sheet is Home:
+defines their names on the same cells. Its first sheet is the Cover, the sheet
+it is saved on, so that the workbook opens on it:
+
+- a grid of narrow columns with no gridlines, no headings and nothing frozen;
+- row 2, named Cover_Notice, an amber notice that macros are disabled;
+- a text block: the version label, from VERSION, the title, the subtitle and
+  the scope line, SCOPE;
+- a status block of formulas only, which read the defined names and work with
+  macros disabled: the version, the build stamp, or Not built, and the result
+  of the date demo's checks, or Needs macros while the functions do not run;
+- links to Home and Dates Demo;
+- on the right, a mosaic of filled cells drawn from a fixed seed, in the
+  palette of the other sheets: no picture, shape or external file;
+- one landscape page when printed.
+
+Its second sheet is Home:
 
 - columns A and B are narrow margins, C holds labels, D text, E is a margin
   and the columns after it are hidden;
@@ -17,7 +32,7 @@ defines their names on the same cells. Its first sheet is Home:
 - the sheet is not protected, and its cells keep Excel's default lock flag,
   as docs/methodology/workbook-protection.json records.
 
-Its second sheet is Dates Demo, with the content of tools/demo_dates.py, laid
+Its third sheet is Dates Demo, with the content of tools/demo_dates.py, laid
 out as the reference demo sheet, in Aptos: a black and a navy title band with
 the link back to Home, then the inputs, frozen with the title band, one row
 per function call with the function's result beside a formula of Excel's own
@@ -34,8 +49,9 @@ tools/check_binaries.py and tools/check_workbook_privacy.py pass it. The file
 is generated, never edited in Excel: the same source always gives the same
 bytes, with fixed entry times. --check (the default) fails when the committed
 template differs from what this script generates, or when the sheets of
-tools/devbuild/workbook.json are not the sheets this script lays out; --write
-rewrites it.
+tools/devbuild/workbook.json are not the sheets this script lays out; so a
+cover cell, the mosaic or the version label changed by hand, or a VERSION that
+moved on, fails it. --write rewrites it.
 
 Usage: python tools/gen_workbook_template.py [--check | --write]
 Standard library only.
@@ -46,7 +62,9 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import datetime
+import functools
 import math
+import random
 import re
 import sys
 from collections.abc import Sequence
@@ -113,6 +131,13 @@ DEMO_FORMATS = ("title", "black_band", "home_link", "sheet_title", "navy_band", 
  DEMO_OUTPUT_DATE, DEMO_FORMULA_TEXT) = \
     range(TABLE + 4 * len(TABLE_KINDS), TABLE + 4 * len(TABLE_KINDS) + len(DEMO_FORMATS))
 DEMO_INPUT_FORMATS = (DEMO_INPUT, DEMO_INPUT_DATE, DEMO_INPUT_TEXT)
+# The Cover's formats follow the demo's, then one format per shade of its mosaic.
+COVER_FORMATS = ("notice_text", "notice_band", "label", "title", "subtitle", "scope",
+                 "status_label", "status_value", "link")
+(COVER_NOTICE_TEXT, COVER_NOTICE_BAND, COVER_LABEL, COVER_TITLE, COVER_SUBTITLE, COVER_SCOPE,
+ COVER_STATUS_LABEL, COVER_STATUS_VALUE, COVER_LINK) = \
+    range(DEMO_FORMULA_TEXT + 1, DEMO_FORMULA_TEXT + 1 + len(COVER_FORMATS))
+COVER_SHADES = DEMO_FORMULA_TEXT + 1 + len(COVER_FORMATS)
 # The demo's columns, in characters: A and B margins; C to G the main column
 # (the function or the input's label, the function's result or the input,
 # Excel's reference, the status, the note); H a gap; I to L the side panel
@@ -162,12 +187,14 @@ class SheetLayout:
     frozen_rows: int = 3
 
 
-HOME_LAYOUT = SheetLayout(WIDTHS, True, "C4", FROZEN_ROWS)
+HOME_LAYOUT = SheetLayout(WIDTHS, False, "C4", FROZEN_ROWS)
 # The demo freezes its title band and its inputs, which end on row 4 + the inputs.
 DEMO_LAYOUT = SheetLayout(DEMO_WIDTHS, False, "D5", 4 + len(demo_dates.INPUTS))
 
 # What each sheet holds, in the words of the Home sheet's Sheets section.
 SHEET_TEXT = {
+    "shCover": "What the file is, its version and build, and where to start; it reads with "
+               "macros disabled. The workbook opens on it.",
     "shHome": "Start here: what the workbook provides, how to use it, its sheets and the "
               "commit it was built from. This sheet.",
     DEMO_SHEET: "A worked example of each of the 22 functions on inputs you can edit, beside "
@@ -690,6 +717,234 @@ def demo_protection(layout: build_workbook.Layout) -> dict[str, list[str]]:
     return {"input": inputs, "output": output}
 
 
+# ---------------------------------------------------------------------------
+# The Cover sheet.
+
+COVER_SHEET = "shCover"
+COVER_NOTICE = "Cover_Notice"
+VERSION_FILE = "VERSION"
+# The Cover's grid: A and B margins, then COVER_COLUMNS narrow columns from C,
+# about 12 pixels each, and rows of COVER_ROW points, about 12 pixels, down to
+# COVER_LAST_ROW; the columns after the grid are hidden.
+COVER_MARGIN, COVER_GRID_WIDTH, COVER_COLUMNS = 3.75, 1.71, 118
+COVER_ROW, COVER_LAST_ROW = 9.0, 58
+COVER_FIRST = 3                           # column C: the text block, the notice, the links
+COVER_VALUE = COVER_FIRST + 13            # column P: the status values
+COVER_MOSAIC = (COVER_FIRST + 30, COVER_FIRST + COVER_COLUMNS - 2, 6, COVER_LAST_ROW - 4)
+NOTICE_ROW, LABEL_ROW, STATUS_ROW, LINK_ROW = 2, 17, 23, 30
+# The mosaic: tiles of a fixed seed, in LEVELS shades from white to navy, between
+# the stops of RAMP.
+SEED, TILES_ACROSS, TILES_DOWN, LEVELS = 102, 17, 11, 40
+RAMP = ((0.0, WHITE), (0.30, "DCE4EF"), (0.55, "9DB2CF"), (0.75, "5F82B0"), (0.90, BLUE),
+        (1.0, NAVY))
+# The notice takes Excel's Neutral colours, apart from the demo's orange inputs.
+NOTICE_TEXT, NOTICE_FILL, LIGHT_GREY = "9C5700", "FFEB9C", "7F7F7F"
+NOTICE = ("\u26a0  Macros are disabled. The sheets can be read and every link works; the "
+          "KPR_Dates_* functions and the K-PRICING tab need macros enabled.")
+TAGLINE = "Financial analytics and instrument pricing for Excel/VBA"
+# What the version provides: the one place the Cover takes its scope line from.
+SCOPE = ("Date primitives, business calendars, business days and roll conventions, as "
+         "KPR_Dates_* worksheet functions")
+NOT_BUILT, NEEDS_MACROS = "Not built", "Needs macros"
+# The call that tells whether the functions run. The demo already calls it, and it is the
+# one volatile function of the project (CALC-10), so the Cover adds no recalculation of its
+# own: it recalculates whenever the demo's call does, at every opening.
+MACRO_PROBE = "KPR_Dates_HostDateSystem()"
+COVER_LINKS = (("Start here: Home", "shHome"), ("Dates Demo", DEMO_SHEET))
+
+
+def version(root: Path) -> str:
+    """The version of VERSION, the newest release, which the Cover's label shows."""
+    try:
+        text = (root / VERSION_FILE).read_text(encoding="utf-8").strip()
+    except OSError as error:
+        raise build_workbook.BuildError(f"{VERSION_FILE}: cannot be read ({error})") from error
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", text):
+        raise build_workbook.BuildError(f"{VERSION_FILE}: {text!r} is not a version x.y.z")
+    return text
+
+
+def hex_rgb(colour: str) -> tuple[int, int, int]:
+    return int(colour[0:2], 16), int(colour[2:4], 16), int(colour[4:6], 16)
+
+
+def ramp(level: float) -> str:
+    """The colour of a level from 0 (white) to 1 (navy), between the stops of RAMP."""
+    for (low, low_colour), (high, high_colour) in zip(RAMP, RAMP[1:]):
+        if level <= high:
+            share = (level - low) / (high - low)
+            first, second = hex_rgb(low_colour), hex_rgb(high_colour)
+            return "".join(f"{round(first[i] + (second[i] - first[i]) * share):02X}"
+                           for i in range(3))
+    return RAMP[-1][1]
+
+
+def smooth(edge0: float, edge1: float, x: float) -> float:
+    t = min(1.0, max(0.0, (x - edge0) / (edge1 - edge0)))
+    return t * t * (3 - 2 * t)
+
+
+def tiles() -> list[list[float]]:
+    generator = random.Random(SEED)
+    return [[generator.random() for _ in range(TILES_ACROSS)] for _ in range(TILES_DOWN)]
+
+
+def shade(u: float, v: float, grid: Sequence[Sequence[float]]) -> float:
+    """The mosaic's level at a point of the unit square, one of LEVELS shades: tiles
+    that darken to the right, fading out over the left 42% and at the other edges."""
+    if not (0 <= u < 1 and 0 <= v < 1):
+        return 0.0
+    tile = grid[int(v * TILES_DOWN)][int(u * TILES_ACROSS)]
+    value = min(1.0, max(0.0, 0.12 + 0.80 * u ** 1.15 + (tile - 0.5) * 0.38))
+    fade = (smooth(0.0, 0.42, u) * (1 - smooth(0.955, 1.0, u)) * smooth(0.0, 0.07, v)
+            * (1 - smooth(0.93, 1.0, v)))
+    return float(round(value * fade * LEVELS) / LEVELS)
+
+
+def cover_heights() -> dict[int, float]:
+    """The height of every row of the Cover, in points."""
+    heights = {row: COVER_ROW for row in range(1, COVER_LAST_ROW + 1)}
+    heights.update({NOTICE_ROW: 21.0, LABEL_ROW: 15.0, LABEL_ROW + 1: 44.0,
+                    LABEL_ROW + 2: 21.0, LABEL_ROW + 3: 16.0})
+    heights.update({STATUS_ROW + index: 16.0 for index in range(len(COVER_STATUS))})
+    heights.update({LINK_ROW + index: 17.0 for index in range(len(COVER_LINKS))})
+    return heights
+
+
+@functools.lru_cache(maxsize=1)
+def mosaic() -> dict[tuple[int, int], str]:
+    """The colour of each cell of the mosaic, by (row, column), placed by the cell's
+    centre in pixels, so that the taller text rows keep the tiles' proportions."""
+    heights, grid = cover_heights(), tiles()
+    left, right, top, bottom = COVER_MOSAIC
+    tops, y = {}, 0.0
+    for row in range(1, COVER_LAST_ROW + 1):
+        tops[row] = y
+        y += heights[row] * 4 / 3
+    found = {}
+    for row in range(1, COVER_LAST_ROW + 1):
+        v = (tops[row] + heights[row] * 2 / 3 - tops[top]) / (tops[bottom] - tops[top])
+        for index in range(left, right + 1):
+            level = shade((index - left + 0.5) / (right - left + 1), v, grid)
+            if level > 0:
+                found[(row, index)] = ramp(level)
+    return found
+
+
+def shades() -> list[str]:
+    """The mosaic's colours, in the order the Cover first uses them."""
+    return list(dict.fromkeys(colour for _, colour in sorted(mosaic().items())))
+
+
+COVER_STATUS = ("Version", "Configuration", "Commit", "Commit time", "Date demo checks")
+
+
+def checks_cell(line: int, tab: str) -> str:
+    """The count on ``line`` of the demo's checks (1 OK, 2 differs, 3 fail, 4 checks):
+    write_checks writes the counts in the column after the anchor DEMO_CHECKS, on the
+    rows below it. INDEX over the demo sheet ``tab``, at the anchor's ROW and COLUMN,
+    reads it without a fixed address and, unlike OFFSET, is not volatile: a volatile
+    formula would make Excel ask to save every workbook it closes."""
+    return (f"INDEX({quoted(tab)}!$1:$1048576,ROW({DEMO_CHECKS})+{line},"
+            f"COLUMN({DEMO_CHECKS})+1)")
+
+
+def cover_status(layout: build_workbook.Layout) -> dict[str, str]:
+    """The formula of each line of the status block but the version, which reads the
+    defined names and works with macros disabled."""
+    def stamp(role: str) -> str:
+        name = layout.stamp[role]
+        return f'=IF({name}="","{NOT_BUILT}",{name})'
+
+    tab = next(sheet.tab for sheet in layout.sheets if sheet.code_name == DEMO_SHEET)
+    fail, checks = checks_cell(3, tab), checks_cell(4, tab)
+    # Whether the functions run is read from MACRO_PROBE, not from the counts: a file
+    # Excel saved keeps the counts of its last calculation, and with macros disabled only
+    # the volatile KPR_Dates_HostDateSystem recalculates, into #NAME? (ERROR.TYPE 5).
+    demo = (f'=IF(IFERROR(ERROR.TYPE({MACRO_PROBE})=5,FALSE),"{NEEDS_MACROS}",'
+            f'IF({fail}=0,"All "&{checks}&" pass","FAIL: "&{fail}&" of "&{checks}))')
+    return {"Configuration": stamp("configuration"), "Commit": stamp("commit"),
+            "Commit time": stamp("time"), "Date demo checks": demo}
+
+
+def cover_rows(layout: build_workbook.Layout, release: str) -> list[Row]:
+    """The rows of the Cover: the notice, the text block, the status block, the links
+    and the mosaic in the cells that hold nothing else."""
+    notice = next((item for item in layout.names if item.name == COVER_NOTICE), None)
+    if notice is None or notice.sheet != COVER_SHEET or \
+            notice.cell != f"{letter(COVER_FIRST)}{NOTICE_ROW}":
+        raise build_workbook.BuildError(
+            f"{build_workbook.CONFIG}: the name {COVER_NOTICE} must be on "
+            f"{letter(COVER_FIRST)}{NOTICE_ROW} of {COVER_SHEET}, the Cover's macro notice")
+    tabs = {sheet.code_name: sheet.tab for sheet in template_sheets(layout)}
+    cells: dict[int, dict[int, Cell]] = {row: {} for row in range(1, COVER_LAST_ROW + 1)}
+
+    def put(row: int, index: int, text: str, style: int, link: str = "",
+            formula: str = "") -> None:
+        cells[row][index] = Cell(letter(index), text, style, link, formula=formula)
+
+    put(NOTICE_ROW, COVER_FIRST, NOTICE, COVER_NOTICE_TEXT)
+    for index in range(COVER_FIRST + 1, COVER_FIRST + COVER_COLUMNS):
+        put(NOTICE_ROW, index, "", COVER_NOTICE_BAND)
+    for row, text, style in ((LABEL_ROW, f"{WORKBOOK_NAME}   \u00b7   VERSION {release}",
+                              COVER_LABEL),
+                             (LABEL_ROW + 1, WORKBOOK_NAME, COVER_TITLE),
+                             (LABEL_ROW + 2, TAGLINE, COVER_SUBTITLE),
+                             (LABEL_ROW + 3, SCOPE, COVER_SCOPE)):
+        put(row, COVER_FIRST, text, style)
+    formulas = cover_status(layout)
+    for row, label in enumerate(COVER_STATUS, STATUS_ROW):
+        put(row, COVER_FIRST, label, COVER_STATUS_LABEL)
+        if label in formulas:
+            put(row, COVER_VALUE, "", COVER_STATUS_VALUE, formula=formulas[label])
+        else:
+            put(row, COVER_VALUE, release, COVER_STATUS_VALUE)
+    for row, (label, code) in enumerate(COVER_LINKS, LINK_ROW):
+        put(row, COVER_FIRST, f"{label}   \u203a", COVER_LINK, link=f"{quoted(tabs[code])}!A1")
+    styles = {colour: COVER_SHADES + index for index, colour in enumerate(shades())}
+    for (row, index), colour in mosaic().items():
+        if index not in cells[row]:
+            put(row, index, "", styles[colour])
+    heights = cover_heights()
+    return [Row(row, tuple(cells[row][index] for index in sorted(cells[row])), heights[row])
+            for row in range(1, COVER_LAST_ROW + 1)]
+
+
+def cover_xml(rows: Sequence[Row]) -> bytes:
+    """The Cover's part: one landscape screen and one printed page, with no gridlines,
+    no headings and nothing frozen, selected, so that the workbook opens on it."""
+    body, links = [], []
+    for row in rows:
+        cells = ""
+        for cell in row.cells:
+            reference = f"{cell.column}{row.number}"
+            cells += cell_xml(reference, cell, row.number)
+            if cell.link:
+                links.append(f'<hyperlink ref="{reference}" location={quoteattr(cell.link)} '
+                             f"display={quoteattr(cell.text)}/>")
+        body.append(f'<row r="{row.number}" ht="{row.height:g}" customHeight="1">{cells}</row>')
+    last = COVER_FIRST + COVER_COLUMNS - 1
+    options = "".join(f' {name}="1"' for name, value in PROTECTION.items() if value)
+    protection = f"<sheetProtection{options}/>" if PROTECTION.get("sheet") else ""
+    return xml(
+        f'<worksheet xmlns="{MAIN}" xmlns:r="{RELATIONSHIPS}">'
+        '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+        f'<dimension ref="A1:{letter(last)}{COVER_LAST_ROW}"/>'
+        '<sheetViews><sheetView showGridLines="0" showRowColHeaders="0" tabSelected="1" '
+        'zoomScaleNormal="100" workbookViewId="0">'
+        '<selection activeCell="A1" sqref="A1"/></sheetView></sheetViews>'
+        f'<sheetFormatPr defaultRowHeight="{COVER_ROW:g}" customHeight="1"/>'
+        f'<cols><col min="1" max="2" width="{COVER_MARGIN:g}" customWidth="1"/>'
+        f'<col min="{COVER_FIRST}" max="{last}" width="{COVER_GRID_WIDTH:g}" customWidth="1"/>'
+        f'<col min="{last + 1}" max="16384" width="0" hidden="1" customWidth="1"/></cols>'
+        f'<sheetData>{"".join(body)}</sheetData>{protection}'
+        f"<hyperlinks>{''.join(links)}</hyperlinks>"
+        '<printOptions horizontalCentered="1" verticalCentered="1"/>'
+        '<pageMargins left="0.25" right="0.25" top="0.25" bottom="0.25" header="0" footer="0"/>'
+        '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/>'
+        "</worksheet>")
+
+
 def quoted(tab: str) -> str:
     return "'" + tab.replace("'", "''") + "'"
 
@@ -703,15 +958,15 @@ def layout_problems(layout: build_workbook.Layout) -> list[str]:
     """How the layout differs from what this script can lay out."""
     codes = [sheet.code_name for sheet in template_sheets(layout)]
     problems = []
-    if codes[:1] != ["shHome"]:
-        problems.append(f"{build_workbook.CONFIG}: the first sheet must be shHome, the Home "
-                        "sheet")
+    if codes[:2] != [COVER_SHEET, "shHome"]:
+        problems.append(f"{build_workbook.CONFIG}: the first sheets must be {COVER_SHEET}, the "
+                        "Cover, and shHome, the Home sheet")
     problems += [f"{build_workbook.CONFIG}: sheet {code} has no text in SHEET_TEXT of "
                  "tools/gen_workbook_template.py" for code in codes if code not in SHEET_TEXT]
     problems += [f"tools/gen_workbook_template.py: SHEET_TEXT describes {code}, which is not a "
                  f"sheet of {build_workbook.CONFIG}" for code in SHEET_TEXT if code not in codes]
-    problems += [f"{build_workbook.CONFIG}: this script lays out the Home and Dates Demo "
-                 f"sheets, not {code}" for code in codes[1:] if code != DEMO_SHEET]
+    problems += [f"{build_workbook.CONFIG}: this script lays out the Cover, Home and Dates "
+                 f"Demo sheets, not {code}" for code in codes[2:] if code != DEMO_SHEET]
     return problems
 
 
@@ -847,10 +1102,19 @@ FONTS = (Font(11, BLACK),                     # 0 body
          Font(10, BLACK, italic=True),        # 14 demo italic
          Font(9, BLACK),                      # 15 demo spill
          Font(10, OUTPUT_TEXT, bold=True),    # 16 demo output
-         Font(10, WHITE, underline=True))     # 17 demo link on the black band
+         Font(10, WHITE, underline=True),     # 17 demo link on the black band
+         Font(10, NOTICE_TEXT, bold=True),    # 18 cover notice
+         Font(9, BLUE, bold=True),            # 19 cover label
+         Font(32, NAVY, bold=True),           # 20 cover title
+         Font(13, NAVY),                      # 21 cover subtitle
+         Font(10, GREY),                      # 22 cover scope
+         Font(9, LIGHT_GREY),                 # 23 cover status label
+         Font(10, NAVY, bold=True),           # 24 cover status value
+         Font(10, BLUE, bold=True))           # 25 cover link
 # The fills: none, Excel's required gray125, then one solid colour each.
 FILLS: tuple[str | None, ...] = (None, None, BLUE, BLACK, DEMO_NAVY, HEADER_GREY, INPUT_FILL,
-                                 GROUP_FILL, OUTPUT_FILL)
+                                 GROUP_FILL, OUTPUT_FILL, NOTICE_FILL)
+# The mosaic's shades follow these fills, one each (shades()).
 # The borders: the empty one, then the table borders of Home. The demo's borders
 # follow them in the file, one per combination of lines its boxes give a cell.
 TABLE_BORDERS = 2 * len(POSITIONS)
@@ -859,7 +1123,8 @@ NUMBER_FORMATS = {0: "General", DATE_FORMAT_ID: "m/d/yyyy", TEXT_FORMAT_ID: "@"}
 
 
 def cell_formats() -> list[CellFormat]:
-    """Every cell format, in the order of the constants NORMAL to DEMO_FORMULA_TEXT."""
+    """Every cell format, in the order of the constants NORMAL to COVER_LINK, then one
+    per shade of the Cover's mosaic."""
     center = Alignment(vertical="center")
     banded = Alignment("left", "center")
     wrapped = Alignment(vertical="center", wrap=True)
@@ -910,7 +1175,19 @@ def cell_formats() -> list[CellFormat]:
             "output": CellFormat(16, 8, 0, middle_wrapped, 0, False),
             "output_date": CellFormat(16, 8, 0, middle_wrapped, date, False),
             "formula_text": CellFormat(12, 0, 0, center, 0, False)}
-    return formats + [demo[name] for name in DEMO_FORMATS]
+    cover = {"notice_text": CellFormat(18, 9, 0, banded, 0, False),
+             "notice_band": CellFormat(0, 9, 0, center, 0, False),
+             "label": CellFormat(19, 0, 0, banded, 0, False),
+             "title": CellFormat(20, 0, 0, banded, 0, False),
+             "subtitle": CellFormat(21, 0, 0, banded, 0, False),
+             "scope": CellFormat(22, 0, 0, banded, 0, False),
+             "status_label": CellFormat(23, 0, 0, banded, 0, False),
+             "status_value": CellFormat(24, 0, 0, banded, 0, False),
+             "link": CellFormat(25, 0, 0, banded, 0, False)}
+    mosaic_ = [CellFormat(0, len(FILLS) + index, 0, none, 0, False)
+               for index in range(len(shades()))]
+    return (formats + [demo[name] for name in DEMO_FORMATS]
+            + [cover[name] for name in COVER_FORMATS] + mosaic_)
 
 
 def styles(borders: Sequence[Border] = (), framed: Sequence[tuple[int, int]] = ()) -> bytes:
@@ -923,7 +1200,7 @@ def styles(borders: Sequence[Border] = (), framed: Sequence[tuple[int, int]] = (
              '<fill><patternFill patternType="gray125"/></fill>'
              + "".join(f'<fill><patternFill patternType="solid"><fgColor rgb="FF{rgb}"/>'
                        '<bgColor indexed="64"/></patternFill></fill>'
-                       for rgb in FILLS[2:]))
+                       for rgb in (*FILLS[2:], *shades())))
     # A table is a box of thin lines, with dashed lines between its rows and
     # between its two columns.
     parts_ = ['<border><left/><right/><top/><bottom/><diagonal/></border>']
@@ -951,7 +1228,7 @@ def styles(borders: Sequence[Border] = (), framed: Sequence[tuple[int, int]] = (
                   f'borderId="{item.border}" xfId="0"{flags}{tail}')
     return xml(f'<styleSheet xmlns="{MAIN}">'
                f'<fonts count="{len(FONTS)}">{"".join(font.xml() for font in FONTS)}</fonts>'
-               f'<fills count="{len(FILLS)}">{fills}</fills>'
+               f'<fills count="{len(FILLS) + len(shades())}">{fills}</fills>'
                f'<borders count="{len(parts_)}">{"".join(parts_)}</borders>'
                '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" '
                f'borderId="0"/></cellStyleXfs><cellXfs count="{len(formats)}">{cells}</cellXfs>'
@@ -1073,7 +1350,7 @@ def sheet_xml(rows: Sequence[Row], layout: SheetLayout = HOME_LAYOUT,
         'footer="0.3"/><pageSetup orientation="landscape" fitToHeight="0"/></worksheet>')
 
 
-def parts(layout: build_workbook.Layout) -> dict[str, bytes]:
+def parts(layout: build_workbook.Layout, release: str) -> dict[str, bytes]:
     """Every part of the template, in the order the package stores them."""
     problems = layout_problems(layout)
     if problems:
@@ -1088,7 +1365,8 @@ def parts(layout: build_workbook.Layout) -> dict[str, bytes]:
              "xl/metadata.xml": metadata()}
     for index, sheet in enumerate(template_sheets(layout), 1):
         found[f"xl/worksheets/sheet{index}.xml"] = (
-            sheet_xml(home_rows(layout)) if sheet.code_name == "shHome"
+            cover_xml(cover_rows(layout, release)) if sheet.code_name == COVER_SHEET
+            else sheet_xml(home_rows(layout)) if sheet.code_name == "shHome"
             else sheet_xml(demo, DEMO_LAYOUT, demo_sheet(layout).validations))
     return found
 
@@ -1100,7 +1378,7 @@ def last_row(layout: build_workbook.Layout) -> int:
 
 def generate(root: Path) -> bytes:
     """The bytes of KPR_Template.xlsx: the same source always gives the same bytes."""
-    return build_workbook.zip_package(parts(build_workbook.load_layout(root)))
+    return build_workbook.zip_package(parts(build_workbook.load_layout(root), version(root)))
 
 
 def main(argv: Sequence[str] | None = None) -> int:

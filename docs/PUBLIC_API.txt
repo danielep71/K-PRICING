@@ -310,6 +310,16 @@ KPR_UI_Actions	Function	TryBuildDemo
 # SIG	KPR_UI_Actions	Function	TryBuildDemo	Public Function TryBuildDemo(ByVal Qualifier As String, ByRef Book As Workbook, ByRef Report As String) As Boolean
 KPR_UI_Actions	Const	UI_TITLE
 # SIG	KPR_UI_Actions	Const	UI_TITLE	Public Const UI_TITLE As String = "K-PRICING"
+KPR_UI_Cover	Sub	CoverNoticeAfterSave
+# SIG	KPR_UI_Cover	Sub	CoverNoticeAfterSave	Public Sub CoverNoticeAfterSave()
+KPR_UI_Cover	Sub	CoverNoticeBeforeSave
+# SIG	KPR_UI_Cover	Sub	CoverNoticeBeforeSave	Public Sub CoverNoticeBeforeSave()
+KPR_UI_Cover	Function	CoverNoticeShown
+# SIG	KPR_UI_Cover	Function	CoverNoticeShown	Public Function CoverNoticeShown() As Boolean
+KPR_UI_Cover	Sub	OpenOnCover
+# SIG	KPR_UI_Cover	Sub	OpenOnCover	Public Sub OpenOnCover()
+KPR_UI_Cover	Function	RestoreProcedureName
+# SIG	KPR_UI_Cover	Function	RestoreProcedureName	Public Function RestoreProcedureName() As String
 KPR_UI_CommandBars	Sub	InstallToolbar
 # SIG	KPR_UI_CommandBars	Sub	InstallToolbar	Public Sub InstallToolbar()
 KPR_UI_CommandBars	Sub	RemoveToolbar

@@ -195,6 +195,7 @@ The full layout and its rules are in
 | Document | Covers |
 | --- | --- |
 | [`docs/methodology/`](docs/methodology/README.md) | Sources, data contract, calculation and workbook contracts, test cases, test harness, validation plan |
+| [`docs/WEBSITE.md`](docs/WEBSITE.md) | The project website, `docs/index.html`: its files, how GitHub Pages publishes it and how it is kept in step with the repository |
 | [`docs/user-manual/`](docs/user-manual/0.2.0/MANUAL.md) | The manual for the people who receive the workbook, one folder per version: installation under a macro policy, the 22 functions with their arguments, results and error values, the Ribbon and the demo sheet |
 | [`INSTALLATION.md`](INSTALLATION.md) | Opening and enabling the workbook, building it from source, moving source between the repository and Excel, recording an Excel run, upgrades, troubleshooting and removal |
 | [`docs/REPOSITORY_STRUCTURE.md`](docs/REPOSITORY_STRUCTURE.md) | Source layout, reserved paths, dependency direction |

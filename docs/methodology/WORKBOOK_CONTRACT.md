@@ -64,8 +64,9 @@ below says why it is hidden.
 
 | # | Tab name | Code name | Role | Code writes | Content |
 | ---: | --- | --- | --- | --- | --- |
-| 1 | `Home` | `shHome` | Reference | Build only | The build stamp, what the workbook provides and does not cover, how to use it, and a link to every sheet |
-| 2 | `Dates Demo` | `shDatesDemo` | Reference | Build only | A worked example of each of the 22 functions on inputs users may edit, beside Excel's own formulas, with a status per row and a count of the statuses |
+| 1 | `Cover` | `shCover` | Reference | Build only | What the file is, its version, its build and the result of the date demo's checks, with links to Home and Dates Demo; the workbook opens on it |
+| 2 | `Home` | `shHome` | Reference | Build only | The build stamp, what the workbook provides and does not cover, how to use it, and a link to every sheet |
+| 3 | `Dates Demo` | `shDatesDemo` | Reference | Build only | A worked example of each of the 22 functions on inputs users may edit, beside Excel's own formulas, with a status per row and a count of the statuses |
 
 The workbook's 32 `KPR_Dates_*` worksheet functions return their results to
 the cells that call them and write no sheet, so it has no input, parameter,
@@ -91,8 +92,8 @@ the table, and the [navigation](#navigation) and the template follow it.
 ## Layout
 
 Every sheet shares this layout, except a `Test` sheet, which the build
-appends blank to a development workbook, and **Dates Demo**, which has
-[its own columns](#dates-demo):
+appends blank to a development workbook, the [Cover](#cover) and
+**Dates Demo**, which has [its own columns](#dates-demo):
 
 - **Columns:** A and B are margins 4.625 wide, C holds labels and section
   titles (26), D text and values (185.375), E is a margin (4.625), and the
@@ -118,6 +119,47 @@ appends blank to a development workbook, and **Dates Demo**, which has
   unlocked cells ([protection](#protection)).
 - A table that would exceed a worksheet's 1,048,576 rows fails the operation
   before anything is written; it is never truncated.
+
+### Cover
+
+The **Cover** is the first sheet and the one the template is saved on, so the
+workbook opens on it. It holds no input and no data, and it reads with macros
+disabled. It is one landscape screen at 100% zoom, with no gridlines, no row
+or column headings and nothing frozen, on a grid of narrow columns from `C`;
+the columns after the grid are hidden.
+
+- **Macro notice, row 2:** an amber line, named `Cover_Notice`, says that
+  macros are disabled: the sheets can be read and every link works, but the
+  `KPR_Dates_*` functions and the K-PRICING tab need macros.
+  - With macros enabled, `ThisWorkbook`'s `Workbook_Open` hides the row and
+    activates the Cover, even in a file saved on another sheet
+    (`KPR_UI_Cover.OpenOnCover`).
+  - `Workbook_BeforeSave` shows the row again for the save and
+    `Workbook_AfterSave` hides it, so every saved file shows it. A
+    cancelled *Save As*, which raises no `Workbook_AfterSave`, hides it
+    through `Application.OnTime`.
+  - None of them changes `ThisWorkbook.Saved`, so opening asks for no save.
+  - In an add-in, and in a workbook without `Cover_Notice`, they do nothing.
+- **Text block, from row 17:** the label `K-PRICING · VERSION x.y.z`, with
+  the version of `VERSION`; the title; the subtitle; and a scope line, the
+  one place that says what the version provides.
+- **Status block, from row 23:** formulas only, which read the defined names:
+  the version; `build_configuration`, `build_commit` and `build_time`, or
+  *Not built* while the build has not written them; and the date demo's
+  checks, read from `DatesDemo_Checks`: *All n pass*, *FAIL: k of n*, or
+  *Needs macros* while `KPR_Dates_HostDateSystem()` returns `#NAME?`, the
+  functions not running. That function is volatile, so it recalculates at
+  every opening, also in a file Excel saved, whose counts are those of its
+  last calculation.
+- **Links, from row 30:** *Start here: Home* and *Dates Demo*, cell
+  hyperlinks to each sheet's `A1`.
+- **Mosaic:** on the right, cells filled in the template's palette, from
+  white through `#265A99` to `#1F3864`, darkening from left to right and
+  fading out at its edges, so that it opens behind the text block.
+  `tools/gen_workbook_template.py` draws it from a fixed seed; it is fills
+  only, with no picture, shape or external file.
+- **Print:** one landscape page, centred.
+- It carries no organization or person name.
 
 ### Dates Demo
 
@@ -192,7 +234,7 @@ it.
   link to that sheet's cell `A1`.
 - **Every other sheet links back.** Cell `D1`, in the black band, holds the
   link `Home` to Home's cell `A1`. A `Test` sheet is exempt, as in
-  [Layout](#layout).
+  [Layout](#layout); the [Cover](#cover) links to Home from its own links.
 - Links are cell hyperlinks to a location in this workbook: they work while
   the sheet is protected, and need no shape, macro or external address.
 
@@ -200,6 +242,7 @@ it.
 
 | Name | Sheet | Refers to | Written by |
 | --- | --- | --- | --- |
+| `Cover_Notice` | `shCover` | `C2`: the Cover's macro notice | The build |
 | `build_commit` | `shHome` | `D5`: the commit the workbook was built from | The build |
 | `build_time` | `shHome` | `D6`: the commit's committer time | The build |
 | `build_configuration` | `shHome` | `D7`: `production` or `development` | The build |
@@ -229,6 +272,8 @@ in column C: `Commit`, `Commit time` and `Configuration`.
   here with the first sheet that code writes.
 - **Build stamp:** `build_commit`, `build_time` and `build_configuration`, on
   the reference sheet.
+- **Cover notice:** `Cover_Notice`, on the first cell of the Cover's macro
+  notice.
 - **Demo inputs:** the argument names that the formulas of **Dates Demo**
   use, such as `DateIn`, each on its input cell.
 - The build creates every name of the table. Before an operation, the
@@ -405,9 +450,13 @@ records them. It reads:
 {
   "schema_version": 1,
   "sheets": {
+    "shCover": {
+      "protection": {},
+      "output": ["A1:DP58"]
+    },
     "shHome": {
       "protection": {},
-      "output": ["A1:E21"]
+      "output": ["A1:E22"]
     },
     "shDatesDemo": {
       "protection": {},
@@ -463,3 +512,4 @@ compares neither the password nor protection that VBA sets at run time with
 | 2026-11-27 | No sheet is protected unless a decision here says so | Protection is a choice I make per sheet, with its reason; by default users may type anywhere, including the functions on Home | [#16](https://github.com/danielep71/K-PRICING/issues/16) |
 | 2026-11-30 | The Ribbon and the toolbar build the date demo in a new workbook, with VBA that `tools/gen_demo_builder.py` generates from the rows of the template's demo | An add-in's sheets are hidden, and K-PRICING is distributed mainly as an add-in; generating the writer from the template's rows keeps one source, where copying the hidden sheet would carry its Home link and leave the formulas' prefix to Excel | [#59](https://github.com/danielep71/K-PRICING/issues/59) |
 | 2026-12-02 | The menu modules are `KPR_UI_Actions`, `KPR_UI_Ribbon`, `KPR_UI_CommandBars` and `KPR_UI_DemoDates`, and the registration module is `KPR_REGISTER_PUBLIC_UDFS`, all in `src/workbook/`, outside the supported API | They keep the names I use for this layer; `src/modules/` stays the supported facade alone | [#68](https://github.com/danielep71/K-PRICING/issues/68) |
+| 2027-01-01 | The workbook opens on a Cover sheet, first in tab order, of role Reference, with a generated mosaic and a status block of formulas only | A reader who only receives the file needs to see what it is, its version and build, and where to start, even with macros disabled; Home stays the operating guide | [#102](https://github.com/danielep71/K-PRICING/issues/102) |
