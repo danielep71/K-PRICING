@@ -148,7 +148,7 @@ class ScanTest(unittest.TestCase):
     @unittest.skipIf(shutil.which("git") is None, "git is not installed")
     def test_a_production_build_passes(self) -> None:
         with tempfile.TemporaryDirectory(prefix="privacy-") as directory:
-            target = Path(directory) / "Workbook-production.xlsm"
+            target = Path(directory) / "K-PRICING-production.xlsm"
             build_workbook.build(ROOT, "production", target)
             self.assertEqual(privacy.scan_file(target), [])
 

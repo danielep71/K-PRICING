@@ -35,7 +35,7 @@ set "RC=%ERRORLEVEL%"
 echo.
 if "%RC%"=="0" (
     echo DONE: the workbook and the add-in are in test-results\build.
-    echo Opening test-results\build\Workbook-development.xlsm in Excel.
+    echo Opening test-results\build\K-PRICING-development.xlsm in Excel.
 ) else if "%RC%"=="2" (
     echo SKIPPED: this needs Windows with Excel.
 ) else (
@@ -44,5 +44,5 @@ if "%RC%"=="0" (
 echo.
 pause
 rem Last: open the built workbook, only after a build that passed.
-if "%RC%"=="0" start "" "test-results\build\Workbook-development.xlsm"
+if "%RC%"=="0" start "" "test-results\build\K-PRICING-development.xlsm"
 exit /b %RC%

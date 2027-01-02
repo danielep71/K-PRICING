@@ -8,7 +8,8 @@ tools/devbuild/build_workbook.py builds the sheets, code names, defined names
 and stamp of tools/devbuild/workbook.json, that this configuration matches
 docs/methodology/WORKBOOK_CONTRACT.md, that a rebuild is byte-identical,
 from blank sheets and from a synthetic layout template, and that --override
-replaces exactly the modules it names and marks the stamp. The builds of a
+replaces exactly the modules it names and marks the stamp, and that every
+tool, launcher, test and document names a built file as the builder does. The builds of a
 project's own modules and of the template use the template's synthetic build
 configuration (tests/workbook_template.py), not this repository's sheets.
 """
@@ -20,8 +21,10 @@ import hashlib
 import io
 import json
 import random
+import re
 import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -38,8 +41,10 @@ sys.path.insert(0, str(ROOT / "tests"))
 import build_workbook  # noqa: E402
 import check_binaries  # noqa: E402
 import check_excel_run  # noqa: E402
+import excel_run  # noqa: E402
 import export_manifest  # noqa: E402
 import gitfixture  # noqa: E402
+import launcher  # noqa: E402
 import lo_smoke  # noqa: E402
 import vba_project  # noqa: E402
 import workbook_template  # noqa: E402
@@ -1017,7 +1022,7 @@ class AddInBuild(unittest.TestCase):
                 contextlib.redirect_stdout(io.StringIO()) as output:
             self.assertEqual(build_workbook.main(["--root", str(root), "--configuration",
                                                   "production", "--add-in"]), 0)
-            self.assertTrue((root / "test-results/build/Workbook-production.xlam").is_file())
+            self.assertTrue((root / "test-results/build/K-PRICING-production.xlam").is_file())
             self.assertIn("add-in, production", output.getvalue())
             with tempfile.TemporaryDirectory() as temporary:
                 self.assertEqual(build_workbook.main([str(Path(temporary) / "W.xlsm"), "--root",
@@ -1026,6 +1031,71 @@ class AddInBuild(unittest.TestCase):
                                                       str(root)]), 1)
         self.assertIn("an add-in build is written to a .xlam file", output.getvalue())
         self.assertIn("a workbook build is written to a .xlsm file", output.getvalue())
+
+
+class BuiltNameTest(unittest.TestCase):
+    """The name of a built file is the builder's, in every file that reads or names it."""
+
+    # <name>-<configuration>.xlsm or .xlam, as a path, a command or a document writes it.
+    NAMED = re.compile(r"(\w[\w.-]*)-(?:development|production|<configuration>)\.xl[as]m")
+    # A dated record of a past run keeps the name that run had; the changelog is a history.
+    RECORDS = {"docs/methodology/VALIDATION_PLAN.md": ("| `HB-03` |",)}
+    HISTORY = ("CHANGELOG.md",)
+
+    def test_the_default_output_carries_the_project_and_the_configuration(self) -> None:
+        self.assertEqual(build_workbook.built_path("development").as_posix(),
+                         "test-results/build/K-PRICING-development.xlsm")
+        self.assertEqual(build_workbook.built_path("production", add_in=True).as_posix(),
+                         "test-results/build/K-PRICING-production.xlam")
+        self.assertEqual(build_workbook.BUILT_NAME, build_workbook.load_layout(ROOT).title)
+        with git_tree(SYNTHETIC_CONFIG) as root, contextlib.redirect_stdout(io.StringIO()):
+            for configuration in ("development", "production"):
+                for add_in in (False, True):
+                    options = ["--add-in"] if add_in else []
+                    with self.subTest(configuration=configuration, add_in=add_in):
+                        self.assertEqual(build_workbook.main(
+                            ["--root", str(root), "--configuration", configuration,
+                             *options]), 0)
+                        self.assertTrue((root / build_workbook.built_path(
+                            configuration, add_in=add_in)).is_file())
+
+    def test_the_run_and_the_launcher_read_the_builders_files(self) -> None:
+        built = (build_workbook.built_path("development"),
+                 build_workbook.built_path("development", add_in=True))
+        self.assertEqual((excel_run.WORKBOOK, excel_run.ADD_IN), built)
+        self.assertEqual(launcher.BUILT, built)
+
+    def other_names(self, path: str, text: str) -> list[str]:
+        """Each line of a file that names a built file otherwise than the builder does."""
+        return [f"{path}:{number}: {match[0]}"
+                for number, line in enumerate(text.splitlines(), 1)
+                if not line.startswith(self.RECORDS.get(path, ("\0",)))
+                for match in self.NAMED.finditer(line)
+                if match[1] != build_workbook.BUILT_NAME]
+
+    def test_no_tracked_file_names_a_built_file_otherwise(self) -> None:
+        tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], check=True,
+                                 capture_output=True).stdout.decode("utf-8").split("\0")
+        found, named = [], set()
+        for path in filter(None, tracked):
+            if path in self.HISTORY or not (ROOT / path).is_file():
+                continue
+            text = (ROOT / path).read_bytes().decode("utf-8", "replace")
+            if self.NAMED.search(text):
+                named.add(path)
+            found += self.other_names(path, text)
+        self.assertEqual(found, [])
+        self.assertLessEqual({"INSTALLATION.md", "RELEASING.md",
+                              "docs/release/RELEASE_CERTIFICATION.md",
+                              "docs/repo_governance/EXCEL_RUN.md",
+                              "tools/Build-KPR-Workbook.cmd"}, named)
+
+    def test_another_name_is_found_outside_a_dated_record(self) -> None:
+        other = "Book" + "-production.xlam"
+        plan = "docs/methodology/VALIDATION_PLAN.md"
+        self.assertEqual(self.other_names("a.md", f"x\n`{other}`"), [f"a.md:2: {other}"])
+        self.assertEqual(self.other_names(plan, f"| `HB-04` | {other} |"), [f"{plan}:1: {other}"])
+        self.assertEqual(self.other_names(plan, f"| `HB-03` | {other} |"), [])
 
 
 class Manifest(unittest.TestCase):

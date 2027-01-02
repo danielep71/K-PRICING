@@ -222,13 +222,13 @@ on the evidence folder and the workbook, fails on any finding, and prints the
 line the tag message must carry:
 
 ```sh
-python tools/release.py evidence CANDIDATE_SHA --excel-evidence test-results/excel-run --workbook test-results/build/Workbook-development.xlsm
+python tools/release.py evidence CANDIDATE_SHA --excel-evidence test-results/excel-run --workbook test-results/build/K-PRICING-development.xlsm
 ```
 
 When the release ships an add-in, record the Excel run with the development
 add-in, `python tools/devbuild/excel_run.py --add-in`, so that the worksheet
 suites call the functions from another workbook as its users do, and give the
-gate `--workbook test-results/build/Workbook-development.xlam`.
+gate `--workbook test-results/build/K-PRICING-development.xlam`.
 
 For a run of an earlier commit, add `--run-commit RUN_SHA`: the gate then
 checks the evidence against `RUN_SHA` with `--equivalent-to CANDIDATE_SHA`.
@@ -270,7 +270,7 @@ annotated:
 git fetch origin
 git tag -a vX.Y.Z FULL_SHA -F ../tag-message-vX.Y.Z.txt
 git cat-file -t vX.Y.Z        # must print: tag
-python tools/release.py verify vX.Y.Z --default-branch DEFAULT_BRANCH --excel-evidence test-results/excel-run --workbook test-results/build/Workbook-development.xlsm
+python tools/release.py verify vX.Y.Z --default-branch DEFAULT_BRANCH --excel-evidence test-results/excel-run --workbook test-results/build/K-PRICING-development.xlsm
 git push origin vX.Y.Z
 ```
 
@@ -424,8 +424,8 @@ checks stay manual:
   python tools/devbuild/build_workbook.py --configuration production --add-in
   ```
 
-  The SHA-256 of `test-results/build/Workbook-production.xlsm`, or of
-  `Workbook-production.xlam` for an add-in, must equal the attached file's. If they differ, unzip both packages and compare their
+  The SHA-256 of `test-results/build/K-PRICING-production.xlsm`, or of
+  `K-PRICING-production.xlam` for an add-in, must equal the attached file's. If they differ, unzip both packages and compare their
   parts: another platform's zlib can compress the same parts into other
   bytes, but any difference in a part fails the check.
   `tools/check_excel_run.py --require-binding` proves this binding only for

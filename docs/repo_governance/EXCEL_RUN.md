@@ -60,7 +60,7 @@ outcomes, the logs and the host record.
    SHA-256 of the workbook and of every exported file:
 
    ```sh
-   python tools/devbuild/export_manifest.py test-results/build/Workbook-development.xlsm test-results/excel-run
+   python tools/devbuild/export_manifest.py test-results/build/K-PRICING-development.xlsm test-results/excel-run
    ```
 
    It writes `export-manifest.json` in the folder. Do not open or save the
@@ -113,7 +113,7 @@ outcomes, the logs and the host record.
 
    ```sh
    python tools/check_excel_run.py test-results/excel-run --commit <commit> \
-     --workbook test-results/build/Workbook-development.xlsm --require-binding
+     --workbook test-results/build/K-PRICING-development.xlsm --require-binding
    ```
 
    It must end with `Binding: VERIFIED` and `excel-run: PASS`. It prints
@@ -181,7 +181,7 @@ of the run and `--equivalent-to` the full SHA of the commit to certify:
 ```sh
 python tools/check_excel_run.py test-results/excel-run --commit RUN_SHA \
   --equivalent-to CANDIDATE_SHA \
-  --workbook test-results/build/Workbook-development.xlsm --require-binding
+  --workbook test-results/build/K-PRICING-development.xlsm --require-binding
 ```
 
 The evidence and the binding are checked against `RUN_SHA`, as above: the
@@ -225,7 +225,7 @@ comments or layout, when you check it with `--carried-to` in place of
 ```sh
 python tools/check_excel_run.py test-results/excel-run --commit RUN_SHA \
   --carried-to CANDIDATE_SHA \
-  --workbook test-results/build/Workbook-development.xlsm --require-binding
+  --workbook test-results/build/K-PRICING-development.xlsm --require-binding
 ```
 
 The evidence and the binding are checked against `RUN_SHA`, and every run

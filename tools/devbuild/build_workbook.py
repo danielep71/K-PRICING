@@ -4,8 +4,8 @@
 Usage: python tools/devbuild/build_workbook.py [--configuration NAME] [--override DIR]
        [--add-in] [OUTPUT]
 Default: the development configuration, written to
-test-results/build/Workbook-development.xlsm, which Git ignores; with
---add-in, to test-results/build/Workbook-<configuration>.xlam.
+test-results/build/K-PRICING-development.xlsm, which Git ignores; with
+--add-in, to test-results/build/K-PRICING-<configuration>.xlam.
 
 With --add-in the package is an add-in (.xlam), which Excel opens with its
 sheets hidden and ThisWorkbook.IsAddin True. It differs from the workbook of
@@ -103,6 +103,11 @@ CUSTOM_UI_PART = "customUI/customUI14.xml"
 RIBBON_TYPE = "http://schemas.microsoft.com/office/2007/relationships/ui/extensibility"
 CLASS_HOME = "src/classes"
 DEVELOPMENT = "development"
+# What a build writes by default, <BUILT_NAME>-<configuration>.xlsm or .xlam, so that the
+# file says which project it is wherever it is copied. tests/test_devbuild.py keeps the
+# tools, the Windows launchers and the docs that name a built file on this name.
+BUILD_FOLDER = Path("test-results") / "build"
+BUILT_NAME = "K-PRICING"
 # Sheet roles of the workbook contract; Test sheets exist only in a development build.
 ROLES = ("Reference", "Input", "Parameter", "Output", "Diagnostics", "Test")
 TEST_ROLE = "Test"
@@ -1045,11 +1050,17 @@ def build(root: Path, configuration: str, target: Path, *,
     return result
 
 
+def built_path(configuration: str, *, add_in: bool = False) -> Path:
+    """The file a build of the configuration writes by default, relative to the checkout."""
+    suffix = ADD_IN_SUFFIX if add_in else WORKBOOK_SUFFIX
+    return BUILD_FOLDER / f"{BUILT_NAME}-{configuration}{suffix}"
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("output", nargs="?", type=Path,
                         help="the .xlsm, or with --add-in the .xlam, to write (default: "
-                             "test-results/build/Workbook-<configuration>.xlsm or .xlam)")
+                             "test-results/build/K-PRICING-<configuration>.xlsm or .xlam)")
     parser.add_argument("--add-in", action="store_true",
                         help="build an Excel add-in (.xlam) instead of a macro-enabled workbook")
     parser.add_argument("--configuration", default="development",
@@ -1061,8 +1072,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     root = args.root.resolve()
     suffix = ADD_IN_SUFFIX if args.add_in else WORKBOOK_SUFFIX
-    target = args.output or root / "test-results" / "build" / \
-        f"Workbook-{args.configuration}{suffix}"
+    target = args.output or root / built_path(args.configuration, add_in=args.add_in)
     if target.suffix.lower() != suffix:
         print(f"FAIL: {target}: a{'n add-in' if args.add_in else ' workbook'} build is written "
               f"to a {suffix} file")

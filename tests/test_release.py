@@ -265,7 +265,7 @@ class ReleaseTest(unittest.TestCase):
         (folder / "exported").mkdir(parents=True)
         (folder / "host.txt").write_text("operator=Fixture\n", encoding="utf-8")
         (folder / "exported" / "MExample.bas").write_bytes(b"Option Explicit\r\n")
-        workbook = self.root.parent / "Workbook-development.xlsm"
+        workbook = self.root.parent / "K-PRICING-development.xlsm"
         workbook.write_bytes(b"workbook")
         return folder, workbook
 
@@ -369,7 +369,7 @@ class ExcelGateTest(unittest.TestCase):
         (self.folder / "exported").mkdir(parents=True)
         (self.folder / "host.txt").write_bytes(b"outcome=PASS\n")
         (self.folder / "exported" / "MExample.bas").write_bytes(b"Option Explicit\r\n")
-        self.workbook = self.base / "Workbook-development.xlsm"
+        self.workbook = self.base / "K-PRICING-development.xlsm"
         self.workbook.write_bytes(b"workbook")
 
     def commit(self, text: str) -> None:

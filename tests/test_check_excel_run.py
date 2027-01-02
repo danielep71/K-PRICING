@@ -375,7 +375,7 @@ class RebuildTest(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.root, cls.commit = make_repository(with_form=False)
         cls.temporary = tempfile.TemporaryDirectory(prefix="excel-run-built-")
-        cls.workbook = Path(cls.temporary.name) / "Workbook-development.xlsm"
+        cls.workbook = Path(cls.temporary.name) / "K-PRICING-development.xlsm"
         built = build_workbook.build(cls.root, "development", cls.workbook)
         assert built.clean and built.commit == cls.commit, built
 
@@ -443,7 +443,7 @@ class RebuildTest(unittest.TestCase):
                             for item in result.findings), result.findings)
 
     def test_an_add_in_is_rebuilt_as_an_add_in(self) -> None:
-        add_in = Path(self.temporary.name) / "Workbook-development.xlam"
+        add_in = Path(self.temporary.name) / "K-PRICING-development.xlam"
         build_workbook.build(self.root, "development", add_in, add_in=True)
         result = self.checked(add_in)
         self.assertEqual((result.findings, result.binding), ([], "VERIFIED"))
@@ -488,7 +488,7 @@ class RebuildTest(unittest.TestCase):
         folder.mkdir()
         harness = self.root / POLICY.harness
         (folder / harness.name).write_bytes(harness.read_bytes())
-        workbook = Path(self.temporary.name) / "Workbook-overridden.xlsm"
+        workbook = Path(self.temporary.name) / "K-PRICING-overridden.xlsm"
         built = build_workbook.build(self.root, "development", workbook, override=folder)
         stamp = build_workbook.commit_stamp(built)
 

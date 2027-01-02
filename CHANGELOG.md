@@ -219,6 +219,12 @@ Use only the categories an entry needs.
 
 ### Changed
 
+- A build is named after the project: `tools/devbuild/build_workbook.py` writes
+  `test-results/build/K-PRICING-<configuration>.xlsm`, or `.xlam` with `--add-in`,
+  where it wrote `Workbook-<configuration>`. A script or shortcut of yours that
+  opens the old name needs the new one; a file of the old name that an earlier build
+  left there is no longer updated, and can be deleted
+  ([#129](https://github.com/danielep71/K-PRICING/issues/129)).
 - Dependabot's version updates of the GitHub Actions and the Python tools
   now open against the active release branch, `release/0.3.0`, as the
   [pull request rules](docs/repo_governance/PULL_REQUESTS.md) require; the
