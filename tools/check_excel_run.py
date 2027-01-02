@@ -249,6 +249,8 @@ VB_OBJECT_ERROR = -2147221504
 TEST_FAILED = re.compile(r"^\s*Public Const ERR_TEST_FAILED\s+As Long = "
                          r"(?:vbObjectError \+ (\d+)|&H([0-9A-F]{8}))\b", re.M | re.I)
 RECORD = re.compile(r"^([A-Z_]+)=(.*)$")
+# The duration in a CERTIFICATION record, as TEST_Harness.SecondsSince writes it.
+SECONDS = re.compile(r"[0-9]+\.[0-9]")
 CONSTANT = re.compile(r"^\s*Private Const (\w+)\s+As Long = (\d+)\b", re.M)
 PROCEDURE = re.compile(r"^(?:Public|Private) Sub (\w+)\(.*?^End Sub$", re.M | re.S)
 BEGIN_CASE = re.compile(r'TEST_Harness\.BeginCase "([^"]+)"')
@@ -440,6 +442,9 @@ class Evidence:
     binding_notes: list[str] = field(default_factory=list)
     accuracy: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    # How long each suite's certification took, in seconds, in run order; None when its
+    # log does not say, as in a run of a commit whose harness did not record it.
+    durations: dict[str, float | None] = field(default_factory=dict)
     equivalence: str = ""
     # With --carried-to: the report's "Carried from" line, derived on each check.
     carried: str = ""
@@ -964,7 +969,9 @@ def check_certification(folder: Path, failed: int | None, evidence: Evidence,
                         name: str, modes: Sequence[str], filename: str) -> None:
     """The certification log ``filename`` of the suite called ``name`` holds CERTIFY,
     one MODE record per mode in order, each ending as it must, and
-    CERTIFICATION=PASS: written before anything was raised."""
+    CERTIFICATION=PASS: written before anything was raised. The ``seconds`` of the last
+    record are kept for the report and judge nothing: a log without them passes too."""
+    evidence.durations[name] = None
     records = read_log(folder / filename, evidence.findings)
     if not records:
         return
@@ -975,6 +982,8 @@ def check_certification(folder: Path, failed: int | None, evidence: Evidence,
     expected = certification_plan(failed, name, modes)
     for record, (key, fields) in zip(records[1:], expected, strict=False):
         actual = {record.key: record.value, **record.fields}
+        if key == "CERTIFICATION" and SECONDS.fullmatch(actual.get("seconds", "")):
+            evidence.durations[name] = float(actual.pop("seconds"))
         if record.key != key or actual != fields:
             evidence.findings.append(f"{filename}:{record.line}: {record.key}="
                                      f"{record.value} with {record.fields}, expected {fields}")
@@ -1539,6 +1548,21 @@ def check(root: Path, commit: str, folder: Path, workbook: Path | None = None,
     return evidence
 
 
+def duration_lines(durations: dict[str, float | None]) -> list[str]:
+    """How long each suite took, slowest first, then the total; the suites whose logs hold
+    no duration come last, and the total says that it leaves them out."""
+    timed = {name: seconds for name, seconds in durations.items() if seconds is not None}
+    if not timed:
+        return ["Suite durations: not recorded"]
+    untimed = [name for name in durations if name not in timed]
+    lines = ["Suite durations, slowest first (information only):"]
+    lines += [f"  {name} {seconds:.1f} s"
+              for name, seconds in sorted(timed.items(), key=lambda item: -item[1])]
+    lines += [f"  {name} not recorded" for name in untimed]
+    left_out = f", without {len(untimed)} not recorded" if untimed else ""
+    return [*lines, f"Suites total: {sum(timed.values()):.1f} s{left_out}"]
+
+
 def report(commit: str, evidence: Evidence, equivalent_to: str | None = None) -> str:
     """The report; ``equivalent_to`` is the commit to certify with --equivalent-to or
     --carried-to, whichever was given."""
@@ -1561,6 +1585,7 @@ def report(commit: str, evidence: Evidence, equivalent_to: str | None = None) ->
              f"Outcome: {evidence.host.get('outcome', '')}",
              "Imported components (Git blob ids at the commit):"]
     lines += [f"  {name} {blob}" for name, blob in sorted(evidence.hashes.items())]
+    lines += duration_lines(evidence.durations)
     lines += [f"Note: {note}" for note in evidence.notes]
     lines += [f"Accuracy: {line}" for line in evidence.accuracy]
     notes = f" ({'; '.join(evidence.binding_notes)})" if evidence.binding_notes else ""

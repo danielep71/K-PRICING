@@ -253,6 +253,13 @@ Use only the categories an entry needs.
   `automation_security_set`, which `tools/check_excel_run.py` reports and
   checks; evidence without the field stays valid
   ([#99](https://github.com/danielep71/K-PRICING/issues/99)).
+- The report of an Excel run lists how long each suite took, slowest first,
+  with the total, and, when `tools/devbuild/excel_run.py` records the run, how
+  long Excel took to exit after `Quit` and how long the evidence check took.
+  The command says when that check starts. The harness writes the duration in
+  the new field `seconds` of each certification log; evidence without the
+  field stays valid, and the times never change an outcome
+  ([#130](https://github.com/danielep71/K-PRICING/issues/130)).
 
 ## [0.2.0] - 2026-12-18
 

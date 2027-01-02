@@ -347,7 +347,12 @@ commit can be compared line by line, apart from `started` and
 | --- | --- |
 | `CERTIFY=<suite>` | `started` |
 | `MODE=<mode>` | One per mode, in run order: `expected` (`PASS` or `FAIL`), `error` (the number that reached the caller, `0` for none), `result` (`PASS`, `FAIL`, or `NONE` when the run wrote no `RESULT`), `completeness` (`COMPLETE`, `INCOMPLETE` or `NONE`), `status` (`PASS` when the run ended as its mode requires) |
-| `CERTIFICATION=PASS` or `FAIL` | `suite`, `completeness` (`COMPLETE` when every run that must pass was complete), `modes`, `failures` |
+| `CERTIFICATION=PASS` or `FAIL` | `suite`, `completeness` (`COMPLETE` when every run that must pass was complete), `modes`, `failures`, `seconds` (how long the certification took, from `BeginCertification` to `EndCertification`, with one decimal) |
+
+`seconds` is information only: no threshold applies to it, and it changes no
+verdict. The evidence check lists it for each suite, slowest first, and also
+accepts a log without it, because a commit before the field was added writes
+none.
 
 ## Results
 

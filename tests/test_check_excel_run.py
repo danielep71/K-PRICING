@@ -792,6 +792,42 @@ class EvidenceTest(unittest.TestCase):
             (folder / log).write_bytes(text + text)
         self.assertFinding(repeated, "after CERTIFICATION (more than one certification?)")
 
+    def test_durations_are_reported_and_judge_nothing(self) -> None:
+        log = POLICY.certification
+
+        def timed(text: str) -> Callable[[Path], None]:
+            return edit(log, "modes=3; failures=0", f"modes=3; failures=0; seconds={text}")
+
+        for text, expected in (("12.0", 12.0), ("99999.9", 99999.9)):
+            with self.subTest(seconds=text), evidence(timed(text)) as folder:
+                found = check_excel_run.check(ROOT, COMMIT, folder)
+                self.assertEqual(found.findings, [])
+                self.assertEqual(found.durations["examples"], expected)
+                self.assertIn(f"  examples {text} s",
+                              check_excel_run.report(COMMIT, found).splitlines())
+        # A log without them is still evidence: a commit before the field writes none.
+        with evidence() as folder:
+            found = check_excel_run.check(ROOT, COMMIT, folder)
+        self.assertEqual(found.findings, [])
+        self.assertEqual(set(found.durations.values()), {None})
+        self.assertEqual(list(found.durations), ["examples",
+                                                 *(item.name for item in POLICY.project_suites)])
+        self.assertIn("Suite durations: not recorded",
+                      check_excel_run.report(COMMIT, found).splitlines())
+        # What the harness never writes is no duration, as any other unknown field.
+        for text in ("fast", "1,5", "-1.0", "5"):
+            with self.subTest(seconds=text):
+                self.assertFinding(timed(text), "CERTIFICATION=PASS")
+
+    def test_durations_are_listed_slowest_first_with_their_total(self) -> None:
+        self.assertEqual(check_excel_run.duration_lines({"a": 1.5, "b": 20.0, "c": 0.3}),
+                         ["Suite durations, slowest first (information only):", "  b 20.0 s",
+                          "  a 1.5 s", "  c 0.3 s", "Suites total: 21.8 s"])
+        self.assertEqual(check_excel_run.duration_lines({"a": None, "b": 2.0})[1:],
+                         ["  b 2.0 s", "  a not recorded",
+                          "Suites total: 2.0 s, without 1 not recorded"])
+        self.assertEqual(check_excel_run.duration_lines({}), ["Suite durations: not recorded"])
+
     def test_the_harness_must_define_its_failure_number(self) -> None:
         harness = (SOURCE / POLICY.harness).read_bytes().replace(b"\r\n", b"\n")
         without = re.sub(rb"^\s*Public Const ERR_TEST_FAILED\b.*$", b"", harness, flags=re.M)
