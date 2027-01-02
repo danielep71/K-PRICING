@@ -79,7 +79,6 @@ import os
 import shutil
 import subprocess
 import sys
-import time
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
@@ -302,14 +301,8 @@ def exit_line(seconds: float | None) -> str:
     return f"Excel exit after Quit: {'not recorded' if seconds is None else f'{seconds:.1f} s'}"
 
 
-def check_line(seconds: float) -> str:
-    """The line that says how long the evidence check took."""
-    return f"Evidence check: {seconds:.1f} s"
-
-
 def with_host_lines(report: str, added: Sequence[str]) -> str:
-    """The report, with what the command saw of Excel's end and of its own check after
-    its Outcome line."""
+    """The report, with what the command saw of Excel's end after its Outcome line."""
     lines = report.splitlines()
     at = next((index + 1 for index, line in enumerate(lines) if line.startswith("Outcome: ")),
               len(lines))
@@ -663,14 +656,11 @@ def record(root: Path, folder: Path, timeout: int, enable_timeout: int = 300,
     print("checking the evidence: it rebuilds the commit and compares the "
           f"{'add-in' if add_in else 'workbook'}, and prints nothing until it ends ...",
           flush=True)
-    started = time.perf_counter()
     evidence = check_excel_run.check(root, built.commit, folder, workbook, require_binding=True)
-    checked = check_line(time.perf_counter() - started)
-    print(checked)
     report = check_excel_run.report(built.commit, evidence)
     print(report)
     saved = folder.parent / f"{folder.name}-report.txt"
-    saved.write_text(with_host_lines(report, [*quit_lines, checked]) + "\n", encoding="utf-8")
+    saved.write_text(with_host_lines(report, quit_lines) + "\n", encoding="utf-8")
     print(f"report saved to {saved}")
     return 1 if evidence.findings else 0
 

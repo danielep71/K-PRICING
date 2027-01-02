@@ -412,7 +412,12 @@ class RebuildTest(unittest.TestCase):
         self.assertEqual(result.binding, "VERIFIED")
         self.assertIn("byte-identical", " ".join(result.binding_notes))
         self.assertEqual(set(result.hashes), set(components(self.root, self.commit)))
-        self.assertIn("Binding: VERIFIED", check_excel_run.report(self.commit, result))
+        report = check_excel_run.report(self.commit, result)
+        self.assertIn("Binding: VERIFIED", report)
+        # Every phase of the check ran, and the report times each one.
+        self.assertEqual(set(result.phases), set(check_excel_run.PHASES))
+        for phase in check_excel_run.PHASES:
+            self.assertRegex(report, rf"(?m)^  {re.escape(phase)} [0-9]+\.[0-9] s$")
 
     def repacked(self, name: str, change: Callable[[str, bytes], bytes] = lambda _, data: data,
                  **options: Any) -> Path:
@@ -827,6 +832,19 @@ class EvidenceTest(unittest.TestCase):
                          ["  b 2.0 s", "  a not recorded",
                           "Suites total: 2.0 s, without 1 not recorded"])
         self.assertEqual(check_excel_run.duration_lines({}), ["Suite durations: not recorded"])
+
+    def test_the_phases_of_the_check_add_up_to_its_time(self) -> None:
+        with mock.patch("check_excel_run.time.perf_counter",
+                        side_effect=[10.0, 11.0, 15.0, 15.5]):
+            watch = check_excel_run.Stopwatch()
+            for phase in (check_excel_run.OTHER, check_excel_run.BUILD, check_excel_run.OTHER):
+                watch.lap(phase)
+        self.assertEqual(watch.laps, {check_excel_run.OTHER: 1.5, check_excel_run.BUILD: 4.0})
+        # In run order, whatever the order they were first timed in.
+        self.assertEqual(check_excel_run.phase_lines(watch.laps),
+                         ["Evidence check: 5.5 s (information only)",
+                          f"  {check_excel_run.BUILD} 4.0 s", f"  {check_excel_run.OTHER} 1.5 s"])
+        self.assertEqual(check_excel_run.phase_lines({}), [])
 
     def test_the_harness_must_define_its_failure_number(self) -> None:
         harness = (SOURCE / POLICY.harness).read_bytes().replace(b"\r\n", b"\n")
