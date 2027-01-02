@@ -4,6 +4,7 @@
 Subcommands, all read-only apart from the files that bundle writes:
 
 - verify TAG --default-branch BRANCH [--excel-evidence DIR --workbook FILE]
+  [--attached FILE ...]
   Fails unless:
   - TAG is vX.Y.Z and annotated;
   - X.Y.Z is the newest dated release of CHANGELOG.md and the content of
@@ -24,8 +25,12 @@ Subcommands, all read-only apart from the files that bundle writes:
   recorded on. With --excel-evidence and --workbook, on that machine before
   the tag is pushed, the message must declare the evidence, and the gate of
   the evidence subcommand must pass for the tag's commit and the declared run
-  commit, with the declared digest.
+  commit, with the declared digest. With --attached, each FILE must be a
+  production build of the tag's commit, as for the evidence subcommand; it
+  needs no Excel evidence, so it also checks the files downloaded from a
+  published release.
 - evidence COMMIT --excel-evidence DIR --workbook FILE [--run-commit SHA]
+  [--attached FILE ...]
   The Excel evidence gate, run before tagging. It runs the checks of
   tools/check_excel_run.py with --require-binding on the evidence folder DIR
   and the workbook FILE, in process: against COMMIT, or against SHA, the
@@ -40,6 +45,16 @@ Subcommands, all read-only apart from the files that bundle writes:
   "<sha256 of FILE>  workbook", each line ending in a line feed. The same
   files give the same digest wherever they are; the workbook's name does not
   count.
+  Each --attached FILE is a workbook (.xlsm) or an add-in (.xlam) that the
+  release attaches. It must name COMMIT in its build stamp and hold the parts
+  of the production build of COMMIT, which the command makes again in a
+  temporary worktree, in the same order and byte for byte once decompressed;
+  COMMIT is the candidate, also with --run-commit. Run it from a checkout of
+  COMMIT, whose builder it uses. One line gives the SHA-256 of each FILE, for
+  the certification record. The files are not in the evidence digest: the
+  same commit gives the same parts, so anyone can check them again. They need
+  no Excel run of their own: the Excel run covers the sources of COMMIT, and
+  a production build holds those sources without the test modules and sheets.
 - integrity --repository OWNER/NAME --sha SHA
   Fails unless the check run Repository integrity succeeded on SHA. It reads
   the check runs through the GitHub CLI.
@@ -77,8 +92,8 @@ Subcommands, all read-only apart from the files that bundle writes:
   is copied to a temporary file, removed afterwards, for gh attestation.
 
 Standard library only, apart from git, and gh for integrity and
-verify-published. The Excel evidence gate imports tools/check_excel_run.py
-only when evidence is given.
+verify-published. tools/check_excel_run.py is imported only when Excel
+evidence or an attached file is given.
 """
 
 from __future__ import annotations
@@ -361,6 +376,26 @@ def excel_gate(root: Path, candidate: str, folder: Path, workbook: Path,
     return gate
 
 
+def attached_files(root: Path, commit: str, files: Sequence[Path]
+                   ) -> tuple[list[str], list[str]]:
+    """Each file that the release attaches against the commit's production build:
+    the lines to print for those that hold its parts, and the problems of the
+    others."""
+    if not files:
+        return [], []
+    # Imported here, as in excel_gate: the Release workflow gives no file.
+    import check_excel_run
+
+    try:
+        commit = commit_of(root, commit)
+    except ReleaseError as error:
+        return [], [f"cannot check the attached files: {error}"]
+    found = [check_excel_run.check_attached(root, commit, path) for path in files]
+    return ([f"Attached file: {item.name}, SHA-256 {item.digest}, {item.match}"
+             for item in found if not item.finding],
+            [f"attached file {item.finding}" for item in found if item.finding])
+
+
 def gh_output(runner: Runner, *args: str) -> bytes:
     """The standard output of gh args; a ReleaseError with its last error line."""
     completed = runner(args)
@@ -630,6 +665,12 @@ def asset_record(value: str) -> tuple[str, str]:
     return name, digest.lower()
 
 
+def attached_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--attached", type=Path, action="append", default=[], metavar="FILE",
+                        help="a workbook or an add-in the release attaches, checked against "
+                             "the commit's production build; repeat it for each file")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--root", type=Path, default=ROOT)
@@ -642,6 +683,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                             "declaration on the machine that holds it; needs --workbook")
     check.add_argument("--workbook", type=Path, metavar="FILE",
                        help="the workbook of that run; needs --excel-evidence")
+    attached_option(check)
     gate = commands.add_parser("evidence", help="check Excel evidence for a commit and print "
                                                 "the tag message line")
     gate.add_argument("commit", help="the candidate commit")
@@ -652,6 +694,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     gate.add_argument("--run-commit", metavar="SHA",
                       help="the commit the workbook was built from, when it is not the "
                            "candidate; every run input must be identical at both")
+    attached_option(gate)
     runs = commands.add_parser("integrity", help="require a successful Repository integrity")
     runs.add_argument("--repository", required=True)
     runs.add_argument("--sha", required=True)
@@ -675,7 +718,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("verify: --excel-evidence and --workbook go together")
     if args.command == "evidence":
         return evidence_main(root, args.commit, args.excel_evidence, args.workbook,
-                             args.run_commit)
+                             args.run_commit, attached=args.attached)
     if args.command == "verify-published":
         facts = verify_published(args.repository, args.tag, args.milestone, dict(args.asset),
                                  run_gh)
@@ -696,6 +739,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                  if args.command == "verify" and args.excel_evidence is not None else None)
         problems = (verify(root, args.tag, args.default_branch, given)
                     if args.command == "verify" else integrity(args.repository, args.sha))
+        if args.command == "verify" and args.attached:
+            lines, unbound = attached_files(root, f"refs/tags/{args.tag}", args.attached)
+            problems += unbound
+            for line in lines:
+                print(line)
     except ReleaseError as error:
         problems = [str(error)]
     for problem in problems:
@@ -708,17 +756,21 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def evidence_main(root: Path, commit: str, folder: Path, workbook: Path, run: str | None,
-                  checker: Checker | None = None) -> int:
-    """The evidence subcommand: the report, any failure, then the digest and the
-    tag message line."""
+                  checker: Checker | None = None, attached: Sequence[Path] = ()) -> int:
+    """The evidence subcommand: the report, the attached files, any failure, then
+    the digest and the tag message line."""
     try:
         gate = excel_gate(root, commit, folder, workbook, run, checker)
+        lines, unbound = attached_files(root, gate.candidate, attached)
     except ReleaseError as error:
         print(f"FAIL: {error}")
         print(f"release-evidence: FAIL ({commit})")
         return 2
     if gate.report:
         print(gate.report)
+    for line in lines:
+        print(line)
+    gate.problems += unbound
     for problem in gate.problems:
         print(f"FAIL: {problem}")
     if not gate.problems:

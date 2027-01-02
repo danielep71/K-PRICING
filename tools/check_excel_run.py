@@ -151,6 +151,7 @@ import re
 import sys
 import tempfile
 import zipfile
+import zlib
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -225,6 +226,8 @@ EXCEL_BUILD = re.compile(r"^\d+\.\d+ build \d+$")
 # demand the modules the run called. Accepted only with identity by rebuild.
 COMPILE_ON_DEMAND = "ON_DEMAND"
 REBUILT_CONFIGURATION = "development"
+# What a release attaches, which tools/release.py binds to the candidate.
+RELEASED_CONFIGURATION = "production"
 # What tools/check_accuracy.py reads of a commit to measure its contracts.
 CASE_PATHS = ("docs/methodology", "tests/fixtures", "tests/expected",
               check_accuracy.REGISTRY.parent.as_posix())
@@ -1050,6 +1053,33 @@ def load_manifest(path: Path) -> tuple[str, dict[str, str]]:
     return str(data["workbook"]["sha256"]).lower(), files
 
 
+class RebuildError(Exception):
+    """The commit cannot be checked out or built; the message says why."""
+
+
+def rebuild(root: Path, commit: str, configuration: str, *, add_in: bool) -> bytes:
+    """The package this checkout's builder writes for the commit, from a temporary
+    worktree of it that is removed again."""
+    with tempfile.TemporaryDirectory(prefix="excel-run-rebuild-") as temporary:
+        tree = Path(temporary) / "tree"
+        target = Path(temporary) / ("rebuilt" + (build_workbook.ADD_IN_SUFFIX if add_in
+                                                 else build_workbook.WORKBOOK_SUFFIX))
+        try:
+            git(root, "worktree", "add", "--detach", "--quiet", str(tree), commit)
+        except RuntimeError as error:
+            raise RebuildError(f"cannot check out {commit[:12]} to rebuild it: {error}") from error
+        try:
+            build_workbook.build(tree, configuration, target, add_in=add_in)
+            return target.read_bytes()
+        except (build_workbook.BuildError, ValueError, OSError, RuntimeError) as error:
+            raise RebuildError(f"cannot rebuild {commit[:12]}: {error}") from error
+        finally:
+            try:
+                git(root, "worktree", "remove", "--force", str(tree))
+            except RuntimeError:
+                pass
+
+
 def check_rebuild(root: Path, commit: str, workbook: Path, evidence: Evidence) -> None:
     """Source identity without an export: the workbook equals a fresh build of the commit."""
     for name, data in sorted(components(root, commit).items()):
@@ -1064,25 +1094,11 @@ def check_rebuild(root: Path, commit: str, workbook: Path, evidence: Evidence) -
         return
     add_in = workbook.suffix.lower() == build_workbook.ADD_IN_SUFFIX
     kind = f"{REBUILT_CONFIGURATION} add-in" if add_in else REBUILT_CONFIGURATION
-    with tempfile.TemporaryDirectory(prefix="excel-run-rebuild-") as temporary:
-        tree = Path(temporary) / "tree"
-        target = Path(temporary) / ("rebuilt" + workbook.suffix.lower())
-        try:
-            git(root, "worktree", "add", "--detach", "--quiet", str(tree), commit)
-        except RuntimeError as error:
-            evidence.findings.append(f"cannot check out {commit[:12]} to rebuild it: {error}")
-            return
-        try:
-            build_workbook.build(tree, REBUILT_CONFIGURATION, target, add_in=add_in)
-            rebuilt = target.read_bytes()
-        except (build_workbook.BuildError, ValueError, OSError, RuntimeError) as error:
-            evidence.findings.append(f"cannot rebuild {commit[:12]}: {error}")
-            return
-        finally:
-            try:
-                git(root, "worktree", "remove", "--force", str(tree))
-            except RuntimeError:
-                pass
+    try:
+        rebuilt = rebuild(root, commit, REBUILT_CONFIGURATION, add_in=add_in)
+    except RebuildError as error:
+        evidence.findings.append(str(error))
+        return
     try:
         actual = package_parts(workbook.read_bytes())
     except (zipfile.BadZipFile, OSError, ValueError) as error:
@@ -1097,6 +1113,57 @@ def check_rebuild(root: Path, commit: str, workbook: Path, evidence: Evidence) -
     evidence.binding = "VERIFIED"
     evidence.binding_notes.append(f"workbook parts byte-identical to the "
                                   f"{kind} build of {commit[:12]}; no export needed")
+
+
+@dataclass(frozen=True)
+class Attached:
+    """A workbook or an add-in that a release attaches, compared with the commit's
+    production build."""
+
+    name: str
+    digest: str = ""
+    # How it equals the build, or why it is not bound to the commit: one of the two.
+    match: str = ""
+    finding: str = ""
+
+
+def check_attached(root: Path, commit: str, workbook: Path) -> Attached:
+    """Whether the file holds the parts of the commit's production build, of the
+    workbook for a .xlsm and of the add-in for a .xlam, in the same order and byte
+    for byte once decompressed, as check_rebuild compares a development build. Its
+    build stamp is read first, so that a build of another commit is named as one."""
+    name = workbook.name
+    suffix = workbook.suffix.lower()
+    if suffix not in (build_workbook.WORKBOOK_SUFFIX, build_workbook.ADD_IN_SUFFIX):
+        return Attached(name, finding=f"{name}: not a {build_workbook.WORKBOOK_SUFFIX} or "
+                                      f"{build_workbook.ADD_IN_SUFFIX} file")
+    add_in = suffix == build_workbook.ADD_IN_SUFFIX
+    kind = f"{RELEASED_CONFIGURATION} {'add-in' if add_in else 'workbook'} build"
+    stamp_cell = stamp_name(root, commit)
+    if stamp_cell is None:
+        return Attached(name, finding=f"{BUILD_CONFIG} at {commit[:12]} names no commit stamp")
+    try:
+        data = workbook.read_bytes()
+        actual = package_parts(data)
+        stamp = read_stamp(workbook, stamp_cell)
+    except (OSError, KeyError, ValueError, IndexError, RuntimeError, zipfile.BadZipFile,
+            zlib.error, ElementTree.ParseError) as error:
+        return Attached(name, finding=f"{name}: not a readable workbook package: {error}")
+    digest = sha256(data)
+    if stamp != commit:
+        return Attached(name, digest, finding=f"{name}: build stamp {stamp_cell} is {stamp!r}, "
+                                              f"expected {commit} from a clean build")
+    try:
+        rebuilt = rebuild(root, commit, RELEASED_CONFIGURATION, add_in=add_in)
+    except RebuildError as error:
+        return Attached(name, digest, finding=f"{name}: {error}")
+    difference = parts_difference(actual, package_parts(rebuilt))
+    if difference:
+        return Attached(name, digest, finding=f"{name}: {difference} the {kind} of "
+                                              f"{commit[:12]}: it was changed after the build, "
+                                              "or is another build")
+    how = "identical to" if data == rebuilt else "every part identical to"
+    return Attached(name, digest, match=f"{how} the {kind} of {commit}")
 
 
 def stamp_name(root: Path, commit: str) -> str | None:
