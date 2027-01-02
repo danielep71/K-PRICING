@@ -216,6 +216,11 @@ Use only the categories an entry needs.
 - The workbook opens on a `Cover` sheet: version, build stamp, the date demo's checks and links,
   readable with macros disabled, beside a generated mosaic; with macros enabled its notice is
   hidden, and every saved file shows it ([#102](https://github.com/danielep71/K-PRICING/issues/102)).
+- From v0.3.0 on, a release attaches the production workbook, `K-PRICING-X.Y.Z.xlsm`, beside the
+  add-in, `K-PRICING-X.Y.Z.xlam`: someone who only wants to look at a release opens its pages and
+  its demo without installing anything. [RELEASING.md](RELEASING.md#released-files), the release
+  certification and the installation guide describe both files
+  ([#103](https://github.com/danielep71/K-PRICING/issues/103)).
 - `tools/release.py evidence` and `verify` take `--attached FILE`, once for each workbook or
   add-in that a release attaches: each must name the release's commit in its build stamp and hold
   the parts of its production build, which the command makes again and compares, and its SHA-256 is
