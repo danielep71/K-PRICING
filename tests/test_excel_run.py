@@ -202,10 +202,22 @@ class HostRecordTest(unittest.TestCase):
 
     def test_the_report_holds_how_excel_ended_after_the_outcome(self) -> None:
         report = "Candidate commit: abc\nOutcome: PASS\nBinding: VERIFIED\nexcel-run: PASS"
-        self.assertEqual(excel_run.with_quit(report, "STOPPED").splitlines(),
+        added = [excel_run.quit_line("STOPPED"), excel_run.exit_line(30.2),
+                 excel_run.check_line(41.26)]
+        self.assertEqual(excel_run.with_host_lines(report, added).splitlines(),
                          ["Candidate commit: abc", "Outcome: PASS",
-                          excel_run.quit_line("STOPPED"), "Binding: VERIFIED",
-                          "excel-run: PASS"])
+                          excel_run.quit_line("STOPPED"), "Excel exit after Quit: 30.2 s",
+                          "Evidence check: 41.3 s", "Binding: VERIFIED", "excel-run: PASS"])
+
+    def test_the_time_of_the_exit_comes_from_what_the_script_prints(self) -> None:
+        for printed, expected in (("EXCEL-QUIT-SECONDS=2.3\r\n", 2.3),
+                                  ("EXCEL-QUIT-SECONDS=2,3", None),
+                                  ("EXCEL-QUIT-SECONDS=", None), ("", None)):
+            with self.subTest(printed=printed):
+                output = EXCEL_OUTPUT + "EXCEL-QUIT=EXITED\n" + printed
+                self.assertEqual(excel_run.quit_seconds(output), expected)
+                self.assertEqual(excel_run.excel_quit(output), "EXITED")
+        self.assertEqual(excel_run.exit_line(None), "Excel exit after Quit: not recorded")
 
     def test_the_tool_reads_the_macro_settings_and_never_writes_them(self) -> None:
         source = (ROOT / "tools/devbuild/excel_run.py").read_text(encoding="utf-8")
@@ -387,6 +399,15 @@ class PowerShellTest(unittest.TestCase):
             self.assertNotIn(call, self.script)
         self.assertIn('if ($started) { Write-Output ("EXCEL-QUIT=" + $quit) }', self.script)
 
+    def test_the_exit_is_timed_from_quit_to_the_end_of_the_wait(self) -> None:
+        clock = self.script.index("$sinceQuit = [System.Diagnostics.Stopwatch]::StartNew()")
+        self.assertLess(self.script.index("$sinceQuit = $null"), clock)
+        self.assertLess(clock, self.script.index("$excel.Quit()"))
+        self.assertGreater(self.script.index("$sinceQuit.Elapsed.TotalSeconds"),
+                           self.script.index("$process.WaitForExit("))
+        # The decimal separator does not follow the regional settings.
+        self.assertIn("'0.0', [System.Globalization.CultureInfo]::InvariantCulture", self.script)
+
     def test_the_wait_after_quit_is_bounded_by_its_argument(self) -> None:
         script = excel_run.powershell_script(Path(r"C:\Dev\K-PRICING-development.xlsm"),
                                              Path(r"C:\Dev\run"), Path(r"C:\Dev\fixtures"),
@@ -541,7 +562,8 @@ class CommandTest(unittest.TestCase):
         folder = ROOT / "test-results" / "excel-run-quit-unit-test"
         saved = folder.parent / f"{folder.name}-report.txt"
         run = mock.Mock(return_value=subprocess.CompletedProcess(
-            [], 0, EXCEL_OUTPUT + "EXCEL-QUIT=STOPPED\nEXCEL-RUN=DONE", ""))
+            [], 0, EXCEL_OUTPUT + "EXCEL-QUIT=STOPPED\nEXCEL-QUIT-SECONDS=30.2\n"
+            "EXCEL-RUN=DONE", ""))
         evidence = check_excel_run.Evidence(host={"outcome": "PASS"}, binding="VERIFIED")
         try:
             with mock.patch("excel_run.build_workbook.build", return_value=built), \
@@ -559,7 +581,13 @@ class CommandTest(unittest.TestCase):
             saved.unlink(missing_ok=True)
         line = excel_run.quit_line("STOPPED")
         self.assertIn(line, output.getvalue())
-        self.assertEqual(report[report.index(line) - 1], "Outcome: PASS")
+        at = report.index(line)
+        self.assertEqual(report[at - 1], "Outcome: PASS")
+        self.assertEqual(report[at + 1], "Excel exit after Quit: 30.2 s")
+        self.assertRegex(report[at + 2], r"^Evidence check: [0-9]+\.[0-9] s$")
+        # The command says that the check starts before its figures are known.
+        printed = output.getvalue()
+        self.assertLess(printed.index("checking the evidence"), printed.index(report[at + 2]))
         self.assertTrue(report[-1].startswith("excel-run: PASS"))
 
     def test_the_wait_for_enable_content_is_shorter_than_the_run(self) -> None:

@@ -40,8 +40,8 @@ project object model:
    records the process id and start time of the Excel instance it started,
    and if that instance is still running QUIT_WAIT seconds after it quits,
    it ends that process, never another one: a process whose name or start
-   time differs is left alone. It prints how Excel ended (excel-quit:), and
-   the report records it;
+   time differs is left alone. It prints how Excel ended (excel-quit:) and
+   how long that took, and the report records both;
 4. writes host.txt, the host record of docs/methodology/TEST_HARNESS.md:
    the operator (--operator, by default the Windows user), when the run
    started and finished, Windows from the registry, the Excel build, its
@@ -57,8 +57,10 @@ project object model:
    before its end;
 5. runs tools/check_excel_run.py with --workbook and --require-binding: with
    no exported folder it proves identity by rebuilding the commit and
-   comparing the workbook's parts. It prints the report, and saves it
-   beside the evidence folder as <folder>-report.txt, with how Excel ended.
+   comparing the workbook's parts. It says when the check starts, because
+   nothing else is printed until it ends. It prints the report, and saves it
+   beside the evidence folder as <folder>-report.txt, with how Excel ended and
+   how long its exit and the check took. The times judge nothing.
 
 It exits 0 when the check passes, 1 when it fails or the run could not
 complete, and 2 for an invalid option, or when it is not run on Windows.
@@ -77,6 +79,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
@@ -282,12 +285,35 @@ def quit_line(result: str) -> str:
     return f"excel-quit: {result} ({QUIT_RESULTS[result]})"
 
 
-def with_quit(report: str, result: str) -> str:
-    """The report, with how Excel ended after its Outcome line."""
+def quit_seconds(output: str) -> float | None:
+    """How long the Excel instance the run started took to end, from the
+    EXCEL-QUIT-SECONDS= line the script prints; None when the line is absent or is not
+    a time."""
+    found = None
+    for line in output.splitlines():
+        name, separator, value = line.strip().partition("=")
+        if separator and name == "EXCEL-QUIT-SECONDS":
+            found = float(value) if check_excel_run.SECONDS.fullmatch(value) else None
+    return found
+
+
+def exit_line(seconds: float | None) -> str:
+    """The line that says how long Excel took to end after Quit."""
+    return f"Excel exit after Quit: {'not recorded' if seconds is None else f'{seconds:.1f} s'}"
+
+
+def check_line(seconds: float) -> str:
+    """The line that says how long the evidence check took."""
+    return f"Evidence check: {seconds:.1f} s"
+
+
+def with_host_lines(report: str, added: Sequence[str]) -> str:
+    """The report, with what the command saw of Excel's end and of its own check after
+    its Outcome line."""
     lines = report.splitlines()
     at = next((index + 1 for index, line in enumerate(lines) if line.startswith("Outcome: ")),
               len(lines))
-    return "\n".join([*lines[:at], quit_line(result), *lines[at:]])
+    return "\n".join([*lines[:at], *added, *lines[at:]])
 
 
 def windows_found() -> str:
@@ -334,7 +360,8 @@ def powershell_script(workbook: Path, folder: Path, fixtures: Path,
     its window, and the process start time. After Quit it waits up to ``quit_wait``
     seconds for that process to exit, then ends it, but only while its name is EXCEL
     and its start time is the one recorded, so that a process that reuses the id is
-    never touched; it prints EXCEL-QUIT= with the result (QUIT_RESULTS). Its exit
+    never touched; it prints EXCEL-QUIT= with the result (QUIT_RESULTS) and, when the
+    result is known, EXCEL-QUIT-SECONDS= with the seconds since Quit was called. Its exit
     code says how the run ended (OUTCOME_BY_EXIT)."""
     low = (f"""    # Macros enabled for this instance only, before the workbook opens: the
     # setting is not saved, and this instance is quit at the end of the run.
@@ -361,6 +388,7 @@ $failure = $null
 $stopped = $null
 $excelId = $null
 $excelStart = $null
+$sinceQuit = $null
 try {{
     $excel = New-Object -ComObject Excel.Application
     # The process of this instance, from its window, and when it started: after
@@ -462,6 +490,7 @@ public static class ExcelRunWindow {{
             $workbooks = $null
         }}
         if ($null -ne $excel) {{
+            $sinceQuit = [System.Diagnostics.Stopwatch]::StartNew()
             # A suite may have changed it; Quit must not stop on a prompt.
             $excel.DisplayAlerts = $false
             $excel.Quit()
@@ -497,6 +526,12 @@ public static class ExcelRunWindow {{
             }}
         }}
         if ($started) {{ Write-Output ("EXCEL-QUIT=" + $quit) }}
+        if ($null -ne $sinceQuit -and $quit -ne "UNKNOWN") {{
+            # A period as the decimal separator, whatever the regional settings.
+            $seconds = $sinceQuit.Elapsed.TotalSeconds.ToString(
+                '0.0', [System.Globalization.CultureInfo]::InvariantCulture)
+            Write-Output ("EXCEL-QUIT-SECONDS=" + $seconds)
+        }}
     }}
 }}
 if ($failure -eq "NOT-ENABLED") {{
@@ -610,7 +645,8 @@ def record(root: Path, folder: Path, timeout: int, enable_timeout: int = 300,
     (folder / policy.host).write_text(host_record(host), encoding="utf-8")
     print(f"{policy.host}: outcome={host['outcome']}")
     quit_result = excel_quit(output)
-    print(quit_line(quit_result))
+    quit_lines = [quit_line(quit_result), exit_line(quit_seconds(output))]
+    print("\n".join(quit_lines))
     if stopped:
         raise stopped
     if code == NOT_ENABLED:
@@ -623,11 +659,18 @@ def record(root: Path, folder: Path, timeout: int, enable_timeout: int = 300,
     if code not in (0, 3):
         raise RunError(f"PowerShell or Excel failed (exit {code}, outcome "
                        f"{host['outcome']}); see the output above")
+    # Flushed, so that the line is seen before the wait and not after it.
+    print("checking the evidence: it rebuilds the commit and compares the "
+          f"{'add-in' if add_in else 'workbook'}, and prints nothing until it ends ...",
+          flush=True)
+    started = time.perf_counter()
     evidence = check_excel_run.check(root, built.commit, folder, workbook, require_binding=True)
+    checked = check_line(time.perf_counter() - started)
+    print(checked)
     report = check_excel_run.report(built.commit, evidence)
     print(report)
     saved = folder.parent / f"{folder.name}-report.txt"
-    saved.write_text(with_quit(report, quit_result) + "\n", encoding="utf-8")
+    saved.write_text(with_host_lines(report, [*quit_lines, checked]) + "\n", encoding="utf-8")
     print(f"report saved to {saved}")
     return 1 if evidence.findings else 0
 

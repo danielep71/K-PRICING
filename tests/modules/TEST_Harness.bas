@@ -128,6 +128,7 @@ Option Private Module
     Private mCertActive             As Boolean          'True from BeginCertification to EndCertification
     Private mCertSuite              As String           'Suite being certified
     Private mCertLog                As Collection       'Certification records
+    Private mCertStart              As Double           'Timer at BeginCertification
     Private mCertModes              As Long             'Runs certified
     Private mCertFailures           As Long             'Runs that did not end as required
     Private mCertMandatory          As Long             'Runs required to pass
@@ -1130,7 +1131,8 @@ Public Sub BeginCertification( _
 '
 ' BEHAVIOR
 '   Refuses leftover state, resets the certification counters and the last
-'   result, starts the certification log and writes its CERTIFY record
+'   result, starts the certification log, writes its CERTIFY record and
+'   reads the clock that EndCertification measures the duration from
 '
 ' ERROR POLICY
 '   Raises ERR_TEST_USAGE, changing nothing, while another certification
@@ -1146,7 +1148,7 @@ Public Sub BeginCertification( _
 '   None
 '
 ' UPDATED
-'   2026-11-04
+'   2027-01-02
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1183,6 +1185,8 @@ Public Sub BeginCertification( _
     'Start the certification log
         Set mCertLog = New Collection
         CertSay "CERTIFY=" & SuiteName & "; started=" & Format$(Now, "yyyy-mm-dd hh:mm:ss")
+    'Start the clock of the duration
+        mCertStart = Timer
 
 End Sub
 
@@ -1325,8 +1329,9 @@ Public Sub EndCertification( _
 ' BEHAVIOR
 '   completeness: COMPLETE when every run that must pass was complete.
 '   CERTIFICATION=PASS needs at least one such run, COMPLETE, and every run
-'   ending as its mode requires. Writes the CERTIFICATION record, releases
-'   the certification and saves its log
+'   ending as its mode requires. Writes the CERTIFICATION record, with the
+'   seconds since BeginCertification, releases the certification and saves
+'   its log. The seconds are information only: they never change the verdict
 '
 ' ERROR POLICY
 '   A file error is re-raised after the file is closed. Otherwise raises
@@ -1334,13 +1339,14 @@ Public Sub EndCertification( _
 '   passed. Raises ERR_TEST_USAGE outside a certification
 '
 ' DEPENDENCIES
-'   RequireCertification, CertSay, the private record writer of this module
+'   RequireCertification, CertSay, SecondsSince, the private record writer
+'   of this module
 '
 ' NOTES
 '   None
 '
 ' UPDATED
-'   2026-11-02
+'   2027-01-02
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1366,7 +1372,8 @@ Public Sub EndCertification( _
     'Write the verdict and release the certification
         CertSay "CERTIFICATION=" & Verdict & "; suite=" & mCertSuite & _
             "; completeness=" & IIf(Completed, "COMPLETE", "INCOMPLETE") & _
-            "; modes=" & CStr(mCertModes) & "; failures=" & CStr(mCertFailures)
+            "; modes=" & CStr(mCertModes) & "; failures=" & CStr(mCertFailures) & _
+            "; seconds=" & SecondsSince(mCertStart)
         mCertActive = False
 
 '------------------------------------------------------------------------------
@@ -2743,6 +2750,72 @@ Private Function IsKnownCase( _
         Found = mCaseIds.Item(CaseId)
         IsKnownCase = (Err.Number = 0)
         On Error GoTo 0
+
+End Function
+
+Private Function SecondsSince( _
+    ByVal Start As Double) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                          FORMAT THE ELAPSED SECONDS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The seconds since a reading of Timer, as text with one decimal
+'
+' WHY THIS EXISTS
+'   The certification log records how long a suite took, and must read the
+'   same on every machine
+'
+' INPUTS
+'   Start
+'     The earlier value of Timer, in seconds since midnight
+'
+' RETURNS
+'   The seconds rounded to one decimal, always written, with a period as
+'   the decimal separator ("12.0", "0.3")
+'
+' BEHAVIOR
+'   Timer starts again at midnight, so an earlier value above the current
+'   one means that midnight passed: a day is added once
+'
+' ERROR POLICY
+'   None
+'
+' DEPENDENCIES
+'   None
+'
+' NOTES
+'   An interval of a day or more is not measured correctly
+'
+' UPDATED
+'   2027-01-02
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME         As String = "TEST_Harness.SecondsSince"
+    Const SECONDS_PER_DAY   As Double = 86400#
+
+    Dim Elapsed     As Double   'Seconds since Start
+    Dim Tenths      As Long     'The same, in tenths of a second
+
+'------------------------------------------------------------------------------
+' MEASURE
+'------------------------------------------------------------------------------
+    'Count the seconds, across midnight when it passed
+        Elapsed = Timer - Start
+        If Elapsed < 0# Then
+            Elapsed = Elapsed + SECONDS_PER_DAY
+        End If
+
+'------------------------------------------------------------------------------
+' FORMAT
+'------------------------------------------------------------------------------
+    'Write the tenths apart, so that no regional setting is used
+        Tenths = CLng(Elapsed * 10#)
+        SecondsSince = CStr(Tenths \ 10) & "." & CStr(Tenths Mod 10)
 
 End Function
 

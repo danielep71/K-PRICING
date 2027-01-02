@@ -401,6 +401,10 @@ saved report holds after its outcome, to say how Excel ended: `EXITED`;
 `STOPPED` when the command ended its process; `SURVIVED` when it could
 not, so close that Excel yourself; or `UNKNOWN` when it could not tell,
 so close any Excel window the run left open.
+The report also lists how long each suite took, slowest first, with their
+total, and how long Excel's exit and the evidence check took. These times are
+information only: a slow suite never fails a run. The check prints nothing
+until it ends, so the command says when it starts.
 Before `Quit`, it closes without saving any workbook a suite left open,
 and prints how many as `EXCEL-LEFT-OPEN=`; any number other than 0 is worth
 a look.
