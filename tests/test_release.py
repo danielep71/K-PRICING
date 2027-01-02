@@ -22,11 +22,15 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "devbuild"))
 sys.path.insert(0, str(ROOT / "tests"))
 
+import build_workbook  # noqa: E402
 import check_excel_run  # noqa: E402
 import release  # noqa: E402
-from gitfixture import git, init  # noqa: E402
+import workbook_template  # noqa: E402
+from gitfixture import commit as commit_all  # noqa: E402
+from gitfixture import git, head, init  # noqa: E402
 
 try:
     import yaml
@@ -537,6 +541,160 @@ class ExcelGateRunTest(unittest.TestCase):
         self.assertEqual(gate.digest, "")
 
 
+@unittest.skipIf(shutil.which("git") is None, "git is not installed")
+class AttachedFilesTest(unittest.TestCase):
+    """The workbook and the add-in of a release, built by the real builder from a
+    small repository and compared with its rebuild."""
+
+    base: ClassVar[Path]
+    root: ClassVar[Path]
+    earlier: ClassVar[str]
+    head: ClassVar[str]
+    workbook: ClassVar[Path]
+    add_in: ClassVar[Path]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        directory = tempfile.TemporaryDirectory(prefix="release-attached-")
+        cls.addClassCleanup(directory.cleanup)
+        cls.base = Path(directory.name)
+        cls.root = cls.base / "work"
+        init(cls.root)
+        for name, content in {
+                build_workbook.CONFIG: workbook_template.build_configuration_bytes(),
+                "src/core/CORE_Demo.bas": b'Attribute VB_Name = "CORE_Demo"\r\nOption Explicit\r\n',
+                "tests/modules/TEST_Demo.bas":
+                    b'Attribute VB_Name = "TEST_Demo"\r\nOption Explicit\r\n'}.items():
+            path = cls.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+        commit_all(cls.root)
+        cls.earlier = head(cls.root)
+        (cls.root / "README.md").write_text("Documentation only.\n", encoding="utf-8")
+        commit_all(cls.root)
+        cls.head = head(cls.root)
+        cls.workbook = cls.built("K-PRICING-1.2.0.xlsm")
+        cls.add_in = cls.built("K-PRICING-1.2.0.xlam")
+
+    @classmethod
+    def built(cls, name: str, configuration: str = "production") -> Path:
+        target = cls.base / name
+        built = build_workbook.build(cls.root, configuration, target,
+                                     add_in=target.suffix == build_workbook.ADD_IN_SUFFIX)
+        assert built.clean, built
+        return target
+
+    def problem(self, path: Path, commit: str = "") -> str:
+        """The one problem of a file that is not bound to the commit."""
+        lines, problems = release.attached_files(self.root, commit or self.head, [path])
+        self.assertEqual((lines, len(problems)), ([], 1), problems)
+        return problems[0]
+
+    def repacked(self, name: str, change: str = "") -> Path:
+        """The workbook's parts in another package, with a byte added to one part."""
+        target = self.base / name
+        with zipfile.ZipFile(self.workbook) as source, \
+                zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as package:
+            for info in source.infolist():
+                package.writestr(info.filename, source.read(info)
+                                 + (b" " if info.filename == change else b""))
+        return target
+
+    def test_a_matching_pair_passes_with_its_digests(self) -> None:
+        lines, problems = release.attached_files(self.root, "HEAD", [self.add_in, self.workbook])
+        self.assertEqual(problems, [])
+        self.assertEqual(lines, [
+            f"Attached file: {path.name}, SHA-256 "
+            f"{hashlib.sha256(path.read_bytes()).hexdigest()}, identical to the production "
+            f"{kind} build of {self.head}"
+            for path, kind in ((self.add_in, "add-in"), (self.workbook, "workbook"))])
+        # The rebuild leaves no worktree behind.
+        self.assertEqual(git(self.root, "worktree", "list").count("\n"), 1)
+
+    def test_the_parts_not_the_compression_decide(self) -> None:
+        lines, problems = release.attached_files(self.root, self.head,
+                                                 [self.repacked("repacked.xlsm")])
+        self.assertEqual(problems, [])
+        self.assertIn(f"every part identical to the production workbook build of {self.head}",
+                      lines[0])
+
+    def test_a_workbook_of_another_commit_fails(self) -> None:
+        # The two commits have the same sources: only the stamp tells them apart.
+        self.assertEqual(self.problem(self.workbook, self.earlier),
+                         f"attached file {self.workbook.name}: build stamp build_commit is "
+                         f"{self.head!r}, expected {self.earlier} from a clean build")
+
+    def test_a_workbook_whose_parts_differ_fails_and_names_the_part(self) -> None:
+        for part in ("xl/vbaProject.bin", "xl/styles.xml"):
+            with self.subTest(part=part):
+                problem = self.problem(self.repacked("changed.xlsm", part))
+                self.assertIn(f"changed.xlsm: {part} (SHA-256 ", problem)
+                self.assertIn(f"differs from the production workbook build of {self.head[:12]}",
+                              problem)
+
+    def test_another_build_of_the_commit_fails(self) -> None:
+        self.assertIn("the production workbook build of",
+                      self.problem(self.built("K-PRICING-development.xlsm", "development")))
+        renamed = self.base / "workbook.xlam"
+        shutil.copyfile(self.workbook, renamed)
+        self.assertIn("the production add-in build of", self.problem(renamed))
+
+    def test_a_build_with_overrides_fails(self) -> None:
+        folder = self.base / "overrides"
+        folder.mkdir()
+        source = self.root / "src/core/CORE_Demo.bas"
+        shutil.copyfile(source, folder / source.name)
+        target = self.base / "overridden.xlsm"
+        build_workbook.build(self.root, "production", target, override=folder)
+        self.assertIn(f"expected {self.head} from a clean build", self.problem(target))
+
+    def test_a_file_that_is_no_workbook_fails(self) -> None:
+        broken = self.base / "broken.xlsm"
+        broken.write_bytes(b"not a workbook")
+        self.assertIn("broken.xlsm: not a readable workbook package", self.problem(broken))
+        self.assertIn("absent.xlam: not a readable workbook package",
+                      self.problem(self.base / "absent.xlam"))
+        self.assertEqual(self.problem(self.base / "Manual.pdf"),
+                         "attached file Manual.pdf: not a .xlsm or .xlam file")
+        self.assertIn("cannot check the attached files: commit nothing not found",
+                      self.problem(self.workbook, "nothing"))
+
+    def test_evidence_and_verify_check_the_attached_files(self) -> None:
+        folder = self.base / "excel-run"
+        folder.mkdir()
+        (folder / "host.txt").write_bytes(b"outcome=PASS\n")
+        evidence = ["--root", str(self.root), "evidence", self.head, "--excel-evidence",
+                    str(folder), "--workbook", str(self.add_in)]
+        # No such tag: verify reports it, and the attached files beside it.
+        verify = ["--root", str(self.root), "verify", "v1.2.0", "--default-branch", "main"]
+        pair = ["--attached", str(self.add_in), "--attached", str(self.workbook)]
+        changed = ["--attached", str(self.repacked("changed.xlsm", "xl/vbaProject.bin"))]
+
+        def output(arguments: list[str], code: int) -> str:
+            with mock.patch.object(check_excel_run, "check", FakeChecker()), \
+                    contextlib.redirect_stdout(io.StringIO()) as printed:
+                self.assertEqual(release.main(arguments), code, printed.getvalue())
+            return printed.getvalue()
+
+        plain, bound = output(evidence, 0), output([*evidence, *pair], 0)
+        self.assertNotIn("Attached file:", plain)
+        self.assertEqual(bound.count("Attached file: K-PRICING-1.2.0.xl"), 2)
+        # The attached files do not change the evidence digest.
+        self.assertEqual(plain.splitlines()[-3:], bound.splitlines()[-3:])
+        failed = output([*evidence, *pair, *changed], 1)
+        self.assertIn("FAIL: attached file changed.xlsm: xl/vbaProject.bin", failed)
+        self.assertNotIn("Tag message line", failed)
+        missing = output([*verify, *pair], 1)
+        self.assertIn("FAIL: tag v1.2.0 is missing\n", missing)
+        self.assertIn("FAIL: cannot check the attached files: commit refs/tags/v1.2.0 not "
+                      "found\n", missing)
+        git(self.root, "tag", "-a", "v1.2.0", "-m", f"v1.2.0\n\nCandidate {self.head}.")
+        self.addCleanup(git, self.root, "tag", "-d", "v1.2.0")
+        tagged = output([*verify, *pair, *changed], 1)
+        self.assertEqual(tagged.count("Attached file: K-PRICING-1.2.0.xl"), 2)
+        self.assertIn("FAIL: attached file changed.xlsm: xl/vbaProject.bin", tagged)
+
+
 class IntegrityTest(unittest.TestCase):
     def runs(self, payload: object, returncode: int = 0) -> list[str]:
         completed = subprocess.CompletedProcess(
@@ -788,6 +946,29 @@ class VerifyPublishedTest(unittest.TestCase):
                                      asset(name, 4)]
         self.gh.files["4"] = content
         return hashlib.sha256(content).hexdigest()
+
+    def test_the_add_in_and_the_workbook_of_a_release_are_both_checked(self) -> None:
+        assert self.gh.release is not None
+        names = ("K-PRICING-1.2.0.xlam", "K-PRICING-1.2.0.xlsm")
+        contents = (office_package(), office_package({"xl/styles.xml": "<styleSheet/>"}))
+        self.gh.release["assets"] = [asset(BUNDLE_NAME, 1), asset("SHA256SUMS", 2),
+                                     asset(names[0], 4), asset(names[1], 5)]
+        self.gh.files.update({"4": contents[0], "5": contents[1]})
+        digests = [hashlib.sha256(content).hexdigest() for content in contents]
+        facts = self.facts(extra=dict(zip(names, digests)))
+        self.assertEqual([text for status, text in facts if status == "FAIL"], [])
+        for name, digest in zip(names, digests):
+            with self.subTest(name=name):
+                self.assertIn(("PASS", f"{name} has SHA-256 {digest}, as recorded"), facts)
+                self.assertIn(("PASS", f"{name} has no finding of "
+                                       "tools/check_workbook_privacy.py"), facts)
+        # Either one altered, or with private data, fails by itself.
+        self.assertEqual(self.failures(extra={names[0]: digests[0], names[1]: "0" * 64}),
+                         [f"{names[1]} has SHA-256 {digests[1]}, not the recorded {'0' * 64}"])
+        self.gh.files["5"] = PRIVATE_WORKBOOK
+        private = hashlib.sha256(PRIVATE_WORKBOOK).hexdigest()
+        found = self.failures(extra={names[0]: digests[0], names[1]: private})
+        self.assertTrue(found and all(text.startswith(names[1]) for text in found), found)
 
     def test_an_attached_workbook_is_checked_for_private_data(self) -> None:
         digest = self.attach("Workbook.xlsm", office_package())
