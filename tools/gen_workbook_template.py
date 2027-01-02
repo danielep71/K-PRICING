@@ -12,7 +12,7 @@ it is saved on, so that the workbook opens on it:
   the scope line, SCOPE;
 - a status block of formulas only, which read the defined names and work with
   macros disabled: the version, the build stamp, or Not built, and the result
-  of the date demo's checks, or Needs macros;
+  of the date demo's checks, or Needs macros while the functions do not run;
 - links to Home and Dates Demo;
 - on the right, a mosaic of filled cells drawn from a fixed seed, in the
   palette of the other sheets: no picture, shape or external file;
@@ -746,6 +746,10 @@ TAGLINE = "Financial analytics and instrument pricing for Excel/VBA"
 SCOPE = ("Date primitives, business calendars, business days and roll conventions, as "
          "KPR_Dates_* worksheet functions")
 NOT_BUILT, NEEDS_MACROS = "Not built", "Needs macros"
+# The call that tells whether the functions run. The demo already calls it, and it is the
+# one volatile function of the project (CALC-10), so the Cover adds no recalculation of its
+# own: it recalculates whenever the demo's call does, at every opening.
+MACRO_PROBE = "KPR_Dates_HostDateSystem()"
 COVER_LINKS = (("Start here: Home", "shHome"), ("Dates Demo", DEMO_SHEET))
 
 
@@ -854,9 +858,11 @@ def cover_status(layout: build_workbook.Layout) -> dict[str, str]:
 
     tab = next(sheet.tab for sheet in layout.sheets if sheet.code_name == DEMO_SHEET)
     fail, checks = checks_cell(3, tab), checks_cell(4, tab)
-    # With the functions not loaded every status reads NO VBA, which counts as a fail.
-    demo = (f'=IF({fail}={checks},"{NEEDS_MACROS}",IF({fail}=0,"All "&{checks}&" pass",'
-            f'"FAIL: "&{fail}&" of "&{checks}))')
+    # Whether the functions run is read from MACRO_PROBE, not from the counts: a file
+    # Excel saved keeps the counts of its last calculation, and with macros disabled only
+    # the volatile KPR_Dates_HostDateSystem recalculates, into #NAME? (ERROR.TYPE 5).
+    demo = (f'=IF(IFERROR(ERROR.TYPE({MACRO_PROBE})=5,FALSE),"{NEEDS_MACROS}",'
+            f'IF({fail}=0,"All "&{checks}&" pass","FAIL: "&{fail}&" of "&{checks}))')
     return {"Configuration": stamp("configuration"), "Commit": stamp("commit"),
             "Commit time": stamp("time"), "Date demo checks": demo}
 

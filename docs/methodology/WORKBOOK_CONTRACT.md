@@ -147,7 +147,10 @@ the columns after the grid are hidden.
   the version; `build_configuration`, `build_commit` and `build_time`, or
   *Not built* while the build has not written them; and the date demo's
   checks, read from `DatesDemo_Checks`: *All n pass*, *FAIL: k of n*, or
-  *Needs macros* while every status reads `NO VBA`.
+  *Needs macros* while `KPR_Dates_HostDateSystem()` returns `#NAME?`, the
+  functions not running. That function is volatile, so it recalculates at
+  every opening, also in a file Excel saved, whose counts are those of its
+  last calculation.
 - **Links, from row 30:** *Start here: Home* and *Dates Demo*, cell
   hyperlinks to each sheet's `A1`.
 - **Mosaic:** on the right, cells filled in the template's palette, from

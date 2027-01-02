@@ -228,10 +228,15 @@ class CoverSheetTest(unittest.TestCase):
         self.assertEqual(gen_workbook_template.checks_cell(3, "Dates Demo"),
                          "INDEX('Dates Demo'!$1:$1048576,ROW(DatesDemo_Checks)+3,"
                          "COLUMN(DatesDemo_Checks)+1)")
-        # No volatile function: Excel would ask to save the workbook at every close.
+        # No volatile Excel function: the only volatile call is the probe of the functions,
+        # which the demo already makes.
         for formula in gen_workbook_template.cover_status(LAYOUT).values():
             self.assertIsNone(re.search(r"\b(OFFSET|INDIRECT|NOW|TODAY|RAND|CELL|INFO)\(",
                                         formula), formula)
+        self.assertIn("ERROR.TYPE(KPR_Dates_HostDateSystem())=5",
+                      gen_workbook_template.cover_status(LAYOUT)["Date demo checks"])
+        self.assertIn("=KPR_Dates_HostDateSystem()",
+                      [cell.formula for cell in DemoSheetTest.cells.values()])
 
     def test_the_links_reach_home_and_the_demo(self) -> None:
         self.assertEqual((self.cells["C30"].link, self.cells["C31"].link),
